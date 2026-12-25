@@ -14,7 +14,6 @@ Use these documents as active product truth:
 - [docs/ARCHITECTURE.md](../ARCHITECTURE.md)
 - [docs/commands/README.md](../commands/README.md)
 - [docs/PLAYBOOK_PRODUCT_ROADMAP.md](../PLAYBOOK_PRODUCT_ROADMAP.md)
-- [docs/PLAYBOOK_BUSINESS_STRATEGY.md](../PLAYBOOK_BUSINESS_STRATEGY.md)
 - [docs/CONSUMER_INTEGRATION_CONTRACT.md](../CONSUMER_INTEGRATION_CONTRACT.md)
 - [docs/roadmap/README.md](../roadmap/README.md)
 
@@ -45,3 +44,16 @@ Moved here from active locations; content is unchanged apart from archive-relati
 | [playbook-sevenfold-plus/](./playbook-sevenfold-plus/) | playbook/{engine,generators,ontologies,patterns}/ | Sevenfold Plus worldbuilding ontology, unrelated to the CLI |
 
 Subdirectory archives (`reports/`, `pilots/`, `patterns/`, `playbook-sevenfold-plus/`) are exempt from the top-level `BASENAME_YYYY[-MM].md` naming check.
+
+## Archived 2026-12-25: enterprise, theory, research and automation-synthesis docs
+
+Moved with `git mv` (history kept, nothing deleted) after the 2026-12-24 usefulness review found about 3,000 lines with no code behind them. Roadmap cards that name these files (ROADMAP.json) now point at the archive paths. Reopen a card by moving its docs back and fixing the links.
+
+| Group | Location | Contents |
+| --- | --- | --- |
+| Enterprise / business | [enterprise/](./enterprise/) | `PLAYBOOK_BUSINESS_STRATEGY`, SKU/packaging, metrics-ROI, pilot design-partner, workspace/tenant governance, governed interface/API surfaces (docs only, no code reads them) |
+| Theory notes | [theory/](./theory/) | Bloch sphere state space, evolutionary dynamics of knowledge graphs, simple-rule theory, triad system pattern |
+| Research | [research/](./research/) | former `docs/research/` (14 files incl. `theory/`) |
+| Automation synthesis | [automation-synthesis/](./automation-synthesis/) | `AUTOMATION_SYNTHESIS_VISION`, governed knowledge consumption architecture |
+
+Kept in place on purpose because code or tests read them: `docs/architecture/TOROIDAL_FLOW.md` (run-cycle contract test) and `docs/architecture/PLAYBOOK_MULTI_REPO_CONTROL_PLANE_INTERFACES.md` (slice-agreement test against the observer endpoint).

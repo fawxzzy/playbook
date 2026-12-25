@@ -122,4 +122,4 @@ This document connects those doctrines to a broader evolution path:
 ## See also
 
 - [Pattern Engine](./PATTERN_ENGINE.md)
-- [Simple Rule Theory](./SIMPLE_RULE_THEORY.md)
+- [Simple Rule Theory](../archive/theory/SIMPLE_RULE_THEORY.md)

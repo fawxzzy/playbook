@@ -108,5 +108,5 @@ pnpm playbook patterns csia --json
 
 - [Theory of Pattern Meaning](./THEORY_OF_PATTERN_MEANING.md)
 - [Attractor Model of Meaning](./ATTRACTOR_MODEL_OF_MEANING.md)
-- [Evolutionary Dynamics of Knowledge Graphs](../architecture/EVOLUTIONARY_DYNAMICS_OF_KNOWLEDGE_GRAPHS.md)
-- [Playbook Patterns](../PATTERNS.md)
+- [Evolutionary Dynamics of Knowledge Graphs](../theory/EVOLUTIONARY_DYNAMICS_OF_KNOWLEDGE_GRAPHS.md)
+- [Playbook Patterns](../../PATTERNS.md)

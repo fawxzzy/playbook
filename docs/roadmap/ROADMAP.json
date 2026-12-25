@@ -820,7 +820,7 @@
         "docs/architecture/PLAYBOOK_SESSION_EVIDENCE_ARCHITECTURE.md",
         "docs/PLAYBOOK_PRODUCT_ROADMAP.md",
         "docs/roadmap/IMPROVEMENTS_BACKLOG.md",
-        "docs/AUTOMATION_SYNTHESIS_VISION.md",
+        "docs/archive/automation-synthesis/AUTOMATION_SYNTHESIS_VISION.md",
         "docs/commands/session.md"
       ],
       "dependencies": [
@@ -906,7 +906,7 @@
         "docs/PLAYBOOK_PRODUCT_ROADMAP.md",
         "docs/roadmap/IMPROVEMENTS_BACKLOG.md",
         "docs/CONSUMER_INTEGRATION_CONTRACT.md",
-        "docs/AUTOMATION_SYNTHESIS_VISION.md",
+        "docs/archive/automation-synthesis/AUTOMATION_SYNTHESIS_VISION.md",
         "docs/architecture/CONTROL_PLANE_AND_AGENT_RUNTIME_V1.md"
       ],
       "dependencies": [
@@ -955,7 +955,7 @@
         "docs/PLAYBOOK_PRODUCT_ROADMAP.md",
         "docs/roadmap/IMPROVEMENTS_BACKLOG.md",
         "docs/CONSUMER_INTEGRATION_CONTRACT.md",
-        "docs/AUTOMATION_SYNTHESIS_VISION.md"
+        "docs/archive/automation-synthesis/AUTOMATION_SYNTHESIS_VISION.md"
       ],
       "dependencies": [
         "PB-V04-PLAN-APPLY-001",
@@ -1043,7 +1043,7 @@
         "docs/PLAYBOOK_PRODUCT_ROADMAP.md",
         "docs/roadmap/IMPROVEMENTS_BACKLOG.md",
         "docs/CONSUMER_INTEGRATION_CONTRACT.md",
-        "docs/AUTOMATION_SYNTHESIS_VISION.md"
+        "docs/archive/automation-synthesis/AUTOMATION_SYNTHESIS_VISION.md"
       ],
       "dependencies": [
         "PB-V09-LONGITUDINAL-STATE-001"
@@ -1168,7 +1168,7 @@
         "observer"
       ],
       "contracts": [
-        "docs/architecture/PLAYBOOK_GOVERNED_INTERFACE_API_SURFACES_FOR_MULTI_REPO_CONTROL_PLANES.md",
+        "docs/archive/enterprise/PLAYBOOK_GOVERNED_INTERFACE_API_SURFACES_FOR_MULTI_REPO_CONTROL_PLANES.md",
         "docs/PLAYBOOK_PRODUCT_ROADMAP.md",
         "docs/roadmap/ROADMAP.json"
       ],
@@ -1179,11 +1179,11 @@
         "packages/engine/src/controlPlane/multiRepoControlPlaneReadInterface.test.ts"
       ],
       "docs": [
-        "docs/architecture/PLAYBOOK_GOVERNED_INTERFACE_API_SURFACES_FOR_MULTI_REPO_CONTROL_PLANES.md",
+        "docs/archive/enterprise/PLAYBOOK_GOVERNED_INTERFACE_API_SURFACES_FOR_MULTI_REPO_CONTROL_PLANES.md",
         "docs/PLAYBOOK_PRODUCT_ROADMAP.md",
         "docs/roadmap/IMPROVEMENTS_BACKLOG.md",
         "docs/CONSUMER_INTEGRATION_CONTRACT.md",
-        "docs/AUTOMATION_SYNTHESIS_VISION.md",
+        "docs/archive/automation-synthesis/AUTOMATION_SYNTHESIS_VISION.md",
         "docs/commands/observer.md"
       ],
       "dependencies": [
@@ -1213,7 +1213,7 @@
         "observer"
       ],
       "contracts": [
-        "docs/architecture/PLAYBOOK_WORKSPACE_TENANT_GOVERNANCE_AND_OPTIONAL_HOSTED_DEPLOYMENT.md",
+        "docs/archive/enterprise/PLAYBOOK_WORKSPACE_TENANT_GOVERNANCE_AND_OPTIONAL_HOSTED_DEPLOYMENT.md",
         "docs/PLAYBOOK_PRODUCT_ROADMAP.md",
         "docs/CONSUMER_INTEGRATION_CONTRACT.md",
         "docs/roadmap/ROADMAP.json"
@@ -1224,9 +1224,9 @@
         "packages/cli/src/commands/observer.test.ts"
       ],
       "docs": [
-        "docs/architecture/PLAYBOOK_WORKSPACE_TENANT_GOVERNANCE_AND_OPTIONAL_HOSTED_DEPLOYMENT.md",
+        "docs/archive/enterprise/PLAYBOOK_WORKSPACE_TENANT_GOVERNANCE_AND_OPTIONAL_HOSTED_DEPLOYMENT.md",
         "docs/PLAYBOOK_PRODUCT_ROADMAP.md",
-        "docs/PLAYBOOK_BUSINESS_STRATEGY.md",
+        "docs/archive/enterprise/PLAYBOOK_BUSINESS_STRATEGY.md",
         "docs/CONSUMER_INTEGRATION_CONTRACT.md",
         "docs/roadmap/IMPROVEMENTS_BACKLOG.md",
         "docs/commands/observer.md"
@@ -1256,8 +1256,8 @@
       "goal": "Define a canonical SKU architecture where Open Core, Team, and Enterprise package coordination/governance/deployment surfaces over one deterministic runtime without introducing cloud-required or SKU-specific engine semantics.",
       "commands": [],
       "contracts": [
-        "docs/architecture/PLAYBOOK_PACKAGING_AND_SKU_ARCHITECTURE_OPEN_CORE_TO_TEAM_TO_ENTERPRISE.md",
-        "docs/PLAYBOOK_BUSINESS_STRATEGY.md",
+        "docs/archive/enterprise/PLAYBOOK_PACKAGING_AND_SKU_ARCHITECTURE_OPEN_CORE_TO_TEAM_TO_ENTERPRISE.md",
+        "docs/archive/enterprise/PLAYBOOK_BUSINESS_STRATEGY.md",
         "docs/PLAYBOOK_PRODUCT_ROADMAP.md",
         "docs/CONSUMER_INTEGRATION_CONTRACT.md",
         "docs/roadmap/ROADMAP.json"
@@ -1267,8 +1267,8 @@
         "test/contracts/roadmap/architecture-docs.test.mjs"
       ],
       "docs": [
-        "docs/architecture/PLAYBOOK_PACKAGING_AND_SKU_ARCHITECTURE_OPEN_CORE_TO_TEAM_TO_ENTERPRISE.md",
-        "docs/PLAYBOOK_BUSINESS_STRATEGY.md",
+        "docs/archive/enterprise/PLAYBOOK_PACKAGING_AND_SKU_ARCHITECTURE_OPEN_CORE_TO_TEAM_TO_ENTERPRISE.md",
+        "docs/archive/enterprise/PLAYBOOK_BUSINESS_STRATEGY.md",
         "docs/PLAYBOOK_PRODUCT_ROADMAP.md",
         "docs/CONSUMER_INTEGRATION_CONTRACT.md",
         "docs/roadmap/IMPROVEMENTS_BACKLOG.md"
@@ -1297,8 +1297,8 @@
       "goal": "Define canonical value measurement architecture grounded in deterministic repository outcomes, trust, governance impact, and evidence-linked attribution across Open Core, Team, and Enterprise without cloud-required instrumentation.",
       "commands": [],
       "contracts": [
-        "docs/architecture/PLAYBOOK_METRICS_ROI_AND_PROOF_OF_VALUE_ARCHITECTURE.md",
-        "docs/PLAYBOOK_BUSINESS_STRATEGY.md",
+        "docs/archive/enterprise/PLAYBOOK_METRICS_ROI_AND_PROOF_OF_VALUE_ARCHITECTURE.md",
+        "docs/archive/enterprise/PLAYBOOK_BUSINESS_STRATEGY.md",
         "docs/PLAYBOOK_PRODUCT_ROADMAP.md",
         "docs/CONSUMER_INTEGRATION_CONTRACT.md",
         "docs/roadmap/ROADMAP.json"
@@ -1308,8 +1308,8 @@
         "test/contracts/roadmap/architecture-docs.test.mjs"
       ],
       "docs": [
-        "docs/architecture/PLAYBOOK_METRICS_ROI_AND_PROOF_OF_VALUE_ARCHITECTURE.md",
-        "docs/PLAYBOOK_BUSINESS_STRATEGY.md",
+        "docs/archive/enterprise/PLAYBOOK_METRICS_ROI_AND_PROOF_OF_VALUE_ARCHITECTURE.md",
+        "docs/archive/enterprise/PLAYBOOK_BUSINESS_STRATEGY.md",
         "docs/PLAYBOOK_PRODUCT_ROADMAP.md",
         "docs/CONSUMER_INTEGRATION_CONTRACT.md",
         "docs/roadmap/IMPROVEMENTS_BACKLOG.md"
@@ -1339,8 +1339,8 @@
       "goal": "Define canonical staged adoption from local read-only proof through team/workspace and enterprise governance readiness so rollout is evidence-driven, trust-gated, and aligned to deterministic runtime/control-plane maturity.",
       "commands": [],
       "contracts": [
-        "docs/architecture/PLAYBOOK_PILOT_DESIGN_PARTNER_AND_ROLLOUT_ARCHITECTURE.md",
-        "docs/PLAYBOOK_BUSINESS_STRATEGY.md",
+        "docs/archive/enterprise/PLAYBOOK_PILOT_DESIGN_PARTNER_AND_ROLLOUT_ARCHITECTURE.md",
+        "docs/archive/enterprise/PLAYBOOK_BUSINESS_STRATEGY.md",
         "docs/CONSUMER_INTEGRATION_CONTRACT.md",
         "docs/PLAYBOOK_PRODUCT_ROADMAP.md",
         "docs/roadmap/ROADMAP.json"
@@ -1350,8 +1350,8 @@
         "test/contracts/roadmap/architecture-docs.test.mjs"
       ],
       "docs": [
-        "docs/architecture/PLAYBOOK_PILOT_DESIGN_PARTNER_AND_ROLLOUT_ARCHITECTURE.md",
-        "docs/PLAYBOOK_BUSINESS_STRATEGY.md",
+        "docs/archive/enterprise/PLAYBOOK_PILOT_DESIGN_PARTNER_AND_ROLLOUT_ARCHITECTURE.md",
+        "docs/archive/enterprise/PLAYBOOK_BUSINESS_STRATEGY.md",
         "docs/CONSUMER_INTEGRATION_CONTRACT.md",
         "docs/PLAYBOOK_PRODUCT_ROADMAP.md",
         "docs/roadmap/IMPROVEMENTS_BACKLOG.md"
@@ -1454,8 +1454,8 @@
       "goal": "Define the Phase 15 architecture/contract shell for governed automation synthesis: Phase 15 consumes promoted, inspectable, provenance-linked knowledge only, remains suggestion-generation only, and attaches policy/provenance/rollback accountability hooks without autonomous mutation/deployment behavior.",
       "commands": [],
       "contracts": [
-        "docs/architecture/PLAYBOOK_AUTOMATION_SYNTHESIS_GOVERNED_KNOWLEDGE_CONSUMPTION.md",
-        "docs/AUTOMATION_SYNTHESIS_VISION.md",
+        "docs/archive/automation-synthesis/PLAYBOOK_AUTOMATION_SYNTHESIS_GOVERNED_KNOWLEDGE_CONSUMPTION.md",
+        "docs/archive/automation-synthesis/AUTOMATION_SYNTHESIS_VISION.md",
         "docs/PLAYBOOK_PRODUCT_ROADMAP.md",
         "docs/roadmap/ROADMAP.json",
         "docs/architecture/PLAYBOOK_KNOWLEDGE_QUERY_AND_INSPECTION_SURFACES.md"
@@ -1465,8 +1465,8 @@
         "packages/engine/test/doctrineExtraction.test.ts"
       ],
       "docs": [
-        "docs/architecture/PLAYBOOK_AUTOMATION_SYNTHESIS_GOVERNED_KNOWLEDGE_CONSUMPTION.md",
-        "docs/AUTOMATION_SYNTHESIS_VISION.md",
+        "docs/archive/automation-synthesis/PLAYBOOK_AUTOMATION_SYNTHESIS_GOVERNED_KNOWLEDGE_CONSUMPTION.md",
+        "docs/archive/automation-synthesis/AUTOMATION_SYNTHESIS_VISION.md",
         "docs/PLAYBOOK_PRODUCT_ROADMAP.md",
         "docs/roadmap/README.md",
         "docs/architecture/PLAYBOOK_KNOWLEDGE_QUERY_AND_INSPECTION_SURFACES.md"

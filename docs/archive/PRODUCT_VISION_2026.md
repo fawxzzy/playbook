@@ -8,7 +8,7 @@ Not an active source of product truth.
 
 - [../../README.md](../../README.md)
 - [../PLAYBOOK_PRODUCT_ROADMAP.md](../PLAYBOOK_PRODUCT_ROADMAP.md)
-- [../PLAYBOOK_BUSINESS_STRATEGY.md](../PLAYBOOK_BUSINESS_STRATEGY.md)
+- [../PLAYBOOK_BUSINESS_STRATEGY.md](./enterprise/PLAYBOOK_BUSINESS_STRATEGY.md)
 
 ---
 

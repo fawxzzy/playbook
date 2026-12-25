@@ -190,7 +190,7 @@ The canonical first slice must be assembled from existing canonical surfaces onl
 
 ## Cross-links
 
-- `docs/AUTOMATION_SYNTHESIS_VISION.md`
+- `docs/archive/automation-synthesis/AUTOMATION_SYNTHESIS_VISION.md`
 - `docs/PLAYBOOK_PRODUCT_ROADMAP.md`
 - `docs/roadmap/IMPROVEMENTS_BACKLOG.md`
 - `docs/CONSUMER_INTEGRATION_CONTRACT.md`
@@ -199,7 +199,7 @@ The canonical first slice must be assembled from existing canonical surfaces onl
 - `docs/architecture/PLAYBOOK_PR_REVIEW_LOOP_ARCHITECTURE.md`
 - `docs/architecture/PLAYBOOK_REPO_LONGITUDINAL_STATE_AND_KNOWLEDGE_PROMOTION.md`
 - `docs/architecture/PLAYBOOK_KNOWLEDGE_QUERY_AND_INSPECTION_SURFACES.md`
-- `docs/architecture/PLAYBOOK_AUTOMATION_SYNTHESIS_GOVERNED_KNOWLEDGE_CONSUMPTION.md`
+- `docs/archive/automation-synthesis/PLAYBOOK_AUTOMATION_SYNTHESIS_GOVERNED_KNOWLEDGE_CONSUMPTION.md`
 - `docs/architecture/PLAYBOOK_GOVERNED_CROSS_REPO_PATTERN_PROMOTION_AND_TRANSFER.md`
 
 

@@ -87,7 +87,7 @@ Zettelkasten evidence quality directly affects state-space coherence:
 - compaction acts as projection toward lower-entropy representations while preserving required distinctions
 - promotion marks governance-approved stabilization from soft attractor patterns to hard attractor contracts
 
-Use this bridge with `docs/architecture/BLOCH_SPHERE_STATE_SPACE.md` and `docs/contracts/STATE_SPACE.md` for deterministic diagnostics framing.
+Use this bridge with `docs/archive/theory/BLOCH_SPHERE_STATE_SPACE.md` and `docs/contracts/STATE_SPACE.md` for deterministic diagnostics framing.
 
 
 ## Graph-memory structure alignment

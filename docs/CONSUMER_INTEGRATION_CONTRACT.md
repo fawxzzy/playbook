@@ -148,9 +148,9 @@ Metrics/proof-of-value contract:
 - private-first behavior remains mandatory: no hidden telemetry and no cloud-required instrumentation for baseline value measurement
 - export of aggregated metrics remains explicit opt-in and policy-controlled
 
-Metrics architecture reference: `docs/architecture/PLAYBOOK_METRICS_ROI_AND_PROOF_OF_VALUE_ARCHITECTURE.md`.
+Metrics architecture reference: `docs/archive/enterprise/PLAYBOOK_METRICS_ROI_AND_PROOF_OF_VALUE_ARCHITECTURE.md`.
 
-Pilot/rollout architecture reference: `docs/architecture/PLAYBOOK_PILOT_DESIGN_PARTNER_AND_ROLLOUT_ARCHITECTURE.md`.
+Pilot/rollout architecture reference: `docs/archive/enterprise/PLAYBOOK_PILOT_DESIGN_PARTNER_AND_ROLLOUT_ARCHITECTURE.md`.
 
 ## 4) Governed Promotion and Cross-Repo Transfer Model
 
@@ -217,7 +217,7 @@ If consumer repositories adopt future automation synthesis features, synthesized
 - promoted reusable patterns may inform shared automation patterns only through governed promotion/transfer paths
 - no hidden telemetry or implicit upstream synchronization is introduced by synthesis or runtime-learning surfaces
 
-Automation synthesis reference: `docs/architecture/PLAYBOOK_AUTOMATION_SYNTHESIS_GOVERNED_KNOWLEDGE_CONSUMPTION.md`.
+Automation synthesis reference: `docs/archive/automation-synthesis/PLAYBOOK_AUTOMATION_SYNTHESIS_GOVERNED_KNOWLEDGE_CONSUMPTION.md`.
 
 Outcome feedback reference: `docs/architecture/PLAYBOOK_OUTCOME_FEEDBACK_AND_AUTOMATION_RUNTIME_LEARNING.md`.
 
@@ -279,9 +279,9 @@ Privacy/locality posture for control planes:
 - multi-repo surfaces should consume governed summaries and approved artifacts by default, not unrestricted raw repo memory
 - aggregated views must preserve per-repo provenance and evidence drill-down
 
-Governed-interface architecture reference: `docs/architecture/PLAYBOOK_GOVERNED_INTERFACE_API_SURFACES_FOR_MULTI_REPO_CONTROL_PLANES.md`.
+Governed-interface architecture reference: `docs/archive/enterprise/PLAYBOOK_GOVERNED_INTERFACE_API_SURFACES_FOR_MULTI_REPO_CONTROL_PLANES.md`.
 
-Workspace/tenant governance + deployment packaging reference: `docs/architecture/PLAYBOOK_WORKSPACE_TENANT_GOVERNANCE_AND_OPTIONAL_HOSTED_DEPLOYMENT.md`.
+Workspace/tenant governance + deployment packaging reference: `docs/archive/enterprise/PLAYBOOK_WORKSPACE_TENANT_GOVERNANCE_AND_OPTIONAL_HOSTED_DEPLOYMENT.md`.
 
 Workspace/tenant integration contract clarifications:
 
@@ -292,7 +292,7 @@ Workspace/tenant integration contract clarifications:
 - Paid coordination/governance layers must not erase per-repo local ownership boundaries.
 - Open Core, Team, and Enterprise packaging variants must preserve shared core + project-local state semantics.
 
-Packaging architecture reference: `docs/architecture/PLAYBOOK_PACKAGING_AND_SKU_ARCHITECTURE_OPEN_CORE_TO_TEAM_TO_ENTERPRISE.md`.
+Packaging architecture reference: `docs/archive/enterprise/PLAYBOOK_PACKAGING_AND_SKU_ARCHITECTURE_OPEN_CORE_TO_TEAM_TO_ENTERPRISE.md`.
 
 ## 7) Example Consumer Repository Layout
 

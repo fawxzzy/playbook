@@ -37,4 +37,4 @@ Triadic System Pattern is a preferred architectural workflow shape for determini
 
 ## See also
 
-- [Second Brain to Playbook Evolution](./SECOND_BRAIN_TO_PLAYBOOK_EVOLUTION.md)
+- [Second Brain to Playbook Evolution](../../architecture/SECOND_BRAIN_TO_PLAYBOOK_EVOLUTION.md)

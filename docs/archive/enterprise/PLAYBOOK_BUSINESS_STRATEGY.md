@@ -6,9 +6,9 @@ This document converts product direction into go-to-market, monetization, and co
 
 - Roadmap remains the strategic direction surface: `docs/PLAYBOOK_PRODUCT_ROADMAP.md`.
 - This strategy document owns ICP, wedge, monetization ladder, and rollout-linked commercial motion.
-- Packaging architecture remains canonical for SKU boundaries: `docs/architecture/PLAYBOOK_PACKAGING_AND_SKU_ARCHITECTURE_OPEN_CORE_TO_TEAM_TO_ENTERPRISE.md`.
-- Metrics architecture remains canonical for proof-of-value claims: `docs/architecture/PLAYBOOK_METRICS_ROI_AND_PROOF_OF_VALUE_ARCHITECTURE.md`.
-- Rollout architecture remains canonical for trust-maturity stage gates: `docs/architecture/PLAYBOOK_PILOT_DESIGN_PARTNER_AND_ROLLOUT_ARCHITECTURE.md`.
+- Packaging architecture remains canonical for SKU boundaries: `docs/archive/enterprise/PLAYBOOK_PACKAGING_AND_SKU_ARCHITECTURE_OPEN_CORE_TO_TEAM_TO_ENTERPRISE.md`.
+- Metrics architecture remains canonical for proof-of-value claims: `docs/archive/enterprise/PLAYBOOK_METRICS_ROI_AND_PROOF_OF_VALUE_ARCHITECTURE.md`.
+- Rollout architecture remains canonical for trust-maturity stage gates: `docs/archive/enterprise/PLAYBOOK_PILOT_DESIGN_PARTNER_AND_ROLLOUT_ARCHITECTURE.md`.
 
 Pattern: Product Story Follows Architecture.
 Rule: Monetize coordination/governance scale, not basic trust primitives.
@@ -105,11 +105,11 @@ Do not broaden into a diffuse “do everything AI coding platform” before the 
 
 ## 3) Monetization ladder
 
-Canonical packaging reference: `docs/architecture/PLAYBOOK_PACKAGING_AND_SKU_ARCHITECTURE_OPEN_CORE_TO_TEAM_TO_ENTERPRISE.md`.
+Canonical packaging reference: `docs/archive/enterprise/PLAYBOOK_PACKAGING_AND_SKU_ARCHITECTURE_OPEN_CORE_TO_TEAM_TO_ENTERPRISE.md`.
 
-Canonical metrics and ROI reference: `docs/architecture/PLAYBOOK_METRICS_ROI_AND_PROOF_OF_VALUE_ARCHITECTURE.md`.
+Canonical metrics and ROI reference: `docs/archive/enterprise/PLAYBOOK_METRICS_ROI_AND_PROOF_OF_VALUE_ARCHITECTURE.md`.
 
-Canonical pilot/rollout architecture reference: `docs/architecture/PLAYBOOK_PILOT_DESIGN_PARTNER_AND_ROLLOUT_ARCHITECTURE.md`.
+Canonical pilot/rollout architecture reference: `docs/archive/enterprise/PLAYBOOK_PILOT_DESIGN_PARTNER_AND_ROLLOUT_ARCHITECTURE.md`.
 
 ### Product model decision
 
@@ -132,7 +132,7 @@ Goal: maximize activation, proof of value, and workflow habit formation.
 
 (Architecture reference: `docs/architecture/PLAYBOOK_PLATFORM_ARCHITECTURE.md`, especially Interface Layer, Policy / Control Plane, and Learning / Longitudinal State Layer.)
 
-Workspace/tenant deployment reference: `docs/architecture/PLAYBOOK_WORKSPACE_TENANT_GOVERNANCE_AND_OPTIONAL_HOSTED_DEPLOYMENT.md`.
+Workspace/tenant deployment reference: `docs/archive/enterprise/PLAYBOOK_WORKSPACE_TENANT_GOVERNANCE_AND_OPTIONAL_HOSTED_DEPLOYMENT.md`.
 
 - Hosted indexing and shared repository intelligence.
 - Team policies and shared rulesets.
@@ -149,7 +149,7 @@ Goal: monetize coordination pain and workflow reliability across teams while pre
 
 (Architecture reference: `docs/architecture/PLAYBOOK_PLATFORM_ARCHITECTURE.md`, especially Trust / Evidence Layer and Policy / Control Plane.)
 
-Workspace/tenant deployment reference: `docs/architecture/PLAYBOOK_WORKSPACE_TENANT_GOVERNANCE_AND_OPTIONAL_HOSTED_DEPLOYMENT.md`.
+Workspace/tenant deployment reference: `docs/archive/enterprise/PLAYBOOK_WORKSPACE_TENANT_GOVERNANCE_AND_OPTIONAL_HOSTED_DEPLOYMENT.md`.
 
 - SSO/RBAC and org-level permissions.
 - Audit logs and approval controls.
@@ -175,7 +175,7 @@ not as a generic AI code-generation seat.
 
 ## 4) 12-month go-to-market sequence (rollout architecture aligned)
 
-This sequence follows the canonical rollout architecture in `docs/architecture/PLAYBOOK_PILOT_DESIGN_PARTNER_AND_ROLLOUT_ARCHITECTURE.md` and preserves wedge sequencing from solo proof to team and enterprise governance.
+This sequence follows the canonical rollout architecture in `docs/archive/enterprise/PLAYBOOK_PILOT_DESIGN_PARTNER_AND_ROLLOUT_ARCHITECTURE.md` and preserves wedge sequencing from solo proof to team and enterprise governance.
 
 ### Phase 1 (Months 0–3): qualification + solo trust baseline
 
@@ -279,7 +279,7 @@ Success signals:
 
 ## Operating measurement architecture from day one
 
-Use `docs/architecture/PLAYBOOK_METRICS_ROI_AND_PROOF_OF_VALUE_ARCHITECTURE.md` as the canonical measurement contract.
+Use `docs/archive/enterprise/PLAYBOOK_METRICS_ROI_AND_PROOF_OF_VALUE_ARCHITECTURE.md` as the canonical measurement contract.
 
 Operating measurement layers:
 

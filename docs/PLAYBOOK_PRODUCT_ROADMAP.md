@@ -26,10 +26,10 @@ Documentation revision boundary: for high-value doctrine docs, apply `docs/archi
 This roadmap defines strategic product direction and sequencing only.
 
 - Roadmap: strategic direction and maturity sequencing.
-- Business strategy: monetization and go-to-market sequencing in `docs/PLAYBOOK_BUSINESS_STRATEGY.md`.
-- SKU packaging: architecture of Open Core -> Team -> Enterprise in `docs/architecture/PLAYBOOK_PACKAGING_AND_SKU_ARCHITECTURE_OPEN_CORE_TO_TEAM_TO_ENTERPRISE.md`.
-- Metrics and proof-of-value: deterministic measurement contract in `docs/architecture/PLAYBOOK_METRICS_ROI_AND_PROOF_OF_VALUE_ARCHITECTURE.md`.
-- Rollout architecture: trust-maturity stage gates in `docs/architecture/PLAYBOOK_PILOT_DESIGN_PARTNER_AND_ROLLOUT_ARCHITECTURE.md`.
+- Business strategy: monetization and go-to-market sequencing in `docs/archive/enterprise/PLAYBOOK_BUSINESS_STRATEGY.md`.
+- SKU packaging: architecture of Open Core -> Team -> Enterprise in `docs/archive/enterprise/PLAYBOOK_PACKAGING_AND_SKU_ARCHITECTURE_OPEN_CORE_TO_TEAM_TO_ENTERPRISE.md`.
+- Metrics and proof-of-value: deterministic measurement contract in `docs/archive/enterprise/PLAYBOOK_METRICS_ROI_AND_PROOF_OF_VALUE_ARCHITECTURE.md`.
+- Rollout architecture: trust-maturity stage gates in `docs/archive/enterprise/PLAYBOOK_PILOT_DESIGN_PARTNER_AND_ROLLOUT_ARCHITECTURE.md`.
 
 Pattern: Product Story Follows Architecture.
 Rule: Roadmap sequencing must preserve CLI-first, offline-capable, private-first operation.
@@ -246,7 +246,7 @@ Positioning guardrails:
 
 ## Rollout architecture doctrine (single-roadmap alignment)
 
-Canonical rollout architecture reference: `docs/architecture/PLAYBOOK_PILOT_DESIGN_PARTNER_AND_ROLLOUT_ARCHITECTURE.md`.
+Canonical rollout architecture reference: `docs/archive/enterprise/PLAYBOOK_PILOT_DESIGN_PARTNER_AND_ROLLOUT_ARCHITECTURE.md`.
 
 Canonical dependency-ordered architecture index reference: `docs/architecture/PLAYBOOK_FINAL_ARCHITECTURE_MAP_AND_CANONICAL_DEPENDENCY_INDEX.md`.
 
@@ -689,9 +689,9 @@ This roadmap track formalizes conceptual doctrine for:
 
 Canonical artifacts:
 
-- `docs/research/THEORY_OF_PATTERN_MEANING.md`
-- `docs/research/ATTRACTOR_MODEL_OF_MEANING.md`
-- `docs/architecture/EVOLUTIONARY_DYNAMICS_OF_KNOWLEDGE_GRAPHS.md`
+- `docs/archive/research/THEORY_OF_PATTERN_MEANING.md`
+- `docs/archive/research/ATTRACTOR_MODEL_OF_MEANING.md`
+- `docs/archive/theory/EVOLUTIONARY_DYNAMICS_OF_KNOWLEDGE_GRAPHS.md`
 
 Why this matters:
 
@@ -912,7 +912,7 @@ This ordering is a dependency recommendation, not an active delivery commitment.
 
 Packaging is a product-layer framing over the same deterministic runtime/governance architecture, not a separate engine family.
 
-Canonical packaging reference: `docs/architecture/PLAYBOOK_PACKAGING_AND_SKU_ARCHITECTURE_OPEN_CORE_TO_TEAM_TO_ENTERPRISE.md`.
+Canonical packaging reference: `docs/archive/enterprise/PLAYBOOK_PACKAGING_AND_SKU_ARCHITECTURE_OPEN_CORE_TO_TEAM_TO_ENTERPRISE.md`.
 
 Rule: SKU boundaries must not change core runtime semantics.
 Rule: Cloud must remain optional.
@@ -1071,7 +1071,7 @@ Failure Mode: When roadmap docs lag implemented governed surfaces, operator unde
 #### 10. Automation Synthesis (Governed Knowledge Consumption)
 
 - **Already exists today**
-  - canonical architecture slice now defined in `docs/architecture/PLAYBOOK_AUTOMATION_SYNTHESIS_GOVERNED_KNOWLEDGE_CONSUMPTION.md`.
+  - canonical architecture slice now defined in `docs/archive/automation-synthesis/PLAYBOOK_AUTOMATION_SYNTHESIS_GOVERNED_KNOWLEDGE_CONSUMPTION.md`.
   - slice explicitly defines allowed vs forbidden synthesis inputs, suggestion-only authority, provenance-linked output requirements, and rollback/deactivation accountability envelopes.
 - **Current contract boundaries**
   - synthesis consumes only promoted, inspectable, provenance-linked knowledge and approved template contracts.
@@ -1123,7 +1123,7 @@ Failure Mode: When roadmap docs lag implemented governed surfaces, operator unde
 - **Partially defined**
   - directional app/server examples (`/api/playbook/ask`, `/api/playbook/query`, `/api/playbook/explain`, `/api/playbook/index`) exist, but canonical multi-repo request/response envelope, actor taxonomy, and batch semantics were not yet centralized in one architecture slice.
 - **Future work**
-  - formalize the canonical architecture in `docs/architecture/PLAYBOOK_GOVERNED_INTERFACE_API_SURFACES_FOR_MULTI_REPO_CONTROL_PLANES.md`.
+  - formalize the canonical architecture in `docs/archive/enterprise/PLAYBOOK_GOVERNED_INTERFACE_API_SURFACES_FOR_MULTI_REPO_CONTROL_PLANES.md`.
   - require governed interface actions to preserve session/evidence lineage, control-plane policy decisions, and per-repo provenance boundaries.
   - require browser clients to call validated server/API actions only; do not allow arbitrary browser-side CLI execution.
   - keep hosted/cloud control planes optional and avoid turning interface surfaces into generic remote shell behavior.
@@ -1135,7 +1135,7 @@ Failure Mode: When roadmap docs lag implemented governed surfaces, operator unde
 - **Already exists today**
   - control-plane, session/evidence, and governed interface contracts already establish deterministic runtime and per-repo trust boundaries that this layer must preserve.
 - **Partially defined**
-  - first deterministic read-first workspace/tenant governance slice is now centralized via `docs/architecture/PLAYBOOK_WORKSPACE_TENANT_GOVERNANCE_AND_OPTIONAL_HOSTED_DEPLOYMENT.md`, `.playbook/workspace-governance.json`, and observer multi-repo read interface slice `workspace-tenant-governance`.
+  - first deterministic read-first workspace/tenant governance slice is now centralized via `docs/archive/enterprise/PLAYBOOK_WORKSPACE_TENANT_GOVERNANCE_AND_OPTIONAL_HOSTED_DEPLOYMENT.md`, `.playbook/workspace-governance.json`, and observer multi-repo read interface slice `workspace-tenant-governance`.
 - **Future work**
   - retain `workspace-governance` v1 as read-only; do not introduce mutation endpoints until policy conflict/fail-closed semantics are fully hardened.
   - define user/session/repo/workspace/tenant/promotion scope boundaries with explicit policy inheritance and fail-closed conflict rules.
@@ -1155,7 +1155,7 @@ Failure Mode: When roadmap docs lag implemented governed surfaces, operator unde
 - **Partially defined**
   - monetization ladder language exists, but explicit SKU-to-architecture mapping and cross-SKU invariants were previously distributed across multiple docs.
 - **Future work**
-  - formalize the canonical architecture in `docs/architecture/PLAYBOOK_PACKAGING_AND_SKU_ARCHITECTURE_OPEN_CORE_TO_TEAM_TO_ENTERPRISE.md`.
+  - formalize the canonical architecture in `docs/archive/enterprise/PLAYBOOK_PACKAGING_AND_SKU_ARCHITECTURE_OPEN_CORE_TO_TEAM_TO_ENTERPRISE.md`.
   - require Open Core, Team, and Enterprise packaging to route through the same verify/session/evidence/control-plane semantics.
   - require monetization to focus on coordination/governance scale while preserving strong local deterministic value in Open Core.
 - **Execution window**
@@ -2366,7 +2366,7 @@ How do we keep AI-generated code aligned with architecture?
 
 ## Proof-of-value measurement architecture alignment
 
-Canonical reference: `docs/architecture/PLAYBOOK_METRICS_ROI_AND_PROOF_OF_VALUE_ARCHITECTURE.md`.
+Canonical reference: `docs/archive/enterprise/PLAYBOOK_METRICS_ROI_AND_PROOF_OF_VALUE_ARCHITECTURE.md`.
 
 Roadmap and adoption decisions should measure value through deterministic repository outcomes, trust signals, governance improvements, and evidence-linked before/after pilot windows.
 
@@ -2531,7 +2531,7 @@ If `apply --from-plan` silently re-runs planning logic and diverges from the rev
 
 ## Future Capability Track: Automation Synthesis / Playbook Agent
 
-Detailed product direction: see `docs/AUTOMATION_SYNTHESIS_VISION.md` and `docs/architecture/PLAYBOOK_AUTOMATION_SYNTHESIS_GOVERNED_KNOWLEDGE_CONSUMPTION.md`.
+Detailed product direction: see `docs/archive/automation-synthesis/AUTOMATION_SYNTHESIS_VISION.md` and `docs/archive/automation-synthesis/PLAYBOOK_AUTOMATION_SYNTHESIS_GOVERNED_KNOWLEDGE_CONSUMPTION.md`.
 
 Goal:
 Extend Playbook from deterministic remediation into a future **Automation Synthesis** platform that can propose and safely operationalize recurring engineering automations without bypassing governance.

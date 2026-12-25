@@ -97,5 +97,5 @@ Playbook doctrine remains explicit:
 
 ## Relationship to adjacent doctrine
 
-- [Simple Rule Theory](./SIMPLE_RULE_THEORY.md) defines invariant-first compression and derive-don't-duplicate behavior.
+- [Simple Rule Theory](../archive/theory/SIMPLE_RULE_THEORY.md) defines invariant-first compression and derive-don't-duplicate behavior.
 - [Second Brain to Playbook Evolution](./SECOND_BRAIN_TO_PLAYBOOK_EVOLUTION.md) defines the broader knowledge lifecycle from evidence to governed reuse.

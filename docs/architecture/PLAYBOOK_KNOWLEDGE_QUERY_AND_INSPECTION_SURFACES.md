@@ -126,8 +126,8 @@ Recommended dependency ladder:
 - `docs/roadmap/ROADMAP.json`
 - `docs/roadmap/IMPROVEMENTS_BACKLOG.md`
 - `docs/CONSUMER_INTEGRATION_CONTRACT.md`
-- `docs/AUTOMATION_SYNTHESIS_VISION.md`
-- `docs/architecture/PLAYBOOK_AUTOMATION_SYNTHESIS_GOVERNED_KNOWLEDGE_CONSUMPTION.md`
+- `docs/archive/automation-synthesis/AUTOMATION_SYNTHESIS_VISION.md`
+- `docs/archive/automation-synthesis/PLAYBOOK_AUTOMATION_SYNTHESIS_GOVERNED_KNOWLEDGE_CONSUMPTION.md`
 - `docs/architecture/PLAYBOOK_SESSION_EVIDENCE_ARCHITECTURE.md`
 - `docs/architecture/PLAYBOOK_CONTROL_PLANE_ARCHITECTURE.md`
 - `docs/architecture/PLAYBOOK_PR_REVIEW_LOOP_ARCHITECTURE.md`

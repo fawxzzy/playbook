@@ -9,7 +9,7 @@ It ensures packaging follows the existing deterministic architecture and governa
 Document role in the broader product story:
 
 - Product roadmap owns strategic direction: `docs/PLAYBOOK_PRODUCT_ROADMAP.md`.
-- Business strategy owns GTM and monetization sequencing: `docs/PLAYBOOK_BUSINESS_STRATEGY.md`.
+- Business strategy owns GTM and monetization sequencing: `docs/archive/enterprise/PLAYBOOK_BUSINESS_STRATEGY.md`.
 - This document owns SKU boundaries and deployment packaging invariants.
 
 Pattern: Packaging Follows Architecture.
@@ -101,8 +101,8 @@ Enterprise value is governance depth, auditability, and boundary-controlled oper
 Architecture dependency references:
 
 - `docs/architecture/PLAYBOOK_CONTROL_PLANE_ARCHITECTURE.md`
-- `docs/architecture/PLAYBOOK_GOVERNED_INTERFACE_API_SURFACES_FOR_MULTI_REPO_CONTROL_PLANES.md`
-- `docs/architecture/PLAYBOOK_WORKSPACE_TENANT_GOVERNANCE_AND_OPTIONAL_HOSTED_DEPLOYMENT.md`
+- `docs/archive/enterprise/PLAYBOOK_GOVERNED_INTERFACE_API_SURFACES_FOR_MULTI_REPO_CONTROL_PLANES.md`
+- `docs/archive/enterprise/PLAYBOOK_WORKSPACE_TENANT_GOVERNANCE_AND_OPTIONAL_HOSTED_DEPLOYMENT.md`
 
 ## Cross-SKU invariants (must stay consistent)
 
@@ -155,7 +155,7 @@ Monetization should scale with organizational coordination and governance comple
 
 Deployment references:
 
-- `docs/architecture/PLAYBOOK_WORKSPACE_TENANT_GOVERNANCE_AND_OPTIONAL_HOSTED_DEPLOYMENT.md`
+- `docs/archive/enterprise/PLAYBOOK_WORKSPACE_TENANT_GOVERNANCE_AND_OPTIONAL_HOSTED_DEPLOYMENT.md`
 - `docs/CONSUMER_INTEGRATION_CONTRACT.md`
 
 ## Expected upgrade path

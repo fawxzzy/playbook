@@ -7,7 +7,7 @@ This document is preserved only as a compatibility pointer for older links and h
 - [../README.md](../README.md)
 - [./index.md](./index.md)
 - [./PLAYBOOK_PRODUCT_ROADMAP.md](./PLAYBOOK_PRODUCT_ROADMAP.md)
-- [./PLAYBOOK_BUSINESS_STRATEGY.md](./PLAYBOOK_BUSINESS_STRATEGY.md)
+- [./PLAYBOOK_BUSINESS_STRATEGY.md](./archive/enterprise/PLAYBOOK_BUSINESS_STRATEGY.md)
 
 ## Historical archived copy
 

@@ -74,4 +74,4 @@ Attractor framing helps define how reusable meaning should be promoted, challeng
 ## Related documents
 
 - [Theory of Pattern Meaning](./THEORY_OF_PATTERN_MEANING.md)
-- [Evolutionary Dynamics of Knowledge Graphs (Architecture Mapping)](../architecture/EVOLUTIONARY_DYNAMICS_OF_KNOWLEDGE_GRAPHS.md)
+- [Evolutionary Dynamics of Knowledge Graphs (Architecture Mapping)](../theory/EVOLUTIONARY_DYNAMICS_OF_KNOWLEDGE_GRAPHS.md)

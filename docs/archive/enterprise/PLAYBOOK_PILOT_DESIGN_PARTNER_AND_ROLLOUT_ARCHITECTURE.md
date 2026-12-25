@@ -9,17 +9,17 @@ This is product architecture, not ad hoc GTM guidance.
 Document role in the broader product story:
 
 - Product roadmap owns strategic direction and commitment posture: `docs/PLAYBOOK_PRODUCT_ROADMAP.md`.
-- Business strategy owns GTM/commercial sequencing: `docs/PLAYBOOK_BUSINESS_STRATEGY.md`.
-- Packaging architecture owns SKU boundaries by trust maturity: `docs/architecture/PLAYBOOK_PACKAGING_AND_SKU_ARCHITECTURE_OPEN_CORE_TO_TEAM_TO_ENTERPRISE.md`.
-- Metrics architecture owns proof-of-value measurement: `docs/architecture/PLAYBOOK_METRICS_ROI_AND_PROOF_OF_VALUE_ARCHITECTURE.md`.
+- Business strategy owns GTM/commercial sequencing: `docs/archive/enterprise/PLAYBOOK_BUSINESS_STRATEGY.md`.
+- Packaging architecture owns SKU boundaries by trust maturity: `docs/archive/enterprise/PLAYBOOK_PACKAGING_AND_SKU_ARCHITECTURE_OPEN_CORE_TO_TEAM_TO_ENTERPRISE.md`.
+- Metrics architecture owns proof-of-value measurement: `docs/archive/enterprise/PLAYBOOK_METRICS_ROI_AND_PROOF_OF_VALUE_ARCHITECTURE.md`.
 - This document owns trust-maturity rollout sequencing and stage gates.
 
 Rollout reference alignment:
 
 - Consumer integration contract: `docs/CONSUMER_INTEGRATION_CONTRACT.md`
-- Metrics and ROI architecture: `docs/architecture/PLAYBOOK_METRICS_ROI_AND_PROOF_OF_VALUE_ARCHITECTURE.md`
-- Packaging and SKU architecture: `docs/architecture/PLAYBOOK_PACKAGING_AND_SKU_ARCHITECTURE_OPEN_CORE_TO_TEAM_TO_ENTERPRISE.md`
-- Workspace and tenant governance architecture: `docs/architecture/PLAYBOOK_WORKSPACE_TENANT_GOVERNANCE_AND_OPTIONAL_HOSTED_DEPLOYMENT.md`
+- Metrics and ROI architecture: `docs/archive/enterprise/PLAYBOOK_METRICS_ROI_AND_PROOF_OF_VALUE_ARCHITECTURE.md`
+- Packaging and SKU architecture: `docs/archive/enterprise/PLAYBOOK_PACKAGING_AND_SKU_ARCHITECTURE_OPEN_CORE_TO_TEAM_TO_ENTERPRISE.md`
+- Workspace and tenant governance architecture: `docs/archive/enterprise/PLAYBOOK_WORKSPACE_TENANT_GOVERNANCE_AND_OPTIONAL_HOSTED_DEPLOYMENT.md`
 
 ## Core doctrine
 

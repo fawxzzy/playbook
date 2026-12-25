@@ -4,7 +4,7 @@ This document describes **current-state architecture**. Future-state initiatives
 
 Toroidal Flow is documented as an additive architecture overlay in [docs/architecture/TOROIDAL_FLOW.md](./architecture/TOROIDAL_FLOW.md). It preserves current command/runtime contracts and frames how execution and intelligence-return phases form a closed loop.
 
-Research/theory bridge: pattern-meaning doctrine and attractor theory are captured in [docs/research/THEORY_OF_PATTERN_MEANING.md](./research/THEORY_OF_PATTERN_MEANING.md) and [docs/research/ATTRACTOR_MODEL_OF_MEANING.md](./research/ATTRACTOR_MODEL_OF_MEANING.md), with architecture mapping in [docs/architecture/EVOLUTIONARY_DYNAMICS_OF_KNOWLEDGE_GRAPHS.md](./architecture/EVOLUTIONARY_DYNAMICS_OF_KNOWLEDGE_GRAPHS.md).
+Research/theory bridge: pattern-meaning doctrine and attractor theory are captured in [docs/archive/research/THEORY_OF_PATTERN_MEANING.md](./archive/research/THEORY_OF_PATTERN_MEANING.md) and [docs/archive/research/ATTRACTOR_MODEL_OF_MEANING.md](./archive/research/ATTRACTOR_MODEL_OF_MEANING.md), with architecture mapping in [docs/archive/theory/EVOLUTIONARY_DYNAMICS_OF_KNOWLEDGE_GRAPHS.md](./archive/theory/EVOLUTIONARY_DYNAMICS_OF_KNOWLEDGE_GRAPHS.md).
 
 Boundary rule: research docs describe conceptual models; architecture/runtime docs describe current or explicitly staged capability only.
 
@@ -22,8 +22,8 @@ Rule: architecture documents describe current-state design and bounded staged ca
 
 Playbook uses two first-class design doctrines:
 
-- **Simple Rule Theory** (`[docs/architecture/SIMPLE_RULE_THEORY.md](./architecture/SIMPLE_RULE_THEORY.md)`): all automatable behavior should be expressed through explicit rules; rules should extract invariants, preserve minimal sufficient representation, and derive downstream behaviors/views from compact rule state rather than duplicating expanded state.
-- **Triadic System Pattern** (`[docs/architecture/TRIAD_SYSTEM_PATTERN.md](./architecture/TRIAD_SYSTEM_PATTERN.md)`): stable workflows should prefer `state -> transformation -> enforcement`, with `verify -> plan -> apply` as the canonical Playbook workflow shape.
+- **Simple Rule Theory** (`[docs/archive/theory/SIMPLE_RULE_THEORY.md](./archive/theory/SIMPLE_RULE_THEORY.md)`): all automatable behavior should be expressed through explicit rules; rules should extract invariants, preserve minimal sufficient representation, and derive downstream behaviors/views from compact rule state rather than duplicating expanded state.
+- **Triadic System Pattern** (`[docs/archive/theory/TRIAD_SYSTEM_PATTERN.md](./archive/theory/TRIAD_SYSTEM_PATTERN.md)`): stable workflows should prefer `state -> transformation -> enforcement`, with `verify -> plan -> apply` as the canonical Playbook workflow shape.
 
 ## Reusable execution/governance pattern: Singleton Consolidation Pattern
 

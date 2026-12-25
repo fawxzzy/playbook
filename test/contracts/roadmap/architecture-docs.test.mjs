@@ -23,7 +23,7 @@ const BACKTICKED_PATH = /`((?:docs|packages|scripts)\/[^`\s]+)`/g;
 
 const architectureDocsFor = (feature) =>
   [...new Set([...(feature.contracts ?? []), ...(feature.docs ?? [])])]
-    .filter((entry) => /^docs\/architecture\/[^/]+\.md$/.test(entry))
+    .filter((entry) => /^docs\/(?:architecture|archive\/enterprise)\/[^/]+\.md$/.test(entry) && !entry.endsWith("BUSINESS_STRATEGY.md"))
     .sort();
 
 const referencedPaths = (markdown) =>
