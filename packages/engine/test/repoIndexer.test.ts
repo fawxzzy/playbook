@@ -330,6 +330,30 @@ describe('generateRepositoryIndex', () => {
     ]));
   });
 
+  it('gives every workspace-derived module its real folder path (scoped names never become src/@scope/pkg)', () => {
+    const repo = createRepo('playbook-repo-index-workspace-module-path');
+    fs.writeFileSync(path.join(repo, 'package.json'), JSON.stringify({ private: true }, null, 2));
+    fs.writeFileSync(path.join(repo, 'pnpm-workspace.yaml'), 'packages:\n  - "packages/*"\n');
+    fs.mkdirSync(path.join(repo, 'packages', 'core', 'src'), { recursive: true });
+    fs.mkdirSync(path.join(repo, 'packages', 'app', 'src'), { recursive: true });
+    fs.writeFileSync(path.join(repo, 'packages', 'core', 'package.json'), JSON.stringify({ name: '@acme/core' }));
+    fs.writeFileSync(
+      path.join(repo, 'packages', 'app', 'package.json'),
+      JSON.stringify({ name: '@acme/app', dependencies: { '@acme/core': '1.0.0' } })
+    );
+
+    const index = generateRepositoryIndex(repo);
+
+    expect(index.modules).toEqual([
+      { name: '@acme/app', path: 'packages/app', dependencies: ['@acme/core'] },
+      { name: '@acme/core', path: 'packages/core', dependencies: [] }
+    ]);
+    for (const entry of index.modules) {
+      expect(entry.path).not.toMatch(/^src\//);
+      expect(fs.existsSync(path.join(repo, entry.path as string))).toBe(true);
+    }
+  });
+
   it('classifies package workspaces deterministically and reports out-of-direction observations without enforcement', () => {
     const repo = createRepo('playbook-repo-index-role-inference');
     fs.writeFileSync(path.join(repo, 'package.json'), JSON.stringify({
