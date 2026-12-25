@@ -400,6 +400,9 @@ const detectModules = (
       modules: workspaceGraph.workspaces
         .map((workspace) => ({
           name: workspace.name,
+          // The workspace folder is the module's real root. Without it consumers invent `src/<name>`,
+          // which for a scoped package name is `src/@scope/pkg` (a folder that does not exist).
+          path: workspace.path,
           dependencies: Array.from(depMap.get(workspace.name) ?? []).sort((a, b) => a.localeCompare(b))
         }))
         .sort((a, b) => a.name.localeCompare(b.name)),
