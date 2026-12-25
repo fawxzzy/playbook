@@ -107,7 +107,6 @@ export const runPolicy = async (cwd: string, args: string[], options: PolicyOpti
 
   if (options.help) {
     printPolicyHelp();
-    tracker.finish({ inputsSummary: 'help=true', successStatus: 'success' });
     return ExitCode.Success;
   }
 

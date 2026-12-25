@@ -222,7 +222,6 @@ export const runReviewPr = async (cwd: string, options: ReviewPrOptions): Promis
 
   if (options.help) {
     printReviewPrHelp();
-    tracker.finish({ inputsSummary: 'help=true', successStatus: 'success' });
     return ExitCode.Success;
   }
 
