@@ -283,7 +283,7 @@ const governanceQuestionAnswer = (
   ) {
     return {
       answer:
-        'Governance documentation surfaces: README.md, docs/commands/README.md, docs/PLAYBOOK_PRODUCT_ROADMAP.md, demo docs/contracts, and the root CHANGELOG.md Unreleased section should stay aligned when command/workflow state changes.',
+        'Governance documentation surfaces: README.md, docs/commands/README.md, docs/PLAYBOOK_PRODUCT_ROADMAP.md, demo docs/contracts, and docs/CHANGELOG.md should stay aligned when command/workflow state changes.',
       reason: 'Derived from managed AGENTS.md documentation expectations section.',
       state: 'answered-from-trusted-artifact',
       artifact: 'AGENTS.md'
