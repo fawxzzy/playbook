@@ -60,7 +60,7 @@ For geometric reasoning, treat each RunCycle as a bounded state-space step:
 - `verify` and promotion gates act as deterministic measurement points
 - compaction and promotion stabilize outcomes toward reusable attractors
 
-This framing is a modeling aid only and must stay consistent with `docs/architecture/BLOCH_SPHERE_STATE_SPACE.md` boundaries.
+This framing is a modeling aid only and must stay consistent with `docs/archive/theory/BLOCH_SPHERE_STATE_SPACE.md` boundaries.
 
 ## Artifact path
 

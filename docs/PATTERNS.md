@@ -172,7 +172,7 @@ Failure Mode: A repo can look integrated while still failing real governed consu
 
 ## Cognitive Dynamics Framework v0.1 (research link)
 
-This repo also maintains a doctrine-level cognitive model in [Cognitive Dynamics Framework v0.1](./research/COGNITIVE_DYNAMICS_FRAMEWORK_V0_1.md).
+This repo also maintains a doctrine-level cognitive model in [Cognitive Dynamics Framework v0.1](./archive/research/COGNITIVE_DYNAMICS_FRAMEWORK_V0_1.md).
 
 Operator surface: use `pnpm playbook patterns csia --json` for the machine-readable, read-only CSIA overlay view.
 

@@ -26,7 +26,6 @@ const requiredAnchorFiles = [
   'docs/ARCHITECTURE.md',
   'docs/commands/README.md',
   'docs/PLAYBOOK_PRODUCT_ROADMAP.md',
-  'docs/PLAYBOOK_BUSINESS_STRATEGY.md',
   'docs/CONSUMER_INTEGRATION_CONTRACT.md',
   'docs/roadmap/README.md',
   'docs/roadmap/ROADMAP.json',

@@ -27,7 +27,6 @@ const createRepo = (): string => {
     'docs/PLAYBOOK_PRODUCT_ROADMAP.md':
       '# Product roadmap\n## Fact\nObserved roadmap evidence.\n## Interpretation\nCurrent roadmap implications.\n## Narrative\nRoadmap entries describe implementation intent and may include planned command families that are not yet discoverable in current CLI help. Treat `playbook --help` and implemented command contracts as the source of truth for live command availability.',
     'docs/PLAYBOOK_DEV_WORKFLOW.md': '# Development workflow\n## Fact\nValidated checks.\n## Interpretation\nWhy checks matter.\n## Narrative\nHow to communicate updates.',
-    'docs/PLAYBOOK_BUSINESS_STRATEGY.md': '# Business strategy',
     'docs/CONSUMER_INTEGRATION_CONTRACT.md': '# Consumer contract',
     'docs/AI_AGENT_CONTEXT.md': '# AI context\nai-context ai-contract context verify plan apply',
     'docs/ONBOARDING_DEMO.md':
@@ -897,7 +896,6 @@ describe('docs audit repo profile scoping', () => {
     'docs/commands/README.md',
     'docs/archive/README.md',
     'docs/CONSUMER_INTEGRATION_CONTRACT.md',
-    'docs/PLAYBOOK_BUSINESS_STRATEGY.md',
     'docs/PLAYBOOK_PRODUCT_ROADMAP.md',
     'docs/roadmap/README.md',
     'docs/roadmap/IMPROVEMENTS_BACKLOG.md',
@@ -1002,6 +1000,6 @@ describe('docs audit repo profile scoping', () => {
     for (const ruleId of PRODUCT_ONLY_RULE_IDS.filter((ruleId) => ruleId !== 'docs.single-roadmap.duplicate')) {
       expect(ids).toContain(ruleId);
     }
-    expect(anchorPaths(root)).toHaveLength(13);
+    expect(anchorPaths(root)).toHaveLength(12);
   });
 });

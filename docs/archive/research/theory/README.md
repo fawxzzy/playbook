@@ -1,8 +1,8 @@
 # Theory notes (parked)
 
-Conceptual and modeling notes that inform Playbook design but are not product contracts, command truth or roadmap commitments. Nothing here is enforced by the CLI. Moved from `docs/architecture/` in the 2026 docs reorganization (see [docs/archive/README.md](../../archive/README.md) for the other cleanup moves).
+Conceptual and modeling notes that inform Playbook design but are not product contracts, command truth or roadmap commitments. Nothing here is enforced by the CLI. Moved from `docs/architecture/` in the 2026 docs reorganization (see [docs/archive/README.md](../../README.md) for the other cleanup moves).
 
-For active architecture see [docs/architecture/README.md](../../architecture/README.md); for the research notes next to this folder see [docs/research/](../).
+For active architecture see [docs/architecture/README.md](../../../architecture/README.md); for the research notes next to this folder see [docs/research/](../).
 
 | Note | Topic |
 | --- | --- |

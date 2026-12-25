@@ -20,7 +20,7 @@ The first governed interface slice is limited to read surfaces. The Observer API
 2. `run-state-inspection` - run-state inspection
 3. `longitudinal-state-summary` - longitudinal state summary
 4. `cross-repo-pattern-comparison` - cross-repo pattern comparison / portability / proposals
-5. `workspace-tenant-governance` - read-only workspace/tenant governance summary (added after the original four; see `docs/architecture/PLAYBOOK_WORKSPACE_TENANT_GOVERNANCE_AND_OPTIONAL_HOSTED_DEPLOYMENT.md`)
+5. `workspace-tenant-governance` - read-only workspace/tenant governance summary (added after the original four; see `docs/archive/enterprise/PLAYBOOK_WORKSPACE_TENANT_GOVERNANCE_AND_OPTIONAL_HOSTED_DEPLOYMENT.md`)
 
 Slices 1-4 were the original first slice; slice 5 was added later and is part of the same read-only interface. No other slice name is served.
 
@@ -89,7 +89,7 @@ This schema governs the request/response envelope and the mandatory provenance/p
 
 ## Relationship to adjacent docs
 
-- `docs/architecture/PLAYBOOK_GOVERNED_INTERFACE_API_SURFACES_FOR_MULTI_REPO_CONTROL_PLANES.md`
+- `docs/archive/enterprise/PLAYBOOK_GOVERNED_INTERFACE_API_SURFACES_FOR_MULTI_REPO_CONTROL_PLANES.md`
 - `docs/architecture/PLAYBOOK_CONTROL_PLANE_ARCHITECTURE.md`
 - `docs/architecture/PLAYBOOK_REPO_LONGITUDINAL_STATE_AND_KNOWLEDGE_PROMOTION.md`
 - `docs/architecture/PLAYBOOK_GOVERNED_CROSS_REPO_PATTERN_PROMOTION_AND_TRANSFER.md`

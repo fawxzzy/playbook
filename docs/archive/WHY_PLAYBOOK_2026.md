@@ -7,7 +7,7 @@ Not an active source of product truth.
 ## Canonical successors
 
 - [../../README.md](../../README.md)
-- [../PLAYBOOK_BUSINESS_STRATEGY.md](../PLAYBOOK_BUSINESS_STRATEGY.md)
+- [../PLAYBOOK_BUSINESS_STRATEGY.md](./enterprise/PLAYBOOK_BUSINESS_STRATEGY.md)
 - [../CONSUMER_INTEGRATION_CONTRACT.md](../CONSUMER_INTEGRATION_CONTRACT.md)
 
 ---

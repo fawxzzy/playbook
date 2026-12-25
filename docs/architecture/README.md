@@ -1,6 +1,6 @@
 # Architecture index
 
-Specs, models and design notes that sit under [docs/ARCHITECTURE.md](../ARCHITECTURE.md) (the current runtime architecture). Per-command truth lives in [docs/commands/](../commands/README.md); artifact contracts in [docs/contracts/](../contracts/README.md). Parked theory notes live in [docs/research/theory/](../research/theory/README.md).
+Specs, models and design notes that sit under [docs/ARCHITECTURE.md](../ARCHITECTURE.md) (the current runtime architecture). Per-command truth lives in [docs/commands/](../commands/README.md); artifact contracts in [docs/contracts/](../contracts/README.md). Parked theory notes live in [docs/research/theory/](../archive/research/theory/README.md).
 
 ## Core runtime and boundaries
 
@@ -24,15 +24,15 @@ Specs, models and design notes that sit under [docs/ARCHITECTURE.md](../ARCHITEC
 
 - [Pattern engine](./PATTERN_ENGINE.md), [Outcome learning and policy improvement v1](./OUTCOME_LEARNING_AND_POLICY_IMPROVEMENT_V1.md), [Policy improvement canonical contract](./POLICY_IMPROVEMENT_CANONICAL_CONTRACT.md)
 - [Repository learning loop expansion](./PLAYBOOK_REPOSITORY_LEARNING_LOOP_EXPANSION.md), [Outcome feedback and runtime learning](./PLAYBOOK_OUTCOME_FEEDBACK_AND_AUTOMATION_RUNTIME_LEARNING.md), [Governed cross-repo pattern promotion](./PLAYBOOK_GOVERNED_CROSS_REPO_PATTERN_PROMOTION_AND_TRANSFER.md)
-- [Automation synthesis (governed knowledge consumption)](./PLAYBOOK_AUTOMATION_SYNTHESIS_GOVERNED_KNOWLEDGE_CONSUMPTION.md), [Singleton consolidation pattern](./SINGLETON_CONSOLIDATION_PATTERN.md), [Triadic system pattern](./TRIAD_SYSTEM_PATTERN.md)
+- [Automation synthesis (governed knowledge consumption)](../archive/automation-synthesis/PLAYBOOK_AUTOMATION_SYNTHESIS_GOVERNED_KNOWLEDGE_CONSUMPTION.md), [Singleton consolidation pattern](./SINGLETON_CONSOLIDATION_PATTERN.md), [Triadic system pattern](../archive/theory/TRIAD_SYSTEM_PATTERN.md)
 
 ## Control plane, platform and business
 
-- [Control plane / agent runtime v1](./CONTROL_PLANE_AND_AGENT_RUNTIME_V1.md), [Control plane architecture](./PLAYBOOK_CONTROL_PLANE_ARCHITECTURE.md), [Multi-repo control plane interfaces](./PLAYBOOK_MULTI_REPO_CONTROL_PLANE_INTERFACES.md), [Governed interface and API surfaces](./PLAYBOOK_GOVERNED_INTERFACE_API_SURFACES_FOR_MULTI_REPO_CONTROL_PLANES.md)
-- [Platform architecture (long-term)](./PLAYBOOK_PLATFORM_ARCHITECTURE.md), [Workspace/tenant governance and optional hosted deployment](./PLAYBOOK_WORKSPACE_TENANT_GOVERNANCE_AND_OPTIONAL_HOSTED_DEPLOYMENT.md), [Packaging and SKU](./PLAYBOOK_PACKAGING_AND_SKU_ARCHITECTURE_OPEN_CORE_TO_TEAM_TO_ENTERPRISE.md)
-- [Metrics, ROI and proof of value](./PLAYBOOK_METRICS_ROI_AND_PROOF_OF_VALUE_ARCHITECTURE.md), [Pilot, design-partner and rollout](./PLAYBOOK_PILOT_DESIGN_PARTNER_AND_ROLLOUT_ARCHITECTURE.md)
+- [Control plane / agent runtime v1](./CONTROL_PLANE_AND_AGENT_RUNTIME_V1.md), [Control plane architecture](./PLAYBOOK_CONTROL_PLANE_ARCHITECTURE.md), [Multi-repo control plane interfaces](./PLAYBOOK_MULTI_REPO_CONTROL_PLANE_INTERFACES.md), [Governed interface and API surfaces](../archive/enterprise/PLAYBOOK_GOVERNED_INTERFACE_API_SURFACES_FOR_MULTI_REPO_CONTROL_PLANES.md)
+- [Platform architecture (long-term)](./PLAYBOOK_PLATFORM_ARCHITECTURE.md), [Workspace/tenant governance and optional hosted deployment](../archive/enterprise/PLAYBOOK_WORKSPACE_TENANT_GOVERNANCE_AND_OPTIONAL_HOSTED_DEPLOYMENT.md), [Packaging and SKU](../archive/enterprise/PLAYBOOK_PACKAGING_AND_SKU_ARCHITECTURE_OPEN_CORE_TO_TEAM_TO_ENTERPRISE.md)
+- [Metrics, ROI and proof of value](../archive/enterprise/PLAYBOOK_METRICS_ROI_AND_PROOF_OF_VALUE_ARCHITECTURE.md), [Pilot, design-partner and rollout](../archive/enterprise/PLAYBOOK_PILOT_DESIGN_PARTNER_AND_ROLLOUT_ARCHITECTURE.md)
 - [Lifeline wave 1 restart posture](./PLAYBOOK_LIFELINE_WAVE_1_RESTART_POSTURE.md), [Lifeline interop](./playbook-lifeline-interop.md)
 
 ## Models and overlays
 
-- [Bloch-sphere state space](./BLOCH_SPHERE_STATE_SPACE.md), [Toroidal flow](./TOROIDAL_FLOW.md), [Simple rule theory](./SIMPLE_RULE_THEORY.md), [Evolutionary dynamics of knowledge graphs](./EVOLUTIONARY_DYNAMICS_OF_KNOWLEDGE_GRAPHS.md), [Second brain to Playbook evolution](./SECOND_BRAIN_TO_PLAYBOOK_EVOLUTION.md)
+- [Bloch-sphere state space](../archive/theory/BLOCH_SPHERE_STATE_SPACE.md), [Toroidal flow](./TOROIDAL_FLOW.md), [Simple rule theory](../archive/theory/SIMPLE_RULE_THEORY.md), [Evolutionary dynamics of knowledge graphs](../archive/theory/EVOLUTIONARY_DYNAMICS_OF_KNOWLEDGE_GRAPHS.md), [Second brain to Playbook evolution](./SECOND_BRAIN_TO_PLAYBOOK_EVOLUTION.md)

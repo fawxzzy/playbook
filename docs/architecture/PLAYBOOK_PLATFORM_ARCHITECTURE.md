@@ -14,7 +14,7 @@ Scope posture:
 Related docs:
 
 - Current-state architecture: `docs/ARCHITECTURE.md`
-- Automation direction: `docs/AUTOMATION_SYNTHESIS_VISION.md`
+- Automation direction: `docs/archive/automation-synthesis/AUTOMATION_SYNTHESIS_VISION.md`
 - Backlog staging: `docs/roadmap/IMPROVEMENTS_BACKLOG.md`
 - Consumer boundaries: `docs/CONSUMER_INTEGRATION_CONTRACT.md`
 

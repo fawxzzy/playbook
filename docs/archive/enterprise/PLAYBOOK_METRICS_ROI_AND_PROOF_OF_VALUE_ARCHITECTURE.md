@@ -9,8 +9,8 @@ This architecture is strategy and contract guidance only. It does not require cl
 Document role in the broader product story:
 
 - Product roadmap owns strategic direction: `docs/PLAYBOOK_PRODUCT_ROADMAP.md`.
-- Business strategy owns commercial sequencing: `docs/PLAYBOOK_BUSINESS_STRATEGY.md`.
-- Packaging architecture owns SKU boundaries: `docs/architecture/PLAYBOOK_PACKAGING_AND_SKU_ARCHITECTURE_OPEN_CORE_TO_TEAM_TO_ENTERPRISE.md`.
+- Business strategy owns commercial sequencing: `docs/archive/enterprise/PLAYBOOK_BUSINESS_STRATEGY.md`.
+- Packaging architecture owns SKU boundaries: `docs/archive/enterprise/PLAYBOOK_PACKAGING_AND_SKU_ARCHITECTURE_OPEN_CORE_TO_TEAM_TO_ENTERPRISE.md`.
 - This document owns proof-of-value and ROI measurement contracts.
 
 ## Core doctrine
@@ -204,9 +204,9 @@ Rule: never collapse value outputs and cost inputs into opaque single-score clai
 
 ## Canonical architecture cross-links
 
-- `docs/PLAYBOOK_BUSINESS_STRATEGY.md`
+- `docs/archive/enterprise/PLAYBOOK_BUSINESS_STRATEGY.md`
 - `docs/PLAYBOOK_PRODUCT_ROADMAP.md`
 - `docs/CONSUMER_INTEGRATION_CONTRACT.md`
-- `docs/architecture/PLAYBOOK_PACKAGING_AND_SKU_ARCHITECTURE_OPEN_CORE_TO_TEAM_TO_ENTERPRISE.md`
-- `docs/architecture/PLAYBOOK_WORKSPACE_TENANT_GOVERNANCE_AND_OPTIONAL_HOSTED_DEPLOYMENT.md`
-- `docs/architecture/PLAYBOOK_GOVERNED_INTERFACE_API_SURFACES_FOR_MULTI_REPO_CONTROL_PLANES.md`
+- `docs/archive/enterprise/PLAYBOOK_PACKAGING_AND_SKU_ARCHITECTURE_OPEN_CORE_TO_TEAM_TO_ENTERPRISE.md`
+- `docs/archive/enterprise/PLAYBOOK_WORKSPACE_TENANT_GOVERNANCE_AND_OPTIONAL_HOSTED_DEPLOYMENT.md`
+- `docs/archive/enterprise/PLAYBOOK_GOVERNED_INTERFACE_API_SURFACES_FOR_MULTI_REPO_CONTROL_PLANES.md`

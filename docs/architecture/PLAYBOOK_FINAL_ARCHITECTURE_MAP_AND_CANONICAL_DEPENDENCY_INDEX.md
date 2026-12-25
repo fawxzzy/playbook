@@ -80,20 +80,20 @@ Scope rule: repository-local evidence is the runtime source of truth; workspace/
 
 - [Playbook Repo Longitudinal State + Knowledge Promotion Architecture](./PLAYBOOK_REPO_LONGITUDINAL_STATE_AND_KNOWLEDGE_PROMOTION.md)
 - [Playbook Knowledge Query and Inspection Surfaces Architecture](./PLAYBOOK_KNOWLEDGE_QUERY_AND_INSPECTION_SURFACES.md)
-- [Playbook Automation Synthesis Governed Knowledge Consumption Architecture](./PLAYBOOK_AUTOMATION_SYNTHESIS_GOVERNED_KNOWLEDGE_CONSUMPTION.md)
+- [Playbook Automation Synthesis Governed Knowledge Consumption Architecture](../archive/automation-synthesis/PLAYBOOK_AUTOMATION_SYNTHESIS_GOVERNED_KNOWLEDGE_CONSUMPTION.md)
 - [Playbook Outcome Feedback and Automation Runtime Learning Architecture](./PLAYBOOK_OUTCOME_FEEDBACK_AND_AUTOMATION_RUNTIME_LEARNING.md)
 - [Playbook Governed Cross-Repo Pattern Promotion and Transfer Architecture](./PLAYBOOK_GOVERNED_CROSS_REPO_PATTERN_PROMOTION_AND_TRANSFER.md)
 
 ### Control-plane interfaces and deployment scope
 
-- [Playbook Governed Interface / API Surfaces for Multi-Repo Control Planes](./PLAYBOOK_GOVERNED_INTERFACE_API_SURFACES_FOR_MULTI_REPO_CONTROL_PLANES.md)
-- [Playbook Workspace / Tenant Governance + Optional Hosted Deployment Model](./PLAYBOOK_WORKSPACE_TENANT_GOVERNANCE_AND_OPTIONAL_HOSTED_DEPLOYMENT.md)
+- [Playbook Governed Interface / API Surfaces for Multi-Repo Control Planes](../archive/enterprise/PLAYBOOK_GOVERNED_INTERFACE_API_SURFACES_FOR_MULTI_REPO_CONTROL_PLANES.md)
+- [Playbook Workspace / Tenant Governance + Optional Hosted Deployment Model](../archive/enterprise/PLAYBOOK_WORKSPACE_TENANT_GOVERNANCE_AND_OPTIONAL_HOSTED_DEPLOYMENT.md)
 
 ### Product overlays and rollout
 
-- [Playbook Packaging and SKU Architecture: Open Core to Team to Enterprise](./PLAYBOOK_PACKAGING_AND_SKU_ARCHITECTURE_OPEN_CORE_TO_TEAM_TO_ENTERPRISE.md)
-- [Playbook Metrics / ROI / Proof-of-Value Architecture](./PLAYBOOK_METRICS_ROI_AND_PROOF_OF_VALUE_ARCHITECTURE.md)
-- [Playbook Pilot / Design-Partner / Rollout Architecture](./PLAYBOOK_PILOT_DESIGN_PARTNER_AND_ROLLOUT_ARCHITECTURE.md)
+- [Playbook Packaging and SKU Architecture: Open Core to Team to Enterprise](../archive/enterprise/PLAYBOOK_PACKAGING_AND_SKU_ARCHITECTURE_OPEN_CORE_TO_TEAM_TO_ENTERPRISE.md)
+- [Playbook Metrics / ROI / Proof-of-Value Architecture](../archive/enterprise/PLAYBOOK_METRICS_ROI_AND_PROOF_OF_VALUE_ARCHITECTURE.md)
+- [Playbook Pilot / Design-Partner / Rollout Architecture](../archive/enterprise/PLAYBOOK_PILOT_DESIGN_PARTNER_AND_ROLLOUT_ARCHITECTURE.md)
 
 ## Governance note
 

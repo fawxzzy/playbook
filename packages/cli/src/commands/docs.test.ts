@@ -22,7 +22,6 @@ const createFixtureRepo = (): string => {
     'docs/CHANGELOG.md': '# Changelog\n\n<!-- PLAYBOOK:CHANGELOG_RELEASE_NOTES_START -->\n- Existing release note.\n<!-- PLAYBOOK:CHANGELOG_RELEASE_NOTES_END -->\n',
     'docs/PLAYBOOK_PRODUCT_ROADMAP.md': '# Strategic Roadmap\n\n## Pillars\n- Pillar A\n\n## Active Stories\n- Story A\n\n## Fact\nRoadmap evidence links.\n\n## Interpretation\nRoadmap tradeoff meaning.\n\n## Narrative\nRoadmap entries describe implementation intent.\ndocs/commands/README.md is the source of truth for live command availability.\n',
     'docs/PLAYBOOK_DEV_WORKFLOW.md': '# Playbook Development Workflow\n\n## Fact\nExecuted checks and artifacts.\n\n## Interpretation\nWhy those checks support governance.\n\n## Narrative\nHow workflow updates are communicated to contributors.\n',
-    'docs/PLAYBOOK_BUSINESS_STRATEGY.md': '# Business\n',
     'docs/CONSUMER_INTEGRATION_CONTRACT.md': '# Contract\n',
     'docs/AI_AGENT_CONTEXT.md': '# AI Context\nai-context ai-contract context verify plan apply\n',
     'docs/ONBOARDING_DEMO.md':

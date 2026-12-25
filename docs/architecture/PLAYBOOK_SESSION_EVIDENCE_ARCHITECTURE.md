@@ -142,10 +142,10 @@ This ordering is architecture direction and backlog sequencing guidance, not a c
 - Control-plane architecture: `docs/architecture/PLAYBOOK_CONTROL_PLANE_ARCHITECTURE.md`
 - Machine roadmap contract: `docs/roadmap/ROADMAP.json`
 - Backlog staging: `docs/roadmap/IMPROVEMENTS_BACKLOG.md`
-- Automation synthesis direction: `docs/AUTOMATION_SYNTHESIS_VISION.md`
+- Automation synthesis direction: `docs/archive/automation-synthesis/AUTOMATION_SYNTHESIS_VISION.md`
 - Consumer promotion/privacy constraints: `docs/CONSUMER_INTEGRATION_CONTRACT.md`
 - Session command reference: `docs/commands/session.md`
 
-- `docs/architecture/PLAYBOOK_AUTOMATION_SYNTHESIS_GOVERNED_KNOWLEDGE_CONSUMPTION.md`
+- `docs/archive/automation-synthesis/PLAYBOOK_AUTOMATION_SYNTHESIS_GOVERNED_KNOWLEDGE_CONSUMPTION.md`
 - `docs/architecture/PLAYBOOK_OUTCOME_FEEDBACK_AND_AUTOMATION_RUNTIME_LEARNING.md`
 - `docs/architecture/PLAYBOOK_GOVERNED_CROSS_REPO_PATTERN_PROMOTION_AND_TRANSFER.md`

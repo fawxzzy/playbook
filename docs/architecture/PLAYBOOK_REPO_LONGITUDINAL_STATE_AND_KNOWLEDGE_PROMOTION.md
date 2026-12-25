@@ -215,7 +215,7 @@ This preserves the boundary between local truth, derived promotion inputs, and g
 - `docs/roadmap/ROADMAP.json`
 - `docs/roadmap/IMPROVEMENTS_BACKLOG.md`
 - `docs/CONSUMER_INTEGRATION_CONTRACT.md`
-- `docs/AUTOMATION_SYNTHESIS_VISION.md`
-- `docs/architecture/PLAYBOOK_AUTOMATION_SYNTHESIS_GOVERNED_KNOWLEDGE_CONSUMPTION.md`
+- `docs/archive/automation-synthesis/AUTOMATION_SYNTHESIS_VISION.md`
+- `docs/archive/automation-synthesis/PLAYBOOK_AUTOMATION_SYNTHESIS_GOVERNED_KNOWLEDGE_CONSUMPTION.md`
 - `docs/architecture/PLAYBOOK_OUTCOME_FEEDBACK_AND_AUTOMATION_RUNTIME_LEARNING.md`
 - `docs/architecture/PLAYBOOK_GOVERNED_CROSS_REPO_PATTERN_PROMOTION_AND_TRANSFER.md`

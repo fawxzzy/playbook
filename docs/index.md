@@ -48,7 +48,7 @@ Playbook is not a general-purpose chat assistant. It is a contract-first runtime
 
 ### Plan and operate
 
-- [Product roadmap](./PLAYBOOK_PRODUCT_ROADMAP.md), [roadmap folder](./roadmap/README.md), [business strategy](./PLAYBOOK_BUSINESS_STRATEGY.md), [automation synthesis vision](./AUTOMATION_SYNTHESIS_VISION.md)
+- [Product roadmap](./PLAYBOOK_PRODUCT_ROADMAP.md), [roadmap folder](./roadmap/README.md), [business strategy](./archive/enterprise/PLAYBOOK_BUSINESS_STRATEGY.md), [automation synthesis vision](./archive/automation-synthesis/AUTOMATION_SYNTHESIS_VISION.md)
 - [Development workflow](./PLAYBOOK_DEV_WORKFLOW.md), [project governance](./PROJECT_GOVERNANCE.md), [contributing](./contributing.md), [testing](./TESTING.md)
 - [Releasing](./RELEASING.md), [changelog](./CHANGELOG.md), [changelog generator](./CHANGELOG-GENERATOR.md), [GitHub setup](./GITHUB_SETUP.md)
 - [UI guidelines](./UI_GUIDELINES.md), [ATLAS migration matrices](./migration/ATLAS_TO_PLAYBOOK_MIGRATION_MATRIX_2026-05-03.md), [demo companion changes](./integration/PLAYBOOK_DEMO_COMPANION_CHANGES.md)
@@ -59,9 +59,9 @@ Playbook is not a general-purpose chat assistant. It is a contract-first runtime
 
 Short summary: a doctrine-level model for how repository signals become compressed, stabilized, and recalibrated under governance without replacing deterministic command truth.
 
-- Framework spec: [Cognitive Dynamics Framework v0.1](./research/COGNITIVE_DYNAMICS_FRAMEWORK_V0_1.md)
-- Other research notes: [Attractor model of meaning](./research/ATTRACTOR_MODEL_OF_MEANING.md), [Theory of pattern meaning](./research/THEORY_OF_PATTERN_MEANING.md), [research compendium](./learning/research-compendium.md)
-- Parked theory notes (not product contracts): [theory index](./research/theory/README.md)
+- Framework spec: [Cognitive Dynamics Framework v0.1](./archive/research/COGNITIVE_DYNAMICS_FRAMEWORK_V0_1.md)
+- Other research notes: [Attractor model of meaning](./archive/research/ATTRACTOR_MODEL_OF_MEANING.md), [Theory of pattern meaning](./archive/research/THEORY_OF_PATTERN_MEANING.md), [research compendium](./learning/research-compendium.md)
+- Parked theory notes (not product contracts): [theory index](./archive/research/theory/README.md)
 
 ## Historical/transitional docs
 
