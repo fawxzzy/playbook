@@ -9,6 +9,8 @@ import { takeJsonOutputWriteFailure } from './lib/jsonArtifact.js';
 import { unsupportedOutOptionMessage } from './lib/outOption.js';
 import { beginRuntimeCycle, endRuntimeCycle } from './lib/runtimeObservability.js';
 import { exitAfterFlush, formatFatalError } from './lib/processExit.js';
+import { COMMANDS_WITH_OWN_HELP, GLOBAL_OPTIONS_HELP, renderMetadataHelp } from './lib/commandHelp.js';
+import { hasHelpFlag } from './lib/commandSurface.js';
 const rawArgs = process.argv.slice(2);
 const parseFlag = (allArgs, flag) => allArgs.includes(flag);
 const parseOptionValue = (allArgs, name) => {
@@ -75,6 +77,22 @@ const resolveRuntimeRepoRoot = (fallbackRoot) => {
         return fallbackRoot;
     }
 };
+const printCommandHelp = async (name) => {
+    if (!COMMANDS_WITH_OWN_HELP.has(name)) {
+        console.log(renderMetadataHelp(name));
+        return;
+    }
+    // The command prints its own help for the single argument --help; its exit code is discarded (asking for help succeeds).
+    await runRegisteredCommand(name, {
+        cwd: process.cwd(),
+        args: [name, '--help'],
+        commandArgs: ['--help'],
+        ci: false,
+        explain: false,
+        format: 'text',
+        quiet: false
+    });
+};
 const showHelp = () => {
     const commandRows = listRegisteredCommands().map((entry) => `  ${entry.name.padEnd(27)} ${entry.description}`);
     console.log(`Usage: playbook [global-options] <command> [options]
@@ -84,22 +102,34 @@ Lightweight project governance CLI
 Commands:
 ${commandRows.join('\n')}
 
-Global options:
-  --repo <path>               Target repository root for command execution
-  --ci                        CI mode (deterministic, quiet unless errors)
-  --format <text|json>        Output format (default text; verify also supports sarif)
-  --json                      Alias for --format=json
-  --out <path>                Write the JSON result as an artifact (any format; raw SARIF for verify --format sarif); an error for commands without one
-  --quiet                     Suppress success output in text mode
-  --explain                   Show why findings matter and how to fix them (text mode)
-  --policy                    Enable policy enforcement mode for verify
-  --help                      Show help
-  --version                   Show version`);
+${GLOBAL_OPTIONS_HELP}`);
 };
-const globalHelpRequested = parseFlag(flagArgs, '--help') || parseFlag(flagArgs, '-h');
+const globalHelpRequested = hasHelpFlag(flagArgs);
 if (args.length === 0 || (globalHelpRequested && !commandArg)) {
     showHelp();
     process.exit(ExitCode.Success);
+}
+// Help never runs a command (dispatch-level guard). `playbook help <command>` is `playbook <command> --help`.
+// A help flag anywhere, even before the command (`--help verify`), answers help: nothing executes, no telemetry is written.
+// `commit -m "--help"` is a message: flagArgs already drops git option values after a pass-through command.
+const helpTarget = command === 'help' && !hasRegisteredCommand('help') ? firstPositionalArg(commandArgs) : command;
+const helpCommandRequested = command === 'help' && !hasRegisteredCommand('help');
+if (helpCommandRequested && !helpTarget) {
+    showHelp();
+    process.exit(ExitCode.Success);
+}
+// exitAfterFlush exits once output has drained, so code below must not run for a help request.
+let helpHandled = false;
+if ((helpCommandRequested || globalHelpRequested) && helpTarget && hasRegisteredCommand(helpTarget)) {
+    helpHandled = true;
+    await printCommandHelp(helpTarget);
+    exitAfterFlush(ExitCode.Success);
+}
+else if (helpCommandRequested) {
+    helpHandled = true;
+    console.error(`playbook: unknown command "${helpTarget}"`);
+    showHelp();
+    exitAfterFlush(ExitCode.Failure);
 }
 const readCliVersion = () => {
     const packageJson = JSON.parse(fs.readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
@@ -123,6 +153,7 @@ const recordRuntimeCycle = (...input) => {
 };
 const run = async () => {
     if (!hasRegisteredCommand(command)) {
+        console.error(`playbook: unknown command "${command}"`);
         showHelp();
         exitAfterFlush(ExitCode.Failure);
         return;
@@ -203,8 +234,9 @@ const run = async () => {
     }
 };
 // A command that throws gets one readable line and exit 1, not an unhandled-rejection stack trace.
-run().catch((error) => {
-    console.error(formatFatalError(error));
-    exitAfterFlush(ExitCode.Failure);
-});
+if (!helpHandled)
+    run().catch((error) => {
+        console.error(formatFatalError(error));
+        exitAfterFlush(ExitCode.Failure);
+    });
 //# sourceMappingURL=main.js.map

@@ -197,7 +197,10 @@ export const runTelemetry = async (cwd, args, options) => {
             artifacts: ['.playbook/outcome-telemetry.json (read)', '.playbook/process-telemetry.json (read)', '.playbook/task-execution-profile.json (optional read)', '.playbook/repo-graph.json (optional read for learning-state graph context)', '.playbook/higher-order-synthesis.json (optional read for learning-state synthesis view)', '.playbook/telemetry/command-quality.json (read for commands)', '.playbook/cycle-history.json (read for cycle)', '.playbook/cycle-state.json (optional read for cycle)', '.playbook/cycle-history.json (read for cycle regression detection)', '.playbook/learning-compaction.json (write for learning)', '.playbook/higher-order-synthesis.json (write for learning)', '.playbook/policy-improvement.json (write for learning)']
         });
         const exitCode = options.help || hasHelpFlag(args) ? ExitCode.Success : ExitCode.Failure;
-        tracker.finish({ inputsSummary: `subcommand=${subcommand ?? 'none'}`, successStatus: exitCode === ExitCode.Success ? 'success' : 'failure', warningsCount: exitCode === ExitCode.Success ? 0 : 1 });
+        // A help request records no command-quality event (it must not write .playbook/); only the missing-subcommand failure does.
+        if (exitCode !== ExitCode.Success) {
+            tracker.finish({ inputsSummary: `subcommand=${subcommand ?? 'none'}`, successStatus: 'failure', warningsCount: 1 });
+        }
         return exitCode;
     }
     if (subcommand === 'outcomes') {

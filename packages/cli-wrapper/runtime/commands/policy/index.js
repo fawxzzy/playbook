@@ -92,7 +92,6 @@ export const runPolicy = async (cwd, args, options) => {
     const tracker = createCommandQualityTracker(cwd, 'policy');
     if (options.help) {
         printPolicyHelp();
-        tracker.finish({ inputsSummary: 'help=true', successStatus: 'success' });
         return ExitCode.Success;
     }
     const subcommand = firstPositionalArg(args);
