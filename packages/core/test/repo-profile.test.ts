@@ -80,6 +80,17 @@ describe('resolveRepoProfile', () => {
     expect(isProductRepo(root)).toBe(false);
   });
 
+  it('states that the listed adoption evidence is present (every listed path exists, none is claimed missing)', () => {
+    const files = { 'package.json': JSON.stringify({ name: 'some-app' }), 'playbook.config.json': '{"version":1}', '.playbookignore': 'dist', 'docs/PLAYBOOK_NOTES.md': '# notes' };
+    const root = makeRepo(files);
+    const { reason } = resolveRepoProfile(root);
+
+    expect(reason).toBe('No Playbook product layout detected; Playbook adoption evidence present: playbook.config.json, .playbookignore, docs/PLAYBOOK_NOTES.md.');
+    for (const listed of reason.replace(/^.*present: /u, '').replace(/\.$/u, '').split(', ')) {
+      expect(fs.existsSync(path.join(root, listed))).toBe(true);
+    }
+  });
+
   it('fails closed to product when nothing identifies the repo', () => {
     const root = makeRepo({ 'package.json': JSON.stringify({ name: 'some-app' }), 'README.md': '# app' });
     expect(resolveRepoProfile(root)).toMatchObject({ profile: 'product', source: 'fail-closed' });

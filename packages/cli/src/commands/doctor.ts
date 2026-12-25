@@ -102,6 +102,26 @@ const getRiskSeverity = (riskLevel: 'high' | 'medium' | 'low'): DoctorFinding['s
   return 'info';
 };
 
+/**
+ * Findings that may evidence a failure domain. A domain is a claim that something is failing, so it must rest on a
+ * failing finding (warning or error), never on a passing `info` line. Per-module risk findings are measurements, not
+ * failures: their text carries module names ("future-runtime", "contract-ui") that would otherwise match domain keywords.
+ */
+export const selectFailureDomainSignals = (findings: DoctorFinding[]): Array<{
+  signal: string;
+  summary: string;
+  nextAction: string | null;
+  severity: DoctorFinding['severity'];
+}> =>
+  findings
+    .filter((finding) => finding.severity !== 'info' && !finding.id.startsWith('doctor.risk.module.'))
+    .map((finding) => ({
+      signal: finding.id,
+      summary: finding.message,
+      severity: finding.severity,
+      nextAction: finding.severity === 'error' ? 'Run `pnpm playbook verify --json && pnpm playbook plan --json` and resolve the blocking findings.' : null
+    }));
+
 export const collectDoctorReport = async (cwd: string): Promise<DoctorReport> => {
   const findings: DoctorFinding[] = [];
   const repoIndexPath = path.join(cwd, '.playbook', 'repo-index.json');
@@ -279,13 +299,7 @@ export const collectDoctorReport = async (cwd: string): Promise<DoctorReport> =>
 
   const orderedFindings = [...findings].sort(compareFindings);
   const summary = summarizeFindings(orderedFindings);
-  const failureDomainSummary = classifySignalFailureDomains(
-    orderedFindings.map((finding) => ({
-      signal: finding.id,
-      summary: finding.message,
-      nextAction: finding.severity === 'error' ? 'Run `pnpm playbook verify --json && pnpm playbook plan --json` and resolve the blocking findings.' : null
-    }))
-  );
+  const failureDomainSummary = classifySignalFailureDomains(selectFailureDomainSignals(orderedFindings));
 
   return {
     schemaVersion: '1.0',

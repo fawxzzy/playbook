@@ -113,13 +113,24 @@ export const classifyProofFailureDomains = (
   };
 };
 
-export const classifySignalFailureDomains = (
-  signals: Array<{ signal: string; summary: string; nextAction?: string | null }>
-): FailureDomainSummary => {
+export type FailureDomainSignal = {
+  signal: string;
+  summary: string;
+  nextAction?: string | null;
+  /**
+   * Severity of the finding the signal came from. An `info` signal is a passing observation, not a failure, so it can
+   * never evidence a failure domain (its text may still contain domain keywords, e.g. "future-runtime risk is low").
+   * Omitted means the caller already pre-filtered to failing signals.
+   */
+  severity?: 'info' | 'warning' | 'error';
+};
+
+export const classifySignalFailureDomains = (signals: FailureDomainSignal[]): FailureDomainSummary => {
   const blockers: FailureDomainBlocker[] = [];
   const nextActions: FailureDomainNextAction[] = [];
 
   for (const signal of signals) {
+    if (signal.severity === 'info') continue;
     const domain = inferDomainFromText(`${signal.signal} ${signal.summary}`);
     if (!domain) continue;
     blockers.push({ domain, signal: signal.signal, summary: signal.summary });

@@ -30,6 +30,16 @@ Doctor, `docs audit` and `audit architecture` classify the repository before cho
 
 Product-only checks apply only to `product`: the product docs anchors, the `docs/contracts/command-truth.json` requirement, the repo-roadmap/story contract, the single-roadmap duplicate check, and the architecture-audit hardening docs (AI determinism boundary, artifact evolution, adapters, context efficiency, remediation trust model, SCM context layer, roadmap coverage). Repo-agnostic checks (`README.md`, `AGENTS.md`, `docs/ARCHITECTURE.md` anchors, command-truth ladder drift when a repo keeps its own command-truth file, archive hygiene, artifact hygiene, verify) run for every repo. For a consumer, doctor adds an info finding `doctor.docs.repo-profile.consumer` that states why the profile was chosen. `playbook verify` is not affected.
 
+## Failure domains
+
+`failureDomains`, `primaryFailureDomain`, `domainBlockers` and `domainNextActions` are derived only from findings whose severity is `warning` or `error`:
+
+- An `info` finding is a passing observation (profile classification, healthy memory, a low risk level) and never evidences a failure domain.
+- The `doctor.risk.module.*` findings are measurements of a module (the module name can collide with a domain keyword such as `runtime`), so they never feed the domain classifier.
+- A report with no `warning` or `error` finding has `status` `ok`, no blockers and `primaryFailureDomain: null`.
+- The `doctor.docs.repo-profile.consumer` finding reads "No Playbook product layout detected; Playbook adoption evidence present: <files>", and every listed file exists.
+- `doctor.memory.memory-artifacts-absent` is `info`: running `verify` writes runtime telemetry under `.playbook/memory/events/runtime`, so a repository with only that telemetry has not initialized memory lifecycle artifacts yet. Real memory events without `.playbook/memory/index.json` stay the warning `doctor.memory.memory-artifacts-missing`.
+
 ## Behavior
 
 - Surfaces findings grouped across architecture, docs, testing, risk, and memory categories.

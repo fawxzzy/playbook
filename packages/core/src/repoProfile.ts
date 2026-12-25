@@ -120,7 +120,7 @@ export const resolveRepoProfile = (repoRoot: string): RepoProfileResolution => {
     return {
       profile: 'consumer',
       source: 'consumer-evidence',
-      reason: `No Playbook product layout and Playbook adoption evidence found: ${evidence.join(', ')}.`
+      reason: `No Playbook product layout detected; Playbook adoption evidence present: ${evidence.join(', ')}.`
     };
   }
 
