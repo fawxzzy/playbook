@@ -1,6 +1,6 @@
 {
   "schemaVersion": "1.0",
-  "updatedAt": "2026-11-27",
+  "updatedAt": "2026-12-24",
   "features": [
     {
       "feature_id": "PB-V03-INDEX-001",
@@ -390,7 +390,7 @@
       "status": "archived",
       "archived_on": "2026-11-27",
       "archived_reason": "The part in real use (index, query modules/impact/risk, graph impact, module digests) is shipped and stays live; the remaining semantic graph v2 for explain/ask/analyze-pr has no consumer.",
-      "reopen_when": "Reopen when a consumer needs file-path impact in src/features repos (graph impact <file> rejects those paths; ask --diff-context and analyze-pr match only src/<name>/)."
+      "reopen_when": "Reopen when a consumer needs the semantic architecture graph v2 in explain, ask or analyze-pr. File-path impact in src/features repos already resolves for graph impact (packages/engine/src/graph/graphImpact.ts, readModuleRoots) and ask --diff-context (packages/engine/src/ask/diffContext.ts); analyze-pr file-to-module mapping for src/features and the graph v2 itself are not built."
     },
     {
       "feature_id": "PB-V1-DEMO-REFRESH-001",
@@ -2603,7 +2603,6 @@
       "PB-V10-WINDOWS-ROOT-SCRIPT-TEST-HARDENING-001",
       "PB-V10-ENGINE-TEST-BASELINE-HARDENING-001",
       "PB-V10-CLI-TEST-BASELINE-HARDENING-001",
-      "PB-V07-ARCH-INTELLIGENCE-GRAPH-001",
       "PB-V09-REPO-MEMORY-FOUNDATION-001",
       "PB-V09-REPO-MEMORY-REPLAY-CONSOLIDATION-001",
       "PB-V09-REPO-MEMORY-AWARE-RETRIEVAL-001",
@@ -2616,17 +2615,8 @@
     ],
     "laterPlatformLayers": [
       "PB-V09-AUTOMATION-SYNTHESIS-001",
-      "PB-V09-OUTCOME-FEEDBACK-LEARNING-001",
-      "PB-V09-MULTI-REPO-TRANSFER-001",
-      "PB-V09-GOVERNED-INTERFACE-API-001",
-      "PB-V09-WORKSPACE-TENANT-GOVERNANCE-001",
-      "PB-V09-INTERFACE-SURFACES-001",
-      "PB-V09-CAPABILITY-ROUTING-001"
+      "PB-V09-OUTCOME-FEEDBACK-LEARNING-001"
     ],
-    "productBusinessOverlays": [
-      "PB-V09-PACKAGING-SKU-ARCHITECTURE-001",
-      "PB-V09-METRICS-ROI-PROOF-OF-VALUE-001",
-      "PB-V09-PILOT-DESIGN-PARTNER-ROLLOUT-001"
-    ]
+    "productBusinessOverlays": []
   }
 }

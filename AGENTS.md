@@ -142,7 +142,7 @@ When command/workflow state changes, keep these aligned in the same change (or i
 - `docs/commands/README.md`
 - `docs/PLAYBOOK_PRODUCT_ROADMAP.md`
 - demo docs/contracts
-- `docs/CHANGELOG.md`
+- root `CHANGELOG.md` `## Unreleased` (WHAT/WHY bullets; `docs/CHANGELOG.md` is a managed release surface, written by the release process: do not append to it by hand, see `docs/RELEASING.md`)
 
 Copy-pastable governance bullets:
 

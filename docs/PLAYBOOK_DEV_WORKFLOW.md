@@ -344,7 +344,7 @@ PRs should remain focused and reviewable.
 
 ## Notes and release hygiene
 
-Record major repository decisions in `docs/PLAYBOOK_NOTES.md` and keep `docs/CHANGELOG.md` aligned with released behavior.
+Record major repository decisions in `docs/PLAYBOOK_NOTES.md` and add WHAT/WHY bullets for each change under `## Unreleased` in the root `CHANGELOG.md`; `docs/CHANGELOG.md` is a managed release surface written by the release process (see `docs/RELEASING.md`).
 
 ## Documentation revision protocol (fact vs interpretation vs narrative)
 

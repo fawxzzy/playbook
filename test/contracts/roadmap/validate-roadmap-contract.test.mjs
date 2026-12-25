@@ -231,3 +231,44 @@ test('fails when a non-archived feature carries archive fields', () => {
     assert.ok(result.stderr.includes(field + ' is only allowed on a feature with status "archived"'), result.stderr);
   }
 });
+
+test('fails on a status outside the closed vocabulary instead of skipping the shipped checks', () => {
+  const result = runWithFeatureOverrides({ status: 'implemnted', tests: ['tests/not-there.test.ts'] });
+  assert.notEqual(result.status, 0);
+  assert.ok(result.stderr.includes('status "implemnted" is not a known status'), result.stderr);
+});
+
+const runWithSequencing = (sequencing, featureOverrides = {}) => {
+  const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'playbook-roadmap-validator-'));
+  createRoadmapFixture(tempDir);
+  const roadmapFile = path.join(tempDir, 'docs', 'roadmap', 'ROADMAP.json');
+  const roadmap = JSON.parse(fs.readFileSync(roadmapFile, 'utf8'));
+  Object.assign(roadmap.features[0], featureOverrides);
+  roadmap.implementationSequencing = sequencing;
+  fs.writeFileSync(roadmapFile, JSON.stringify(roadmap, null, 2));
+  return spawnSync('node', [validatorPath], { cwd: tempDir, encoding: 'utf8' });
+};
+
+const ARCHIVED = {
+  status: 'archived',
+  archived_on: '2026-11-27',
+  archived_reason: 'fixture',
+  reopen_when: 'fixture'
+};
+
+test('fails when implementationSequencing lists an archived feature', () => {
+  const result = runWithSequencing({ nextBuildableSlicesInOrder: ['PB-V08-KNOWLEDGE-COMPACTION-SPEC-001'] }, ARCHIVED);
+  assert.notEqual(result.status, 0);
+  assert.ok(result.stderr.includes('implementationSequencing.nextBuildableSlicesInOrder lists archived feature PB-V08-KNOWLEDGE-COMPACTION-SPEC-001'), result.stderr);
+});
+
+test('fails when implementationSequencing lists an unknown feature_id', () => {
+  const result = runWithSequencing({ laterPlatformLayers: ['PB-V99-GHOST-001'] });
+  assert.notEqual(result.status, 0);
+  assert.ok(result.stderr.includes('lists unknown feature_id "PB-V99-GHOST-001"'), result.stderr);
+});
+
+test('passes when implementationSequencing lists only live features', () => {
+  const result = runWithSequencing({ activeHardening: ['PB-V08-KNOWLEDGE-COMPACTION-SPEC-001'] });
+  assert.equal(result.status, 0, result.stderr);
+});

@@ -2,7 +2,7 @@
 
 Playbook is a deterministic repository runtime and trust layer for human+AI delivery workflows.
 
-![CI](https://github.com/fawxzzy/playbook/actions/workflows/ci.yml/badge.svg) ![Version](https://img.shields.io/badge/version-v0.1.2-blue) ![License: MIT](https://img.shields.io/badge/license-MIT-green)
+![CI](https://github.com/fawxzzy/playbook/actions/workflows/ci.yml/badge.svg) ![License: MIT](https://img.shields.io/badge/license-MIT-green)
 
 This package provides the `playbook` CLI. It is not a general-purpose chat assistant; it executes deterministic repository commands with machine-readable outputs.
 
@@ -41,22 +41,11 @@ pnpm run pack:cli
 pnpm playbook verify --json
 ```
 
-## GitHub Action
+## Install and release
 
-Use the published verify action directly from this repository:
+This package is not published to npm yet, so there is no version to pin here. Install status and the consumer install path (the GitHub release tarball) are in the [root README install section](../../README.md#install-status); the release process is in [docs/RELEASING.md](../../docs/RELEASING.md). The current version of this package is `version` in [`package.json`](./package.json).
 
-```yaml
-jobs:
-  verify:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: fawxzzy/playbook/actions/verify@v0.1.2
-        with:
-          playbook_version: "0.1.2"
-          args: "--ci"
-          node_version: "22"
-```
+The verify GitHub Action runs from a checkout of this repository only; there is no published `fawxzzy/playbook/actions/verify@<tag>` to reference from other repositories (see the root README, "Using Playbook with GitHub Actions" section).
 
 ## Quickstart (contributors)
 

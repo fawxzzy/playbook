@@ -83,6 +83,8 @@ Per-command pages live beside this index (for example [apply](./apply.md), [fail
 The following section is generated from shared CLI command metadata.
 Do not hand-edit entries inside the managed markers.
 
+This table lists the product-facing commands only. The commands the registry marks as not product-facing are listed in the generated block under "Additional implemented CLI utility commands" below; together the two blocks cover every registered command (a test keeps them complete).
+
 <!-- PLAYBOOK:DOCS_COMMAND_STATUS_START -->
 
 | Command / Artifact | Purpose | Lifecycle | Role | Discoverability | Onboarding | Status | Example |
@@ -357,7 +359,7 @@ When command/workflow state changes, update these surfaces in the same change (o
 - `docs/PLAYBOOK_PRODUCT_ROADMAP.md`
 - `docs/commands/README.md` and related command docs
 - demo docs/contracts (`docs/ONBOARDING_DEMO.md`, `pnpm playbook demo` contract)
-- `docs/CHANGELOG.md`
+- root `CHANGELOG.md` `## Unreleased` (`docs/CHANGELOG.md` is managed by the release process; do not append to it by hand)
 
 Pattern: **AI Anchor Drift**.
 

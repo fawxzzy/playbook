@@ -71,3 +71,32 @@ test('committed command-truth.json exposes planned and question-bounded sets con
   );
   assert.ok(truth.questionBoundedCommands.includes('ask'));
 });
+
+test('docs/commands/README.md lists every committed command in the status table or the utility block', () => {
+  const readme = fs.readFileSync(path.join(repoRoot, 'docs', 'commands', 'README.md'), 'utf8').replace(/\r\n/g, '\n');
+  const truth = JSON.parse(fs.readFileSync(path.join(repoRoot, 'docs', 'contracts', 'command-truth.json'), 'utf8'));
+  const block = (start, end) => {
+    const from = readme.indexOf(start);
+    const to = readme.indexOf(end);
+    assert.ok(from >= 0 && to > from, `missing managed block ${start}`);
+    return readme.slice(from, to);
+  };
+  const table = block('<!-- PLAYBOOK:DOCS_COMMAND_STATUS_START -->', '<!-- PLAYBOOK:DOCS_COMMAND_STATUS_END -->');
+  const utility = block('<!-- PLAYBOOK:DOCS_UTILITY_COMMANDS_START -->', '<!-- PLAYBOOK:DOCS_UTILITY_COMMANDS_END -->');
+  const listed = new Set([
+    ...[...table.matchAll(/^\| `([^`\s]+)` \|/gm)].map((m) => m[1]),
+    ...[...utility.matchAll(/^- `([^`]+)`/gm)].map((m) => m[1])
+  ]);
+  const registered = truth.commandTruth.filter((entry) => entry.lifecycle !== 'planned-reference').map((entry) => entry.name);
+  const missing = registered.filter((name) => !listed.has(name));
+  assert.deepEqual(missing, [], 'commands registered but absent from docs/commands/README.md');
+});
+
+test('contributor docs do not tell contributors to keep the managed docs/CHANGELOG.md aligned by hand', () => {
+  const guidance = ['AGENTS.md', 'docs/AI_AGENT_CONTEXT.md', 'docs/commands/README.md', 'docs/PLAYBOOK_PRODUCT_ROADMAP.md', 'docs/PLAYBOOK_DEV_WORKFLOW.md'];
+  for (const relativePath of guidance) {
+    const text = fs.readFileSync(path.join(repoRoot, relativePath), 'utf8').replace(/\r\n/g, '\n');
+    assert.doesNotMatch(text, /^- `docs\/CHANGELOG\.md`$/m, relativePath + ' lists docs/CHANGELOG.md as a surface to update; contributors write root CHANGELOG.md Unreleased (docs/RELEASING.md)');
+    assert.doesNotMatch(text, /keep `docs\/CHANGELOG\.md` aligned/, relativePath);
+  }
+});
