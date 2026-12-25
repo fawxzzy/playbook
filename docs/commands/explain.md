@@ -55,8 +55,9 @@ Memory-aware responses may include:
     },
     "name": "workouts",
     "responsibilities": [
-      "Owns workouts feature behavior and boundaries.",
-      "Encapsulates workouts domain logic and module-level policies."
+      "Located at src/workouts.",
+      "Depends on: none.",
+      "Direct dependents: none."
     ],
     "dependencies": [],
     "architecture": "modular-monolith",

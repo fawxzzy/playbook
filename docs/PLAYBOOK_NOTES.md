@@ -1,5 +1,11 @@
 # Playbook Notes
 
+## 2026-12-25 - Ask module-subject routing and explain facts
+
+- WHAT: `ask` answers dependents, dependencies, location and describe questions for a module named in the question; `explain <module>` reports path, dependencies and dependents from the index.
+- WHY: The 2026-12-24 review found `ask` ignored the subject module and `explain` returned the same boilerplate for every module.
+- Boundary: read-only; unmatched phrasings keep the previous routes and the unsupported-question fallback.
+
 ## 2026-10-16 - Governance rule explanation parity
 
 - WHAT: Explain recognizes the existing protected-doc and release-version governance rule IDs already used by verify and rules.
