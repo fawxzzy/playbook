@@ -68,7 +68,8 @@ Status:
 
 - **Already existing:** directional lifecycle language and compaction intent in backlog/architecture docs.
 - **Partially defined:** lifecycle gates, candidate bucketing, and promotion semantics.
-- **Missing future capability:** fully operational deterministic compaction/promotion pipeline with strong evidence thresholds.
+- **Already existing (human-reviewed promotion):** `memory promote <candidate-id>` (with `memory retire`, `memory supersede`, `memory prune`) and `patterns promote --id <id> --decision approve` write the promoted stores; `improve` only proposes and never promotes. See `docs/commands/memory.md` and `docs/commands/patterns.md`.
+- **Missing future capability:** automated promotion with strong evidence thresholds (promotion today is always an explicit human action).
 
 ## 3) Trust / Evidence Layer
 
@@ -84,7 +85,7 @@ Status:
 
 - **Already existing:** verification-centric trust posture and deterministic plan/apply contracts.
 - **Partially defined:** evidence provenance expectations across docs and automation concepts.
-- **Missing future capability:** explicit evidence graph and trust scoring/promotion contracts.
+- **Missing future capability:** explicit evidence graph and trust scoring contracts (the promotion commands `patterns promote` and `memory promote` exist, but promotion is not driven by a trust score).
 
 ## 4) Policy / Control Plane
 

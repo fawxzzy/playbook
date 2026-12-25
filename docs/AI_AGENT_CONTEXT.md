@@ -67,7 +67,7 @@ Whenever command/workflow state changes, update:
 - `README.md`
 - command reference docs
 - demo docs/contracts
-- `docs/CHANGELOG.md`
+- root `CHANGELOG.md` `## Unreleased` (`docs/CHANGELOG.md` is managed by the release process; do not append to it by hand)
 
 Canonical command ladder (declared in `docs/contracts/command-truth.json`): `ai-context`, `ai-contract`, `context`, `index`, `query`, `explain`, `ask`, `verify`, `plan`, `apply`. `analyze` and `fix` are compatibility commands.
 

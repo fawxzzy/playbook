@@ -1,25 +1,25 @@
 {
   "contract_version": "atlas.project-board.owner-export.v1",
-  "export_id": "pbe_playbook_roadmap_a03ff0fb9dd8",
+  "export_id": "pbe_playbook_roadmap_5371eae4f743",
   "project_id": "playbook",
   "board_id": "discordos:project-feedback:playbook",
   "owner": "playbook",
   "adapter_id": "playbook-roadmap-v1",
-  "source_revision": "sha256:a03ff0fb9dd86f9546a6f9ad83ce39de5dcc5a3b545ce5e8a1dd5bd618b14a30",
-  "generated_at": "2026-11-27T00:00:00.000Z",
+  "source_revision": "sha256:5371eae4f7439e6e86d3be255f0e7e4d4aa21f1647b8b708fa067f17b508baa9",
+  "generated_at": "2026-12-24T00:00:00.000Z",
   "sources": [
     {
       "source_id": "playbook-roadmap",
       "kind": "json",
       "repository": "playbook",
       "path": "repos/playbook/docs/roadmap/ROADMAP.json",
-      "revision": "sha256:a03ff0fb9dd86f9546a6f9ad83ce39de5dcc5a3b545ce5e8a1dd5bd618b14a30",
-      "observed_at": "2026-11-27T00:00:00.000Z"
+      "revision": "sha256:5371eae4f7439e6e86d3be255f0e7e4d4aa21f1647b8b708fa067f17b508baa9",
+      "observed_at": "2026-12-24T00:00:00.000Z"
     }
   ],
   "cards": [],
   "extensions": {
-    "source_digest": "sha256:a03ff0fb9dd86f9546a6f9ad83ce39de5dcc5a3b545ce5e8a1dd5bd618b14a30",
+    "source_digest": "sha256:5371eae4f7439e6e86d3be255f0e7e4d4aa21f1647b8b708fa067f17b508baa9",
     "source_feature_count": 64,
     "exported_card_count": 0,
     "excluded_completed_statuses": [

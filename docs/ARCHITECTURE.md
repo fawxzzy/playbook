@@ -523,7 +523,9 @@ This contract layer maps each guarantee to a concrete runtime guard and test exp
 
 ## Long-Term Direction: Automation Synthesis
 
-Automation Synthesis is a future platform direction that extends Playbook's `verify -> plan -> apply` philosophy into recurring-work automation, while preserving deterministic governance.
+Automation Synthesis is a platform direction that extends Playbook's `verify -> plan -> apply` philosophy into recurring-work automation, while preserving deterministic governance.
+
+What exists today is one thin slice: `packages/engine/src/knowledge/automationSuggestions.ts` builds and validates `.playbook/automation-suggestions.json` from promoted knowledge only (it excludes raw chat memory, unreviewed candidates and evidence-free rules). It is an engine API with tests; no CLI command calls it. Steps 3-8 below (prompt generation, LLM output, sandbox verification, approval gates, deployment, runtime monitoring) are design only and not built.
 
 Separation of concerns should remain explicit:
 

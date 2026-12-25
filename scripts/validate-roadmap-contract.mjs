@@ -14,6 +14,16 @@ const shippedStatuses = new Set(['implemented', 'implemented-hardening', 'in-pro
 
 // Archived features stay in the file (ids and dependencies keep resolving) but are not shipped and not live work.
 const archivedStatus = 'archived';
+// Closed status vocabulary: a typo must not silently skip the shipped-path checks. Keep in step with STATUS_MAPPING in export-project-board-owner.mjs.
+const knownStatuses = new Set([
+  ...shippedStatuses,
+  'planned',
+  'planned-later',
+  'dependency-blocked',
+  'directional',
+  'architecture-defined',
+  archivedStatus
+]);
 const archiveFields = ['archived_on', 'archived_reason', 'reopen_when'];
 
 const validateReferencedPath = (candidatePath, context) => {
@@ -158,6 +168,10 @@ for (const [index, feature] of (Array.isArray(roadmap.features) ? roadmap.featur
     fail(`features[${index}].commands contains duplicate entries: ${duplicateCommands.join(', ')}`);
   }
 
+  if (!knownStatuses.has(feature.status)) {
+    fail(`features[${index}].status ${JSON.stringify(feature.status)} is not a known status (${[...knownStatuses].join(', ')})`);
+  }
+
   if (feature.status === archivedStatus) {
     if (typeof feature.archived_on !== 'string' || !/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(feature.archived_on) || Number.isNaN(Date.parse(feature.archived_on))) {
       fail(`features[${index}] archived status requires archived_on as a YYYY-MM-DD date`);
@@ -202,6 +216,33 @@ for (const [index, feature] of (Array.isArray(roadmap.features) ? roadmap.featur
     }
   }
 
+}
+
+// implementationSequencing lists live work: it must name known, non-archived features only.
+const archivedIds = new Set(
+  (Array.isArray(roadmap.features) ? roadmap.features : [])
+    .filter((feature) => feature && feature.status === archivedStatus)
+    .map((feature) => feature.feature_id)
+);
+if (roadmap.implementationSequencing !== undefined) {
+  const sequencing = roadmap.implementationSequencing;
+  if (!sequencing || typeof sequencing !== 'object' || Array.isArray(sequencing)) {
+    fail('implementationSequencing must be an object of feature_id arrays');
+  } else {
+    for (const [group, ids] of Object.entries(sequencing)) {
+      if (!Array.isArray(ids)) {
+        fail(`implementationSequencing.${group} must be an array of feature_id strings`);
+        continue;
+      }
+      for (const id of ids) {
+        if (archivedIds.has(id)) {
+          fail(`implementationSequencing.${group} lists archived feature ${id}; remove it or reopen the feature`);
+        } else if (!featureIds.has(id)) {
+          fail(`implementationSequencing.${group} lists unknown feature_id ${JSON.stringify(id)}`);
+        }
+      }
+    }
+  }
 }
 
 if (isCi && enforcePrFeatureId) {

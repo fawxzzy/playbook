@@ -2632,7 +2632,7 @@ When a new command or major workflow ships, update the authoritative product-sta
 - `docs/PLAYBOOK_PRODUCT_ROADMAP.md`
 - command reference docs
 - demo docs/contracts
-- `docs/CHANGELOG.md`
+- root `CHANGELOG.md` `## Unreleased` (`docs/CHANGELOG.md` is managed by the release process; do not append to it by hand)
 
 Pattern: **AI Anchor Drift**.
 
