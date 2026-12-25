@@ -74,7 +74,7 @@ const makeLowRiskConsumerRepo = (secondCommit: 'with-notes' | 'code-only' = 'wit
 const doctor = (root: string): DoctorJson => {
   const result = run(root, ['doctor', '--json']);
   expect(result.stderr.trim()).toBe('');
-  return JSON.parse(result.stdout.replace(/^﻿/u, '')) as DoctorJson;
+  return JSON.parse(result.stdout.replace(/^\uFEFF/u, '')) as DoctorJson;
 };
 
 const riskLevelSeverity = { high: 'error', medium: 'warning', low: 'info' } as const;
