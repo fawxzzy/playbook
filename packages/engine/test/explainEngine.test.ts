@@ -262,6 +262,31 @@ const writeMemoryFixtures = (repo: string): void => {
 };
 
 describe('explainTarget', () => {
+  it('explains a module from indexed facts (path, dependencies, dependents), never generic boilerplate', () => {
+    const repo = createRepo('playbook-explain-engine-module-facts');
+    writeRepoIndex(repo, {
+      schemaVersion: '1.0',
+      framework: 'nextjs',
+      language: 'typescript',
+      architecture: 'layered',
+      modules: [
+        { name: 'core', dependencies: [] },
+        { name: 'cli', dependencies: ['core'] }
+      ],
+      rules: []
+    });
+
+    const result = explainTarget(repo, 'core');
+
+    expect(result.type).toBe('module');
+    if (result.type !== 'module') return;
+    expect(result.responsibilities).toEqual(['Located at src/core.', 'Depends on: none.', 'Direct dependents: cli.']);
+    expect(result.responsibilities.join(' ')).not.toMatch(/feature behavior|domain logic/);
+    const cli = explainTarget(repo, 'cli');
+    if (cli.type !== 'module') throw new Error('expected module');
+    expect(cli.dependencies).toEqual(['core']);
+  });
+
   it('returns rule explanations from rule registry metadata', () => {
     const repo = createRepo('playbook-explain-engine-rule');
     writeRepoIndex(repo, {
@@ -302,8 +327,9 @@ describe('explainTarget', () => {
       resolvedTarget: { input: 'workouts', kind: 'module', selector: 'workouts', canonical: 'module:workouts', matched: true },
       name: 'workouts',
       responsibilities: [
-        'Owns workouts feature behavior and boundaries.',
-        'Encapsulates workouts domain logic and module-level policies.'
+        'Located at src/workouts.',
+        'Depends on: none.',
+        'Direct dependents: none.'
       ],
       dependencies: [],
       architecture: 'modular-monolith'

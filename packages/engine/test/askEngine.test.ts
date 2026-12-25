@@ -275,6 +275,60 @@ const writeMemoryFixtures = (repo: string): void => {
 };
 
 describe('answerRepositoryQuestion', () => {
+  describe('module-subject routing', () => {
+    const subjectRepo = (): string => {
+      const repo = createRepo('playbook-ask-engine-subject');
+      writeRepoIndex(repo, {
+        schemaVersion: '1.0',
+        framework: 'node',
+        language: 'typescript',
+        architecture: 'layered',
+        modules: [
+          { name: 'legacy-runtime', dependencies: [] },
+          { name: 'render', dependencies: ['legacy-runtime'] },
+          { name: 'scenes', dependencies: ['render'] }
+        ],
+        rules: []
+      });
+      return repo;
+    };
+
+    it.each([
+      ['which modules depend on legacy-runtime?', 'Modules that depend on legacy-runtime: direct [render]; transitive [render, scenes]'],
+      ['what does scenes depend on?', 'scenes depends on: render'],
+      ['where is render implemented?', 'render is implemented at src/render'],
+      ['what does legacy-runtime do?', 'legacy-runtime: located at src/legacy-runtime; depends on [none]; direct dependents [render]']
+    ])('answers %s about the named module, not a generic module list', (question, expected) => {
+      const result = answerRepositoryQuestion(subjectRepo(), question);
+      expect(result.answer).toBe(expected);
+      expect(result.answerability.state).toBe('answered-from-trusted-artifact');
+      expect(result.answer).not.toMatch(/^Modules: /);
+    });
+
+    it('matches scoped package modules by full name or unique unscoped tail', () => {
+      const repo = createRepo('playbook-ask-engine-scoped');
+      writeRepoIndex(repo, {
+        schemaVersion: '1.0',
+        framework: 'node',
+        language: 'typescript',
+        architecture: 'layered',
+        modules: [
+          { name: '@x/playbook-core', dependencies: [] },
+          { name: '@x/playbook-cli', dependencies: ['@x/playbook-core'] }
+        ],
+        rules: []
+      });
+      expect(answerRepositoryQuestion(repo, 'which modules depend on playbook-core?').answer).toContain('direct [@x/playbook-cli]');
+      expect(answerRepositoryQuestion(repo, 'what does @x/playbook-cli depend on?').answer).toBe('@x/playbook-cli depends on: @x/playbook-core');
+    });
+
+    it('does not match a module name inside a longer identifier and still falls back for unrelated questions', () => {
+      const repo = subjectRepo();
+      expect(answerRepositoryQuestion(repo, 'where is render-extra implemented?').answerability.state).toBe('unsupported-question');
+      expect(answerRepositoryQuestion(repo, 'what modules exist?').answer).toBe('Modules: legacy-runtime, render, scenes');
+    });
+  });
+
   it('returns deterministic feature-location guidance for modular-monolith repos', () => {
     const repo = createRepo('playbook-ask-engine-feature');
     writeRepoIndex(repo, {

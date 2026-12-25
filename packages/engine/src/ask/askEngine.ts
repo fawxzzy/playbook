@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { queryRepositoryIndex } from '../query/repoQuery.js';
 import type { RepositoryModule } from '../indexer/repoIndexer.js';
-import { buildModuleAskContext, resolveIndexedModuleContext, type IndexedModuleContext } from '../query/moduleIntelligence.js';
+import { buildModuleAskContext, readIndexedModuleFacts, resolveIndexedModuleContext, type IndexedModuleContext } from '../query/moduleIntelligence.js';
 import { readModuleDigest, type ModuleDigest } from '../context/moduleDigests.js';
 import { buildRiskAwareContextSummary, shapeRiskAwareModuleContext, type RiskAwareModuleContext } from '../context/riskAwareContext.js';
 import { resolveContextSnapshotCache } from '../context/contextSnapshotCache.js';
@@ -230,6 +230,41 @@ const formatRulesHint = (rules: string[]): string => {
 
 const includesAny = (question: string, values: string[]): boolean => values.some((value) => question.includes(value));
 
+const escapeRegExp = (value: string): string => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+/**
+ * Indexed module whose name appears as a whole token in the question. A scoped name ("@scope/pkg") also
+ * matches by its unscoped tail ("pkg") when that tail is unique. Longest match wins; undefined when none.
+ */
+export const findSubjectModule = (normalizedQuestion: string, modules: string[]): string | undefined => {
+  const tailOf = (name: string): string => name.slice(name.lastIndexOf('/') + 1);
+  const tailCounts = new Map<string, number>();
+  for (const name of modules) tailCounts.set(tailOf(name), (tailCounts.get(tailOf(name)) ?? 0) + 1);
+  const hits: Array<{ name: string; alias: string }> = [];
+  for (const name of modules) {
+    const aliases = new Set([name, ...((tailCounts.get(tailOf(name)) ?? 0) === 1 ? [tailOf(name)] : [])]);
+    for (const alias of aliases) {
+      if (alias.length === 0) continue;
+      const pattern = new RegExp(`(^|[^a-z0-9_@/-])${escapeRegExp(alias.toLowerCase())}($|[^a-z0-9_/-])`);
+      if (pattern.test(normalizedQuestion)) hits.push({ name, alias });
+    }
+  }
+  hits.sort((x, y) => y.alias.length - x.alias.length || x.name.localeCompare(y.name));
+  return hits[0]?.name;
+};
+export type SubjectIntent = 'dependents' | 'dependencies' | 'location' | 'describe';
+
+/** Narrow, explicit phrasings only; anything else falls through to the existing routes. */
+export const classifySubjectIntent = (q: string): SubjectIntent | undefined => {
+  if (/\b(depend on|depends on|dependents?|depended on|import|imports|imported by|uses)\b/.test(q) && /\b(which|what|who|list)\b/.test(q)) {
+    return /\b(does|do)\b.*\b(depend on|use|import)\b/.test(q) ? 'dependencies' : 'dependents';
+  }
+  if (/\bdependenc(y|ies)\b/.test(q)) return 'dependencies';
+  if (/\bwhere\b.*\b(implemented|located|lives?|defined)\b/.test(q)) return 'location';
+  if (/\bwhat\b.*\b(does|do)\b.*\bdo\b/.test(q) || /\bhow\b.*\b(does|do)\b.*\bwork\b/.test(q)) return 'describe';
+  return undefined;
+};
+
 const hasAiContractArtifact = (projectRoot: string): boolean => fs.existsSync(path.join(projectRoot, AI_CONTRACT_PATH));
 
 
@@ -452,6 +487,36 @@ export const answerRepositoryQuestion = (projectRoot: string, question: string, 
         riskAwareContext
       }
     };
+  }
+
+  const subjectModuleName = options?.module || options?.diffContext ? undefined : findSubjectModule(normalizedQuestion, context.modules);
+  const subjectIntent = subjectModuleName ? classifySubjectIntent(normalizedQuestion) : undefined;
+  if (subjectModuleName && subjectIntent) {
+    const subject = readIndexedModuleFacts(projectRoot, subjectModuleName);
+    if (subject) {
+      const list = (values: string[]): string => (values.length > 0 ? values.join(', ') : 'none');
+      const answer =
+        subjectIntent === 'dependents'
+          ? `Modules that depend on ${subject.name}: direct [${list(subject.directDependents)}]; transitive [${list(subject.dependents)}]`
+          : subjectIntent === 'dependencies'
+            ? `${subject.name} depends on: ${list(subject.dependencies)}`
+            : subjectIntent === 'location'
+              ? `${subject.name} is implemented at ${subject.path}`
+              : `${subject.name}: located at ${subject.path}; depends on [${list(subject.dependencies)}]; direct dependents [${list(subject.directDependents)}]`;
+      return {
+        question: userQuestion,
+        answer,
+        reason: `Routed by module subject "${subject.name}" (${subjectIntent}) from the module graph in .playbook/repo-index.json.`,
+        answerability: { state: 'answered-from-trusted-artifact', artifact: '.playbook/repo-index.json' },
+        context: {
+          ...memoryContext,
+          architecture: context.architecture,
+          framework: context.framework,
+          modules: context.modules,
+          riskAwareContext
+        }
+      };
+    }
   }
 
   if (moduleContext && includesAny(normalizedQuestion, ['how', 'work', 'works', 'module'])) {

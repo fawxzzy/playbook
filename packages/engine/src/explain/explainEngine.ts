@@ -8,6 +8,7 @@ import type { RepositoryModule } from '../indexer/repoIndexer.js';
 import { getRuleMetadata } from './ruleRegistry.js';
 import { resolveRepositoryTarget, type ResolvedTarget } from '../intelligence/targetResolver.js';
 import { readModuleDigest } from '../context/moduleDigests.js';
+import { readIndexedModuleFacts, type IndexedModuleFacts } from '../query/moduleIntelligence.js';
 import { shapeRiskAwareModuleContext, type RiskAwareModuleContext } from '../context/riskAwareContext.js';
 import { resolveContextSnapshotCache } from '../context/contextSnapshotCache.js';
 import { readRuntimeMemoryEnvelope, type RuntimeMemoryEnvelope } from '../intelligence/runtimeMemory.js';
@@ -351,10 +352,17 @@ const gatherContext = (projectRoot: string, scope: { kind: 'repo' | 'module'; id
     buildSnapshot: () => gatherContextSnapshot(projectRoot)
   }).snapshot;
 
-const inferModuleResponsibilities = (name: string): string[] => [
-  `Owns ${name} feature behavior and boundaries.`,
-  `Encapsulates ${name} domain logic and module-level policies.`
-];
+const inferModuleResponsibilities = (name: string, facts?: IndexedModuleFacts): string[] => {
+  if (!facts) {
+    return [`${name} is an indexed module; no path or dependency facts were available in .playbook/repo-index.json.`];
+  }
+  const list = (values: string[]): string => (values.length > 0 ? values.join(', ') : 'none');
+  return [
+    `Located at ${facts.path}.`,
+    `Depends on: ${list(facts.dependencies)}.`,
+    `Direct dependents: ${list(facts.directDependents)}.`
+  ];
+};
 
 const architectureStructure = (architecture: string): string => {
   if (architecture === 'modular-monolith') {
@@ -1059,12 +1067,13 @@ export const explainTarget = (projectRoot: string, target: string, options?: Exp
   if (resolvedTarget.kind === 'module') {
     const moduleName = resolvedTarget.selector;
     const digest = readModuleDigest(projectRoot, moduleName);
+    const facts = readIndexedModuleFacts(projectRoot, moduleName);
     return withMemory(projectRoot, options?.withMemory, {
       type: 'module',
       resolvedTarget,
       name: moduleName,
-      responsibilities: inferModuleResponsibilities(moduleName),
-      dependencies: digest?.dependencies.direct ?? [],
+      responsibilities: inferModuleResponsibilities(moduleName, facts),
+      dependencies: digest?.dependencies.direct ?? facts?.dependencies ?? [],
       architecture: context.architecture,
       graphNeighborhood: readGraphNeighborhood(projectRoot, `module:${moduleName}`),
       semanticNeighborhood: readArchitectureNeighborhood(projectRoot, `module:${moduleName}`),
