@@ -138,7 +138,6 @@ export const runReviewPr = async (cwd, options) => {
     const tracker = createCommandQualityTracker(cwd, 'review-pr');
     if (options.help) {
         printReviewPrHelp();
-        tracker.finish({ inputsSummary: 'help=true', successStatus: 'success' });
         return ExitCode.Success;
     }
     const formatError = validateReviewPrFormat(options.format);
