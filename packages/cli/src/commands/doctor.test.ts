@@ -241,4 +241,21 @@ describe('runDoctor', () => {
     expect(profileFinding).toMatchObject({ category: 'Docs', severity: 'info' });
     expect(profileFinding?.message).toContain('skipped');
   });
+
+  it('feeds only failing, non-measurement findings to failure-domain classification', async () => {
+    const { selectFailureDomainSignals } = await import('./doctor.js');
+    const signals = selectFailureDomainSignals([
+      { category: 'Risk', severity: 'info', id: 'doctor.risk.module.future-runtime', message: 'future-runtime risk is low (0.00).' },
+      { category: 'Risk', severity: 'error', id: 'doctor.risk.module.legacy-runtime', message: 'legacy-runtime risk is high (0.91).' },
+      { category: 'Memory', severity: 'info', id: 'doctor.memory.memory-lifecycle-healthy', message: 'Memory replay lifecycle diagnostics are healthy.' },
+      { category: 'Docs', severity: 'info', id: 'doctor.docs.repo-profile.consumer', message: 'Repository classified as a Playbook consumer.' },
+      { category: 'Architecture', severity: 'warning', id: 'doctor.architecture.repo-index.missing', message: 'Repository intelligence index is missing.' },
+      { category: 'Testing', severity: 'error', id: 'doctor.testing.verify.failure.PB001', message: 'Contract drift detected.' }
+    ]);
+
+    expect(signals.map((signal) => signal.signal)).toEqual(['doctor.architecture.repo-index.missing', 'doctor.testing.verify.failure.PB001']);
+    expect(signals.every((signal) => signal.severity !== 'info')).toBe(true);
+    expect(signals[0].nextAction).toBeNull();
+    expect(signals[1].nextAction).toContain('playbook verify');
+  });
 });

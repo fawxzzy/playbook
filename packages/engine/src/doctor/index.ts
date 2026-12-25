@@ -174,12 +174,36 @@ const readJsonSafe = <T>(filePath: string): { payload: T | null; malformed: bool
 const toRepoRelativePath = (repoRoot: string, absolutePath: string): string =>
   path.relative(repoRoot, absolutePath).split(path.sep).join('/');
 
+const listDirSafe = (dirPath: string): string[] => {
+  try {
+    return fs.readdirSync(dirPath);
+  } catch {
+    return [];
+  }
+};
+
+// `.playbook/memory/events/runtime` holds runtime telemetry events that every command (including `verify`, which
+// `generateRepositoryHealth` itself runs, and `doctor`) writes on a fresh repo. They are not memory-lifecycle artifacts:
+// counting them made every fresh repo look "initialized" and then warn about a missing index.json it never had.
+// Memory is initialized once anything other than that runtime subtree exists (index, candidates, knowledge, event files).
+const hasMemoryLifecycleArtifacts = (memoryRoot: string): boolean => {
+  for (const entry of listDirSafe(memoryRoot)) {
+    if (entry !== 'events') {
+      return true;
+    }
+    if (listDirSafe(path.join(memoryRoot, 'events')).some((eventEntry) => eventEntry !== 'runtime')) {
+      return true;
+    }
+  }
+  return false;
+};
+
 const collectMemoryDiagnostics = (repoRoot: string): MemoryDiagnosticsReport => {
   const findings: MemoryDiagnosticFinding[] = [];
   const suggestions = new Set<MemoryDiagnosticSuggestion['id']>();
   const memoryRoot = path.join(repoRoot, '.playbook', 'memory');
 
-  if (!fs.existsSync(memoryRoot)) {
+  if (!hasMemoryLifecycleArtifacts(memoryRoot)) {
     findings.push({
       code: 'memory-artifacts-absent',
       severity: 'info',

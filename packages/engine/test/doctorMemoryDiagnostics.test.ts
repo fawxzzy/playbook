@@ -23,11 +23,38 @@ const writeJson = (repo: string, relativePath: string, payload: unknown): void =
 };
 
 describe('doctor memory diagnostics', () => {
-  it('reports public missing-artifacts warning when memory artifacts are not initialized', { timeout: TEST_TIMEOUT_MS }, () => {
+  it('reports memory as not initialized (info, no suggestions) on a fresh repo; verify only leaves runtime telemetry behind', { timeout: TEST_TIMEOUT_MS }, () => {
     const repo = createRepo('playbook-doctor-memory-absent');
     const memoryRoot = path.join(repo, '.playbook', 'memory');
 
     expect(fs.existsSync(memoryRoot)).toBe(false);
+
+    // generateRepositoryHealth runs verify, which writes runtime telemetry events under .playbook/memory/events/runtime.
+    const report = generateRepositoryHealth(repo);
+
+    expect(report.memoryDiagnostics.findings).toEqual([
+      {
+        code: 'memory-artifacts-absent',
+        severity: 'info',
+        message: 'Memory artifacts are not initialized under .playbook/memory.',
+        recommendation: 'Run memory workflows before enabling memory control-plane automation.'
+      }
+    ]);
+    expect(report.memoryDiagnostics.suggestions).toEqual([]);
+  });
+
+  it('treats a memory tree holding only events/runtime telemetry as not initialized', { timeout: TEST_TIMEOUT_MS }, () => {
+    const repo = createRepo('playbook-doctor-memory-runtime-only');
+    writeJson(repo, '.playbook/memory/events/runtime/evt_1.json', { eventId: 'evt_1' });
+
+    const report = generateRepositoryHealth(repo);
+
+    expect(report.memoryDiagnostics.findings.map((entry) => entry.code)).toEqual(['memory-artifacts-absent']);
+  });
+
+  it('warns about missing index.json once real memory events exist without an index', { timeout: TEST_TIMEOUT_MS }, () => {
+    const repo = createRepo('playbook-doctor-memory-events-no-index');
+    writeJson(repo, '.playbook/memory/events/20261224-command_execution-abc.json', { eventInstanceId: 'abc' });
 
     const report = generateRepositoryHealth(repo);
 
