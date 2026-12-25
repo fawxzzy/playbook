@@ -117,6 +117,36 @@ const computeTransitiveDependents = (moduleName: string, reverseGraph: Map<strin
   return Array.from(visited).sort((a, b) => a.localeCompare(b));
 };
 
+/** Index-only module facts (no graph or risk artifacts needed). Undefined when the module is not indexed. */
+export type IndexedModuleFacts = {
+  name: string;
+  path: string;
+  dependencies: string[];
+  directDependents: string[];
+  dependents: string[];
+};
+
+export const readIndexedModuleFacts = (projectRoot: string, moduleName: string): IndexedModuleFacts | undefined => {
+  try {
+    const index = readIndexedRepository(projectRoot);
+    const modules = normalizeModules(index.modules);
+    const target = modules.find((entry) => entry.name === moduleName);
+    if (!target) {
+      return undefined;
+    }
+    const reverseGraph = buildReverseGraph(modules);
+    return {
+      name: target.name,
+      path: resolveIndexedModulePath(projectRoot, index, target.name),
+      dependencies: [...target.dependencies].sort((a, b) => a.localeCompare(b)),
+      directDependents: [...(reverseGraph.get(target.name) ?? [])],
+      dependents: computeTransitiveDependents(target.name, reverseGraph)
+    };
+  } catch {
+    return undefined;
+  }
+};
+
 export const resolveIndexedModuleContext = (
   projectRoot: string,
   moduleName: string,
