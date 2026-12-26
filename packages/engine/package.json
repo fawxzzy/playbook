@@ -1,6 +1,6 @@
 {
   "name": "@zachariahredfield/playbook-engine",
-  "version": "0.84.3",
+  "version": "0.84.4",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
   "type": "module",
