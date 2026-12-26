@@ -4,6 +4,7 @@
 
 ### WHAT
 
+- Added narrow `.gitattributes` `text eol=lf` rules for generated, test-rewritten paths (`packages/cli-wrapper/runtime/**`, `tests/contracts/**`, `packages/engine/test/__snapshots__/**`, `docs/commands/README.md`, `docs/contracts/command-truth.json`). WHY: with `core.autocrlf=true` on Windows, `pnpm build`, `agents:update` and `pnpm test` rewrote these files with LF and left 176 CRLF-only dirty entries in `git status`; now 0 (`git diff --ignore-cr-at-eol` was already empty).
 - Archived (git mv, nothing deleted) the enterprise, theory, research and automation-synthesis docs under `docs/archive/{enterprise,theory,research,automation-synthesis}/` and added an index section to `docs/archive/README.md`: business strategy, SKU, metrics-ROI, pilot, workspace/tenant and interface/API architecture docs, Bloch/evolutionary/simple-rule/triad notes, `docs/research` (14 files), automation synthesis vision and architecture. WHY: about 3,000 lines described code that does not exist and sat next to the active contracts (2026-12-24 review, gap 5). Inbound links, `ROADMAP.json` doc paths and the docs audit lists were repointed (`PLAYBOOK_BUSINESS_STRATEGY` is no longer an active/required anchor); `TOROIDAL_FLOW` and the multi-repo control-plane interface doc stay because tests read them.
 
 

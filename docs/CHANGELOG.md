@@ -1725,6 +1725,7 @@
 - Rule: Human prompt surfaces should carry only bounded execution instructions, not full machine state.
 - Pattern: Artifact-rich, prompt-thin orchestration keeps operators fast.
 - Failure Mode: Dumping full machine context into worker prompts lowers signal and increases drift.
+- Added narrow `.gitattributes` `text eol=lf` rules for generated, test-rewritten paths (`packages/cli-wrapper/runtime/**`, `tests/contracts/**`, `packages/engine/test/__snapshots__/**`, `docs/commands/README.md`, `docs/contracts/command-truth.json`). WHY: with `core.autocrlf=true` on Windows, `pnpm build`, `agents:update` and `pnpm test` rewrote these files with LF and left 176 CRLF-only dirty entries in `git status`; now 0 (`git diff --ignore-cr-at-eol` was already empty).
 <!-- PLAYBOOK:CHANGELOG_RELEASE_NOTES_END -->
 
 - WHAT: Updated `pnpm start:lifeline` to create the portable global target `../../runtime/playbook/observer` through a fail-closed Lifeline-only preflight before selecting it and passing the explicit Observer root `.`, added clean-topology, preflight-failure, and graceful-stop regression proof, and documented the runtime-home boundary. WHY: A supervisor-owned lifecycle must work from a fresh runtime layout and keep both Observer state and Playbook runtime telemetry out of the source checkout, including when `endRuntimeCycle` runs after a normal graceful stop.
