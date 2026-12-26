@@ -52,7 +52,7 @@ const SCORE_WEIGHTS = {
   hub: 0.1
 } as const;
 
-const HUB_DEPENDENTS_THRESHOLD = 3;
+export const HUB_DEPENDENTS_THRESHOLD = 3;
 
 const invalidArtifactRecoveryHint =
   'Regenerate artifacts with CLI-owned output flags (for example: "playbook verify --json --out .playbook/findings.json" and "playbook plan --json --out .playbook/plan.json").';
