@@ -1,5 +1,12 @@
 # Playbook Notes
 
+## 2026-12-27 - Windows CI leg
+
+- WHAT: `.github/workflows/ci.yml` gains job `ci-windows` (windows-latest, same composite action and `ci` path, default autocrlf).
+- WHY: The CRLF/autocrlf bugs fixed in #99, #101 and #102 only reproduce on Windows.
+- Boundary: separate job so the required `ci` check name is unchanged; `ci-windows` is not a required check.
+
+
 ## 2026-12-25 - Ask module-subject routing and explain facts
 
 - WHAT: `ask` answers dependents, dependencies, location and describe questions for a module named in the question; `explain <module>` reports path, dependencies and dependents from the index.
