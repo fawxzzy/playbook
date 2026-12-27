@@ -2,6 +2,8 @@
 // Fails when the working tree is dirty after build + test + agents:update.
 // Catches a generated path that gets rewritten on every run (for example CRLF/LF drift under
 // Windows autocrlf, the PR #96 class: 176 dirty entries) before it lands as a noisy status.
+// Stat-only entries (status M but empty `git diff` and `git diff --cached`, e.g. a stale index stat
+// or autocrlf normalisation) only WARN; real changes and untracked files still fail.
 // Usage: node scripts/check-clean-tree.mjs [--allow <glob>]... [--cwd <dir>]
 import { spawnSync } from 'node:child_process';
 import path from 'node:path';
@@ -58,6 +60,25 @@ export const formatFailure = (entries, eolOnly = new Set()) => {
   return lines.join('\n');
 };
 
+// A stat-only entry is status M (no rename/add/delete/untracked) whose worktree and index diffs are both empty.
+export const splitStatOnly = (entries, hasNoDiff) => {
+  const statOnly = [];
+  const dirty = [];
+  for (const entry of entries) {
+    const modifiedOnly = entry.status.includes('M') && !/[?ADRUC]/.test(entry.status);
+    (modifiedOnly && hasNoDiff(entry) ? statOnly : dirty).push(entry);
+  }
+  return { statOnly, dirty };
+};
+
+export const formatStatOnlyWarning = (entries) => {
+  const lines = [`[check-clean-tree] WARN: ${entries.length} path(s) show as modified but have no content diff (stat-only).`];
+  for (const entry of entries.slice(0, 20)) lines.push(`  ${entry.status} ${entry.path}`);
+  if (entries.length > 20) lines.push(`  ... and ${entries.length - 20} more`);
+  lines.push('Refresh the index: git add -u   (or: git update-index --refresh)');
+  return lines.join('\n');
+};
+
 const git = (args, cwd) => spawnSync('git', args, { cwd, encoding: 'utf8', maxBuffer: SUBPROCESS_MAX_BUFFER });
 
 export const run = (argv, cwd = process.cwd()) => {
@@ -72,7 +93,14 @@ export const run = (argv, cwd = process.cwd()) => {
     console.error(`[check-clean-tree] git status failed: ${(status.stderr || '').trim()}`);
     return 2;
   }
-  const dirty = findDirtyEntries(status.stdout, allow);
+  const all = findDirtyEntries(status.stdout, allow);
+  const { statOnly, dirty } = splitStatOnly(
+    all,
+    (entry) =>
+      git(['diff', '--quiet', '--', entry.path], dir).status === 0 &&
+      git(['diff', '--cached', '--quiet', '--', entry.path], dir).status === 0,
+  );
+  if (statOnly.length > 0) console.error(formatStatOnlyWarning(statOnly));
   if (dirty.length === 0) {
     console.log('[check-clean-tree] pass');
     return 0;

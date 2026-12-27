@@ -76,7 +76,7 @@ pnpm agents:check
 node scripts/validate-roadmap-contract.mjs
 ```
 
-`pnpm verify:local` already chains `pnpm lint`, `pnpm check:tests`, `pnpm build`, `pnpm check:cli-wrapper-runtime`, `pnpm test`, `pnpm smoke:ci`, `pnpm agents:update`, `pnpm agents:check`, `pnpm playbook docs audit --ci --json` and `node scripts/validate-roadmap-contract.mjs` (`agents:update` regenerates managed sections such as those in `AGENTS.md`). The lighter `pnpm verify` runs `pnpm lint && pnpm check:tests && pnpm test && pnpm smoke:ci`. `pnpm test` itself runs the esbuild preflight, `pnpm contracts:check` and the root script tests before `pnpm -r test` (see `docs/TESTING.md`).
+`pnpm verify:local` already chains `pnpm lint`, `pnpm check:tests`, `pnpm build`, `pnpm check:cli-wrapper-runtime`, `pnpm test`, `pnpm smoke:ci`, `pnpm agents:update`, `pnpm agents:check`, `pnpm playbook docs audit --ci --json` `node scripts/validate-roadmap-contract.mjs` and `pnpm check:clean-tree` (fails when build/test leaves tracked or untracked changes, the Windows autocrlf class; stat-only entries warn; `agents:update` regenerates managed sections such as those in `AGENTS.md`). The lighter `pnpm verify` runs `pnpm lint && pnpm check:tests && pnpm test && pnpm smoke:ci`. `pnpm test` itself runs the esbuild preflight, `pnpm contracts:check` and the root script tests before `pnpm -r test` (see `docs/TESTING.md`).
 
 For pull request metadata validation in CI contexts, use:
 
