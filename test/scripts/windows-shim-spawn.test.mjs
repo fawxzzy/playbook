@@ -61,7 +61,9 @@ test('exec-runner npm and pnpm reach a spaced, backslashed Windows path intact',
   withSpacedFixture((fixtureDir) => {
     assert.equal(JSON.parse(execRunnerRun('npm', ['pkg', 'get', 'name', '--prefix', fixtureDir])), 'shim-spawn-fixture');
     // Last line only: some pnpm shims echo the command line first.
-    assert.equal(execRunnerRun('pnpm', ['--dir', fixtureDir, 'exec', 'node', '-p', 'process.cwd()']).trim().split(/\r?\n/).at(-1), fixtureDir);
+    // Compare real paths: os.tmpdir() can be an 8.3 short name (RUNNER~1) on Windows runners while process.cwd() is the long name.
+    const cwd = execRunnerRun('pnpm', ['--dir', fixtureDir, 'exec', 'node', '-p', 'process.cwd()']).trim().split(/\r?\n/).at(-1);
+    assert.equal(fs.realpathSync.native(cwd), fs.realpathSync.native(fixtureDir));
   });
 });
 
