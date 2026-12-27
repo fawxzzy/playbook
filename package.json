@@ -12,6 +12,7 @@
     "lint": "eslint \"{packages,tools,scripts,templates}/**/*.{ts,tsx,js,jsx}\" --max-warnings=0",
     "check:tests": "node scripts/check-tests.mjs",
     "check:cli-wrapper-runtime": "node scripts/check-cli-wrapper-runtime.mjs",
+    "check:clean-tree": "node scripts/check-clean-tree.mjs",
     "check:doc-links": "node scripts/check-doc-links.mjs",
     "smoke": "pnpm -r build && node scripts/smoke-test.mjs",
     "smoke:ci": "pnpm -r build && node scripts/smoke-test.mjs",

@@ -451,6 +451,14 @@ runs:
         echo "+ pnpm check:doc-links"
         pnpm check:doc-links
 
+    - name: Check working tree is clean (generated-path drift gate)
+      if: inputs.execution-path == 'ci'
+      shell: bash
+      working-directory: ${{ inputs.working-directory }}
+      run: |
+        echo "+ pnpm check:clean-tree"
+        pnpm check:clean-tree
+
     - name: Fail when primary tests failed
       if: inputs.execution-path == 'ci' && always() && steps.run-tests.outputs.test-exit-code != '0'
       shell: bash
