@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
+import { normalizeTreeToLf } from './normalize-tree-eol.mjs';
 
 const scriptDir = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(scriptDir, '..');
@@ -71,6 +72,8 @@ const copyExternalPackage = (packageName, fromDir) => {
 fs.rmSync(wrapperRuntimeDir, { recursive: true, force: true });
 fs.mkdirSync(wrapperRuntimeDir, { recursive: true });
 fs.cpSync(cliDistDir, wrapperRuntimeDir, { recursive: true });
+// The committed snapshot is LF-only (.gitattributes); a CRLF checkout builds dist with CRLF inside template literals.
+normalizeTreeToLf(wrapperRuntimeDir);
 
 for (const packageDir of workspacePackages) {
   const packageJsonPath = path.join(packageDir, 'package.json');
