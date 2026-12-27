@@ -13,3 +13,9 @@ Records are `candidate`, `promoted`, `retired`, or `superseded`. A promoted reco
 Atlas discovers this registry at its Playbook-owned path, reads stable record IDs, and records its own adoption or conformance evidence locally. It must not copy these records into another canonical doctrine store. A local read-only projection is acceptable only when it links back to this registry and preserves its IDs, lifecycle, and evidence references.
 
 The registry intentionally distinguishes `universal-doctrine`, `repo-local-instruction`, `runtime-state`, `board-card-state`, and `imported-provenance` through each record's `scope.truth_class`. Runtime and board facts belong with their owners; the imported Atlas Engineering Playbook is provenance, not current truth.
+
+## Consumer skill
+
+The registry's consumer is the repo skill `.agents/skills/review-project-next-step` (added with the registry in 952b63aa, PR #22, 2026-07-13). Its `SKILL.md` reads registry rules by ID (`rule-owner-repo-truth`, `rule-evidence-before-marker-movement`, `failure-mode-premature-canonicalization`, `pattern-one-honest-next-step`) and outputs Done / Now / Next / Health check. The skill is kept on purpose.
+
+No code, script or test references the skill by name, and none is expected: skills load by their description, not by name. The two `evidence.ref` strings in the registry that mention `review-project-next-step.SKILL.md#durable-review-rules` (`atlas-import:` refs) are provenance of the imported material, not consumers.
