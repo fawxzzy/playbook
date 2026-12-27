@@ -113,6 +113,46 @@ jobs:
         run: |
           echo "Skipping Playbook CI Summary sticky comment: pull_request originates from a fork and may not have pull-requests:write permission."
 
+  # Windows leg (added 2026-12-27): exercises CRLF/autocrlf behaviour that only reproduces on Windows
+  # (see PRs #99, #101, #102). Separate job so the required `ci` check name stays stable.
+  # Uses the runner's default git autocrlf=true on purpose; do not override it.
+  ci-windows:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+
+      - name: Show git autocrlf
+        shell: bash
+        run: git config --show-origin --get core.autocrlf || echo "core.autocrlf unset"
+
+      - name: Run Playbook CI composite action (windows)
+        uses: ./.github/actions/playbook-ci
+        with:
+          execution-path: "ci"
+          node-version: "22"
+          working-directory: "."
+          remediation-history-artifact-name: "playbook-remediation-artifacts-ci-windows"
+          remediation-history-lookback: "5"
+
+      - name: Upload Playbook remediation artifacts (windows)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playbook-remediation-artifacts-ci-windows
+          if-no-files-found: ignore
+          retention-days: 14
+          path: |
+            .playbook/ci-failure.log
+            .playbook/failure-summary.md
+            .playbook/test-triage.json
+            .playbook/verify.json
+            .playbook/ci-summary.md
   demo-validate:
     runs-on: ubuntu-latest
     timeout-minutes: 30
