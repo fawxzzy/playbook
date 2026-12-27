@@ -107,4 +107,22 @@ for (const packageDir of workspacePackages) {
   }
 }
 
+// The runtime snapshot is committed with LF (.gitattributes `text eol=lf`). tsc on Windows emits CRLF and
+// templates/ is CRLF in an autocrlf checkout, so normalize the generated (non-vendored) files to LF; otherwise
+// every build leaves these paths dirty in `git status` (scripts/check-clean-tree.mjs).
+const normalizeToLf = (dir) => {
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    if (entry.name === 'node_modules') continue;
+    const fullPath = path.join(dir, entry.name);
+    if (entry.isDirectory()) {
+      normalizeToLf(fullPath);
+    } else if (entry.isFile()) {
+      const buffer = fs.readFileSync(fullPath);
+      if (buffer.includes(0) || !buffer.includes(13)) continue;
+      fs.writeFileSync(fullPath, buffer.toString('utf8').split('\r\n').join('\n'));
+    }
+  }
+};
+normalizeToLf(wrapperRuntimeDir);
+
 console.log('Prepared cli-wrapper runtime');
