@@ -9,3 +9,4 @@ tests/contracts/** text eol=lf
 packages/engine/test/__snapshots__/** text eol=lf
 docs/commands/README.md text eol=lf
 docs/contracts/command-truth.json text eol=lf
+.husky/* text eol=lf

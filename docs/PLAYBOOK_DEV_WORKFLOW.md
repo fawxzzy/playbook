@@ -203,7 +203,7 @@ Behavior:
 
 - `pnpm playbook commit` runs release sync, stages all repo changes, and executes `git commit` with pass-through flags (for example `-m`).
 - `.husky/pre-commit` runs `pnpm playbook release sync --check` as warning-only and does not mutate.
-- `.husky/pre-push` runs `pnpm playbook release sync --check` and fails closed without mutating repository state.
+- `.husky/pre-push` runs `scripts/prepush-release-sync.mjs`: `release sync --check`; on drift it runs `release sync`, stages only the files that run changed, and stops the push (exit 1) so you commit the staged result (`git commit -m "chore: release sync"`) and push again. It never commits or pushes. `PLAYBOOK_PREPUSH_AUTOSYNC=0` restores check-only, fail-closed behaviour.
 - CI parity is intentional: local push blocks and CI both fail on unresolved release drift.
 - The hooks are active once `git config core.hooksPath .husky` has run: `pnpm install` does it through the `prepare` script (`scripts/prepare.mjs`), and `pnpm hooks:install` sets it manually.
 
