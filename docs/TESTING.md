@@ -57,7 +57,7 @@ Typical local checks:
 - `pnpm check:tests`: fails when a newly added command module (`packages/cli/src/commands/*.ts` exporting a `run*` function) or verify rule has no matching test file.
 - `pnpm smoke:ci` (build plus `scripts/smoke-test.mjs`)
 
-The repository's full local gate is `pnpm verify:local` (lint, `check:tests`, build, `check:cli-wrapper-runtime`, test, `smoke:ci`, `agents:update` and `agents:check`, `docs audit --ci`, and the roadmap contract validation). The lighter `pnpm verify` runs `pnpm lint && pnpm check:tests && pnpm test && pnpm smoke:ci`.
+The repository's full local gate is `pnpm verify:local` (lint, `check:tests`, build, `check:cli-wrapper-runtime`, test, `smoke:ci`, `agents:update` and `agents:check`, `docs audit --ci`, the roadmap contract validation, and `check:clean-tree`, which fails if the run left the working tree dirty). The lighter `pnpm verify` runs `pnpm lint && pnpm check:tests && pnpm test && pnpm smoke:ci`.
 
 `pnpm test -- <name>` forwards the arguments to the `packages/cli` vitest run, except for the single words `ask`, `ai-contract`, `schema`, `doctor`, `policy`, `runtime`, `scheduler` and `agent`, which run a fixed built-CLI smoke command instead (`pnpm test:targeted` runs all of them).
 
