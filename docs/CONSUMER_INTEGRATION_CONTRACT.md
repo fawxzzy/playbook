@@ -206,7 +206,7 @@ Boundary rules:
 
 ### Downstream automation synthesis inheritance rules
 
-If consumer repositories adopt future automation synthesis features, synthesized automations must inherit this contract:
+Automation synthesis is not built (archived 2026-12-28; only a suggestion-only slice exists). If it is ever built, synthesized automations must inherit this contract:
 
 - synthesis consumes governed/promoted, inspectable, provenance-linked knowledge artifacts only
 - generated automation remains untrusted until verification succeeds

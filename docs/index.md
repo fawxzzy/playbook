@@ -48,7 +48,7 @@ Playbook is not a general-purpose chat assistant. It is a contract-first runtime
 
 ### Plan and operate
 
-- [Product roadmap](./PLAYBOOK_PRODUCT_ROADMAP.md), [roadmap folder](./roadmap/README.md), [business strategy](./archive/enterprise/PLAYBOOK_BUSINESS_STRATEGY.md), [automation synthesis vision](./archive/automation-synthesis/AUTOMATION_SYNTHESIS_VISION.md)
+- [Product roadmap](./PLAYBOOK_PRODUCT_ROADMAP.md), [roadmap folder](./roadmap/README.md), [archived, never built: business strategy](./archive/enterprise/PLAYBOOK_BUSINESS_STRATEGY.md), [automation synthesis vision](./archive/automation-synthesis/AUTOMATION_SYNTHESIS_VISION.md), [index of never-built docs](./archive/2026-12-28-never-built/README.md)
 - [Development workflow](./PLAYBOOK_DEV_WORKFLOW.md), [project governance](./PROJECT_GOVERNANCE.md), [contributing](./contributing.md), [testing](./TESTING.md)
 - [Releasing](./RELEASING.md), [changelog](./CHANGELOG.md), [changelog generator](./CHANGELOG-GENERATOR.md), [GitHub setup](./GITHUB_SETUP.md)
 - [UI guidelines](./UI_GUIDELINES.md), [ATLAS migration matrices](./migration/ATLAS_TO_PLAYBOOK_MIGRATION_MATRIX_2026-05-03.md), [demo companion changes](./integration/PLAYBOOK_DEMO_COMPANION_CHANGES.md)

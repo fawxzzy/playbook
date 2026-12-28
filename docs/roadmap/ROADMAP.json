@@ -1,6 +1,6 @@
 {
   "schemaVersion": "1.0",
-  "updatedAt": "2026-12-24",
+  "updatedAt": "2026-12-28",
   "features": [
     {
       "feature_id": "PB-V03-INDEX-001",
@@ -1479,7 +1479,10 @@
         "pnpm playbook docs audit --json",
         "node scripts/validate-roadmap-contract.mjs --ci"
       ],
-      "status": "implemented-hardening",
+      "status": "archived",
+      "archived_on": "2026-12-28",
+      "archived_reason": "Marked implemented-hardening while only a suggestion-only slice (packages/engine/src/knowledge/automationSuggestions.ts, 371 lines) and a contract shell existed. The 8-stage synthesis pipeline, the Playbook Agent and a published verify Action were never built (2026-12-28 value audit). The architecture and vision docs are archived under docs/archive/automation-synthesis/.",
+      "reopen_when": "Reopen when a consumer needs generated automation proposals from promoted knowledge and the suggestion slice has real use.",
       "package_ownership": [
         "@fawxzzy/playbook",
         "@zachariahredfield/playbook-engine",
@@ -2614,7 +2617,6 @@
       "PB-V09-KNOWLEDGE-QUERY-INSPECTION-001"
     ],
     "laterPlatformLayers": [
-      "PB-V09-AUTOMATION-SYNTHESIS-001",
       "PB-V09-OUTCOME-FEEDBACK-LEARNING-001"
     ],
     "productBusinessOverlays": []

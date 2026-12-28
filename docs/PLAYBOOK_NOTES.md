@@ -1,5 +1,7 @@
 # Playbook Notes
 
+Rule (2026-12-28): a note records value or a decision only: WHAT changed, WHY (the problem or evidence behind it) and the boundary or decision taken. Do not add maturity-ladder or progress-percentage notes (for example "doctrine pairing now at 100%"), and do not restate a capability's status; the 2026-12-28 value audit found the earlier series of those carried no value information. If you cannot name the problem a change solved, it does not need a note.
+
 ## 2026-12-28 - Emulation receipts (requireReceipt)
 
 - WHAT: contract `emulation-receipt.v1`, helper `scripts/emulation-receipt.mjs` (copy into a repo's playthrough; no Playwright dependency in Playbook, no new command) and opt-in `requireReceipt` / `receipt` / `uiPaths` on `requireEmulationHarness`; verify fails with `receipt-*` codes when the receipt is missing, stale, red, misses a device category or WebKit, exceeds the CLS budget, logs console errors or lists a missing or changed screenshot.

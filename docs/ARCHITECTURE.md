@@ -521,24 +521,9 @@ This contract layer maps each guarantee to a concrete runtime guard and test exp
 - Rule: **Secret Redaction** — sensitive values must never appear in logs.
 - Failure Mode: **Boundary Escape** — path traversal or symlink attacks attempting to escape repo root.
 
-## Long-Term Direction: Automation Synthesis
+## Long-Term Direction: Automation Synthesis (not built)
 
-Automation Synthesis is a platform direction that extends Playbook's `verify -> plan -> apply` philosophy into recurring-work automation, while preserving deterministic governance.
-
-What exists today is one thin slice: `packages/engine/src/knowledge/automationSuggestions.ts` builds and validates `.playbook/automation-suggestions.json` from promoted knowledge only (it excludes raw chat memory, unreviewed candidates and evidence-free rules). It is an engine API with tests; no CLI command calls it. Steps 3-8 below (prompt generation, LLM output, sandbox verification, approval gates, deployment, runtime monitoring) are design only and not built.
-
-Separation of concerns should remain explicit:
-
-1. **Trigger ingestion**: collect recurring-work signals from repository workflows and approved remediation history.
-2. **Pattern classification/template selection**: map signals to known, policy-backed automation templates.
-3. **Prompt generation**: build bounded synthesis prompts from deterministic contracts and template context.
-4. **LLM output generation**: produce candidate automation artifacts as draft outputs.
-5. **Sandbox verification**: execute and test candidates in isolated environments against deterministic checks.
-6. **Approval gates**: require explicit human/policy approval before promotion.
-7. **Deployment/orchestration**: publish approved automations to selected orchestration backends through controlled interfaces.
-8. **Runtime monitoring/rollback**: track behavior, alert on drift/failures, and support deterministic rollback.
-
-Rule: generated automations are **untrusted by default** and must not execute in trusted environments until verification and approval gates pass.
+Not built. The only code is one suggestion-only slice: `packages/engine/src/knowledge/automationSuggestions.ts` builds and validates `.playbook/automation-suggestions.json` from promoted knowledge only. There is no synthesis pipeline (trigger ingestion, template selection, prompt generation, LLM output, sandbox verification, deployment, monitoring) and no Playbook Agent. The roadmap card `PB-V09-AUTOMATION-SYNTHESIS-001` is archived. Original text: [Long-Term Direction: Automation Synthesis](archive/2026-12-28-never-built/ARCHITECTURE_never-built-sections_2026-12-28.md).
 
 ## Future Direction: Playbook Agents
 
@@ -558,17 +543,9 @@ controlled apply execution
 
 Agents should never write directly to the repository. All mutations must pass through the Playbook remediation pipeline so changes remain deterministic, reviewable, and policy-enforced.
 
-## Future direction: embeddable runtime/API for app-integrated actions
+## Embeddable runtime/API for app-integrated actions (not built)
 
-For internal dashboards, CI control planes, admin panels, and product-integrated tooling, Playbook should expose server-side/library integration surfaces over time.
-
-Design direction:
-
-- expose validated server-side actions for capabilities such as `index`, `query`, `ask`, `explain`, and remediation orchestration
-- keep repository mutations behind policy-checked server/runtime boundaries
-- avoid browser-side arbitrary command execution as the default integration path
-
-Pattern: app-integrated Playbook actions should call a **server-side API/runtime** (or trusted library surface) rather than executing raw CLI commands directly from browser clients.
+Not built. Playbook exposes no server-side API or embeddable library surface; the CLI is the only interface. Original text: [Future direction: embeddable runtime/API for app-integrated actions](archive/2026-12-28-never-built/ARCHITECTURE_never-built-sections_2026-12-28.md).
 
 ## Rule: Playbook Analyzes but Does Not Author
 

@@ -57,3 +57,7 @@ Moved with `git mv` (history kept, nothing deleted) after the 2026-12-24 usefuln
 | Automation synthesis | [automation-synthesis/](./automation-synthesis/) | `AUTOMATION_SYNTHESIS_VISION`, governed knowledge consumption architecture |
 
 Kept in place on purpose because code or tests read them: `docs/architecture/TOROIDAL_FLOW.md` (run-cycle contract test) and `docs/architecture/PLAYBOOK_MULTI_REPO_CONTROL_PLANE_INTERFACES.md` (slice-agreement test against the observer endpoint).
+
+## Archived 2026-12-28: never-built sections of the roadmap and architecture docs
+
+Sections that described unbuilt features (automation synthesis and the Playbook Agent, `ui:*` commands, SKUs, ROI metrics, embeddable API) were moved verbatim to [2026-12-28-never-built/](./2026-12-28-never-built/README.md), with an index of what was archived, why, and which code paths still reference those features. `PB-V09-AUTOMATION-SYNTHESIS-001` is now `archived` in `ROADMAP.json`.
