@@ -19,7 +19,8 @@ describe('rule loaders', () => {
       'release.version-governance',
       'migrationsAppendOnly',
       'generatedFilesInSync',
-      'requireTestRegistration'
+      'requireTestRegistration',
+      'requireEmulationHarness'
     ]));
     expect(new Set(ids).size).toBe(ids.length);
   });

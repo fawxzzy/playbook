@@ -48,6 +48,11 @@
       "source": "core"
     },
     {
+      "id": "requireEmulationHarness",
+      "description": "Fail when a configured emulation harness manifest is missing, malformed or incomplete.",
+      "source": "core"
+    },
+    {
       "id": "requireNotesFileWhenGovernanceExists",
       "description": "Require notes file whenever governance document exists.",
       "source": "core"

@@ -65,6 +65,11 @@ If `playbook.config.json` is missing, Playbook loads defaults and emits a warnin
           "registries": ["file-or-directory"],
           "covered": ["glob (optional)"]
         }
+      ],
+      "requireEmulationHarness": [
+        {
+          "manifest": "repo-relative path to the emulation harness JSON manifest"
+        }
       ]
     }
   },

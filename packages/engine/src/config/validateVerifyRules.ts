@@ -26,7 +26,8 @@ const RULE_ENTRY_FIELDS: Record<RuleListKey, FieldSpec[]> = {
     { name: 'tests', kind: 'string[]', required: true },
     { name: 'registries', kind: 'string[]', required: true },
     { name: 'covered', kind: 'string[]', required: false }
-  ]
+  ],
+  requireEmulationHarness: [{ name: 'manifest', kind: 'string', required: true }]
 };
 
 const describeType = (value: unknown): string => {
