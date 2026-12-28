@@ -29,15 +29,17 @@ const goodManifest = () => ({
   playthrough: { script: 'scripts/playthrough.mjs', saves: ['screenshots', 'traces'], checks: ['layout-shift', 'console-errors', 'a11y'] }
 });
 
-type Manifest = ReturnType<typeof goodManifest>;
-
 /** A repo whose manifest points at real files. `edit` mutates the manifest before it is written. */
-const makeRepo = (edit?: (manifest: Record<string, any>) => void): string => {
+// Tests mutate and delete arbitrary manifest keys, so the draft is deliberately loosely typed.
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type ManifestDraft = Record<string, any>;
+
+const makeRepo = (edit?: (manifest: ManifestDraft) => void): string => {
   const root = makeRoot();
   for (const file of ['tests/test-mode-off.test.ts', 'src/jump-index.json', 'scripts/mock-server.mjs', 'scripts/playthrough.mjs']) {
     write(root, file, '// stub\n');
   }
-  const manifest: Record<string, any> = goodManifest();
+  const manifest: ManifestDraft = goodManifest();
   edit?.(manifest);
   write(root, MANIFEST, `${JSON.stringify(manifest, null, 2)}\n`);
   return root;
@@ -268,7 +270,7 @@ describe('requireEmulationHarness', () => {
 
     const invalid = validateVerifyRulesConfig({
       ...config,
-      verify: { ...config.verify, rules: { ...config.verify.rules, requireEmulationHarness: [{ manifest: 7 }] as unknown as Manifest[] as never } }
+      verify: { ...config.verify, rules: { ...config.verify.rules, requireEmulationHarness: [{ manifest: 7 }] as never } }
     });
     expect(invalid.issues.map((issue) => issue.key)).toEqual(['verify.rules.requireEmulationHarness[0].manifest']);
     expect(invalid.config.verify.rules.requireEmulationHarness).toEqual([]);
