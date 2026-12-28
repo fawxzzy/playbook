@@ -21,6 +21,8 @@ Playbook is best understood as **deterministic repo intelligence + governance + 
 
 This framing is the core promise: deterministic evidence over ad-hoc inference, and reviewed intent before execution.
 
+**Not built (archived 2026-12-28):** automation synthesis beyond one suggestion-only slice, `ui:capture|diff|audit|normalize` commands, a plugin ecosystem or marketplace (the in-repo plugin loader is real), SKUs, ROI metrics, hosted or multi-tenant deployment, a server-side API, a published `playbook/verify` GitHub Action, and CLI-side release signature verification. Their docs live in [docs/archive/2026-12-28-never-built/](docs/archive/2026-12-28-never-built/README.md) and [docs/archive/enterprise/](docs/archive/enterprise/); nothing in them is product truth.
+
 Playbook now treats verification, publishing, and deployment as separate workflow concepts. Verification truth can be produced entirely locally through a repo-defined `verify:local` gate and durable `.playbook/local-verification-receipt.json` evidence. Remote providers such as GitHub remain optional transports for PR review, CI orchestration, and publishing sync.
 
 The reusable workflow-pack boundary is frozen through `docs/contracts/WORKFLOW_PACK_REUSE_CONTRACT.md` and published for downstream discovery through `pnpm playbook contracts --json`, so consumer repos can adopt the same verification, promotion, versioning, and consumer-boundary contracts without inventing local dialects.
@@ -427,7 +429,7 @@ pnpm playbook docs audit --json
 
 Preferred AI operating ladder: `ai-context -> ai-contract -> context -> index/query/explain/ask --repo-context -> verify/plan/apply`.
 
-Future app-integration direction: app or dashboard actions should use a trusted **server-side Playbook API/runtime or library layer** for validated operations instead of executing arbitrary browser-side CLI commands directly.
+App-integration note: Playbook has no server-side API or library layer today (not built, archived 2026-12-28). If an app wants Playbook results it should run the CLI server-side and read the JSON output, not execute CLI commands from a browser.
 
 Pattern: `pnpm playbook ai-context` is the preferred agent bootstrap command for Playbook-aware AI workflows.
 Pattern: `.playbook/ai-contract.json` is the canonical AI-operability handshake artifact for Playbook-enabled repositories.

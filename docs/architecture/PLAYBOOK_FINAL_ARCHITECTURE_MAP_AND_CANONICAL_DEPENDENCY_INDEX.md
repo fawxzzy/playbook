@@ -40,14 +40,14 @@ This document is the single high-signal map for Playbook architecture slices. It
 | 11 | PR Review Loop | Change Runtime, Session + Evidence, Control Plane | architecture-defined |
 | 12 | Repo Longitudinal State + Knowledge Promotion | Session + Evidence, PR Review Loop | architecture-defined |
 | 13 | Knowledge Query / Inspection Surfaces | Repo Longitudinal State + Knowledge Promotion | architecture-defined |
-| 14 | Automation Synthesis (governed knowledge consumption) | Knowledge Query / Inspection Surfaces, Risk-Aware Execution | future-facing |
-| 15 | Outcome Feedback + Automation Runtime Learning | Automation Synthesis, Session + Evidence, PR Review Loop | future-facing |
+| 14 | Automation Synthesis (governed knowledge consumption) | Knowledge Query / Inspection Surfaces, Risk-Aware Execution | not built (archived 2026-12-28; suggestion-only slice) |
+| 15 | Outcome Feedback + Automation Runtime Learning | Automation Synthesis, Session + Evidence, PR Review Loop | partly built (telemetry, memory outcome feedback); synthesis half not built |
 | 16 | Governed Cross-Repo Pattern Promotion / Transfer | Repo Longitudinal State + Knowledge Promotion, Outcome Feedback + Automation Runtime Learning | roadmap/planned |
-| 17 | Governed Interface / API Surfaces | Control Plane, Governed Cross-Repo Pattern Promotion / Transfer | roadmap/planned |
-| 18 | Workspace / Tenant Governance + Optional Hosted Deployment | Governed Interface / API Surfaces, Control Plane | roadmap/planned |
-| 19 | Packaging / Product Overlays (Open Core -> Team -> Enterprise) | Workspace / Tenant Governance + Optional Hosted Deployment | roadmap/planned |
-| 20 | Metrics / ROI / Proof-of-Value | Packaging / Product Overlays, Session + Evidence | roadmap/planned |
-| 21 | Pilot / Design-Partner / Rollout | Metrics / ROI / Proof-of-Value, Packaging / Product Overlays, Workspace / Tenant Governance + Optional Hosted Deployment | roadmap/planned |
+| 17 | Governed Interface / API Surfaces | Control Plane, Governed Cross-Repo Pattern Promotion / Transfer | read-only observer slices built; API not built (archived) |
+| 18 | Workspace / Tenant Governance + Optional Hosted Deployment | Governed Interface / API Surfaces, Control Plane | read-only workspace slice built; hosted/tenant deployment not built (archived) |
+| 19 | Packaging / Product Overlays (Open Core -> Team -> Enterprise) | Workspace / Tenant Governance + Optional Hosted Deployment | not built (archived) |
+| 20 | Metrics / ROI / Proof-of-Value | Packaging / Product Overlays, Session + Evidence | not built (archived) |
+| 21 | Pilot / Design-Partner / Rollout | Metrics / ROI / Proof-of-Value, Packaging / Product Overlays, Workspace / Tenant Governance + Optional Hosted Deployment | not built (archived) |
 
 ## Canonical trust chain
 

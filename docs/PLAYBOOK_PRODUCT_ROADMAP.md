@@ -794,11 +794,15 @@ All idea-level planning belongs in `docs/roadmap/IMPROVEMENTS_BACKLOG.md`.
 
 ## Archived features
 
-On 2026-11-27 all 15 features that were not complete were archived in `docs/roadmap/ROADMAP.json` (status `archived`). They stay in the file so ids and dependencies keep resolving; nothing was deleted, and no feature was marked implemented. Each carries `archived_on`, `archived_reason` and `reopen_when`.
+On 2026-11-27 all 15 features that were not complete were archived in `docs/roadmap/ROADMAP.json` (status `archived`); `PB-V09-AUTOMATION-SYNTHESIS-001` joined them on 2026-12-28 (16 total). They stay in the file so ids and dependencies keep resolving; nothing was deleted, and no feature was marked implemented. Each carries `archived_on`, `archived_reason` and `reopen_when`.
 
 - `PB-V07-ARCH-INTELLIGENCE-GRAPH-001`: the part in real use (index, query modules/impact/risk, `graph impact`, module digests) is shipped and stays live; the remaining semantic graph v2 for explain/ask/analyze-pr has no consumer. Reopen when a consumer needs file-path impact in `src/features` repos. Update 2026-12-03: `graph impact <file>` now resolves `src/features/<name>/...` paths, and opt-in `index.moduleRoots` indexes non-`src` repos (see `docs/REFERENCE/index-module-roots.md`), both on the v1 index without the semantic graph v2, so the card stays archived.
 - `PB-V1-DEMO-REFRESH-001`: deferred by the owner 2026-11-14 and no refresh credential exists. Reopen when the demo repo is actively maintained again.
 - `PB-V08-GRAPH-MEMORY-001` and the 12 `PB-V09` cards (platform observation, knowledge persistence, trust evidence, execution orchestration, multi-repo transfer, governed interface API, workspace/tenant governance, packaging/SKU, metrics/ROI, pilot rollout, interface surfaces, capability routing): platform, multi-tenant, hosted, SKU, pilot and routing architecture for a multi-user product. Playbook is used as a single-owner verify gate and pattern engine in three repos, and expansion is frozen. Shipped commands some of them list (orchestrate, agent, patterns, knowledge, observer) stay live and documented; only the unbuilt expansion is archived. Reopen when there is a second real user or tenant, or a concrete consumer need (for `PB-V09-MULTI-REPO-TRANSFER-001` also when cross-repo learning moves from the ATLAS-side tooling into the engine).
+
+- `PB-V09-AUTOMATION-SYNTHESIS-001`: marked `implemented-hardening` while only a 371-line suggestion-only slice (`packages/engine/src/knowledge/automationSuggestions.ts`) and a contract shell existed; no synthesis pipeline was ever built. Archived 2026-12-28. Reopen when a consumer needs generated automation proposals from promoted knowledge.
+
+Never built and not tracked as cards (2026-12-28 value audit): `playbook ui:capture|diff|audit|normalize`, a plugin ecosystem or marketplace (the in-repo plugin loader is real; see `docs/contracts/PLUGIN_CONTRACT_V1.md`), SKUs, ROI metrics, multi-tenant or hosted deployment, a server-side API, a published `playbook/verify` GitHub Action, and CLI-side release signature verification (cosign signs the SBOM in CI only). Their docs and roadmap text are in `docs/archive/2026-12-28-never-built/` and `docs/archive/enterprise/`; none of it is product truth.
 
 Archived features leave the project board export. See `docs/roadmap/README.md` for the status meaning and how to reopen one.
 
@@ -862,7 +866,7 @@ Rule worth preserving:
 
 ### 4) Later platform layers (sequenced after the trust slices; dependencies are build-order intent, not a gate)
 
-- Automation and learning extensions: `PB-V09-AUTOMATION-SYNTHESIS-001`, `PB-V09-OUTCOME-FEEDBACK-LEARNING-001` (both shipped as hardening).
+- Automation and learning extensions: `PB-V09-OUTCOME-FEEDBACK-LEARNING-001` shipped as hardening (telemetry, memory outcome feedback, policy improvement). `PB-V09-AUTOMATION-SYNTHESIS-001` was never built beyond a suggestion-only slice and is `archived` (2026-12-28).
 - Cross-repo and multi-tenant expansion: `PB-V09-MULTI-REPO-TRANSFER-001`, `PB-V09-GOVERNED-INTERFACE-API-001`, `PB-V09-WORKSPACE-TENANT-GOVERNANCE-001`. First read-only slices ship (candidate-only transfer import/export, observer control-plane reads, workspace governance read) and stay live; the cards are `archived` (2026-11-27), so the hosted, per-repo-auth and mutation surfaces are not planned.
 - Broader interface/routing direction (`PB-V09-INTERFACE-SURFACES-001`, `PB-V09-CAPABILITY-ROUTING-001`) is `archived` (2026-11-27).
 
@@ -896,27 +900,21 @@ Failure Mode: Roadmap inflation from treating platform direction as near-term co
 4. PR review loop hardening (session/evidence-attached review intelligence + policy-gated actioning)
 5. longitudinal learning / knowledge persistence / promotion layers
 6. repo-scoped Stories / Backlog system (durable interpretation layer between detection and execution)
-7. automation synthesis consuming governed/promoted knowledge
+7. automation synthesis consuming governed/promoted knowledge (not built; archived 2026-12-28)
 8. outcome feedback / automation runtime learning
 9. broader execution orchestration hardening
 10. multi-repo transfer (explicit promotion only)
-11. governed interface/API surfaces for multi-repo control planes
-12. workspace/tenant governance + optional hosted deployment model
-13. packaging/SKU architecture (Open Core -> Team -> Enterprise)
+11. governed interface/API surfaces for multi-repo control planes (not built; archived)
+12. workspace/tenant governance + optional hosted deployment model (not built; archived)
+13. packaging/SKU architecture (Open Core -> Team -> Enterprise) (not built; archived)
 14. broader interface surfaces
 15. capability / model routing
 
 This ordering is a dependency recommendation, not an active delivery commitment.
 
-### Packaging stance: product layer over one runtime
+### Packaging stance (SKUs never built)
 
-Packaging is a product-layer framing over the same deterministic runtime/governance architecture, not a separate engine family.
-
-Canonical packaging reference: `docs/archive/enterprise/PLAYBOOK_PACKAGING_AND_SKU_ARCHITECTURE_OPEN_CORE_TO_TEAM_TO_ENTERPRISE.md`.
-
-Rule: SKU boundaries must not change core runtime semantics.
-Rule: Cloud must remain optional.
-Pattern: Same runtime, different operational surfaces.
+Not built. There are no SKUs, no team or enterprise tier and no hosted surface; the packaging architecture is archived under `docs/archive/enterprise/`. Original text: [Packaging stance: product layer over one runtime](archive/2026-12-28-never-built/PLAYBOOK_PRODUCT_ROADMAP_never-built-sections_2026-12-28.md).
 
 ### Platform layers
 
@@ -1544,13 +1542,9 @@ Pattern: **config/plugins/rule packs over forks** for project-specific customiza
 
 Failure mode: treating per-project customization as core forks causes drift, duplicate fixes, and unclear ownership boundaries.
 
-### Embeddable runtime/API direction (future)
+### Embeddable runtime/API direction (never built)
 
-For app-integrated actions (internal dashboards, CI control planes, admin/dev panels), Playbook should expose server-side/library surfaces over time.
-
-- browser clients should call validated server endpoints/actions
-- avoid raw browser-side arbitrary command execution as the default model
-- retain deterministic governance and policy checks server-side
+Not built. Playbook exposes no server-side API or embeddable library surface; the CLI is the only interface. Original text: [Embeddable runtime/API direction (future)](archive/2026-12-28-never-built/PLAYBOOK_PRODUCT_ROADMAP_never-built-sections_2026-12-28.md).
 
 ### Follow-up implementation checklist (roadmap slices)
 
@@ -2364,19 +2358,9 @@ Every feature must answer one question:
 
 How do we keep AI-generated code aligned with architecture?
 
-## Proof-of-value measurement architecture alignment
+## ROI and proof-of-value metrics (never built)
 
-Canonical reference: `docs/archive/enterprise/PLAYBOOK_METRICS_ROI_AND_PROOF_OF_VALUE_ARCHITECTURE.md`.
-
-Roadmap and adoption decisions should measure value through deterministic repository outcomes, trust signals, governance improvements, and evidence-linked before/after pilot windows.
-
-Rule: adoption-over-revenue Year 1 remains the operating stance, but proof-of-value measurement must be explicit from day one.
-
-Measurement guardrails:
-
-- measure outcomes, trust, governance, and coordination impact rather than vanity usage activity
-- preserve CLI-first, offline-capable, private-first operation; cloud aggregation is optional, never required
-- preserve per-repo explainability/provenance when aggregating to team/workspace/tenant views
+Not built. The metrics/ROI architecture is archived with its card (`PB-V09-METRICS-ROI-PROOF-OF-VALUE-001`). No ROI or time-saved figure is computed anywhere in the runtime. Original text: [Proof-of-value measurement architecture alignment](archive/2026-12-28-never-built/PLAYBOOK_PRODUCT_ROADMAP_never-built-sections_2026-12-28.md).
 
 ## Phase: AI Repository Intelligence (Current + Next Enhancements)
 
@@ -2398,102 +2382,9 @@ Implemented baseline: `pnpm playbook index` (paired with `query`, `deps`, `ask`,
 - Product purpose: enable AI agents to safely understand repository structure and constraints before making code changes.
 - Next enhancements: richer intelligence coverage, schema hardening, and stronger CI artifact workflows.
 
-## Visual Contracts / UI Truth Layer
+## UI capture, diff, audit and normalize commands (`ui:*`, never built)
 
-Goal:
-Extend Playbook beyond code + docs into visual truth by enabling screenshot-based UI understanding, regression detection, and pattern extraction.
-
-Why:
-UI correctness and system integrity cannot be fully verified through code alone. Visual regressions, layout drift, and pattern inconsistencies require a first-class visual analysis layer.
-
-Outcome:
-Playbook becomes capable of:
-- detecting visual regressions across PRs
-- identifying UI pattern drift and inconsistencies
-- extracting structural UI metadata from screenshots
-- aligning screens to shared UI families and contracts
-
-This initiative sits between repository intelligence and execution enforcement: screenshots become first-class evidence artifacts that `analyze`, `analyze-pr`, `verify`, `docs`, and the pattern system can consume without changing the current command-truth boundary for already-shipped surfaces.
-
-Rule: UI systems require visual truth in addition to code truth.
-Pattern: Screenshot -> structure -> contract -> enforcement loop.
-Failure Mode: Pixel diff without semantic understanding leads to noisy, low-signal validation.
-
-### Capabilities
-
-- Screenshot Capture
-  - Route/state/device matrix capture
-  - Baseline snapshots stored as artifacts
-
-- Visual Diffing
-  - Before/after PR comparison
-  - Structural + semantic diff (not just pixel diff)
-
-- UI Structure Extraction
-  - Header pattern detection
-  - CTA placement + ownership
-  - Layout hierarchy (cards, lists, panels)
-  - Bottom action stack presence + consistency
-
-- Visual Contract Enforcement
-  - Detect deviations from canonical screen families
-  - Flag layout drift (spacing, hierarchy, ownership)
-  - Surface violations in verify / CI
-
-- Pattern Detection + Promotion
-  - Identify recurring UI structures across screens/repos
-  - Promote to reusable UI patterns/contracts
-
-### Planned Commands
-
-```
-playbook ui:capture
-playbook ui:diff
-playbook ui:audit
-playbook ui:normalize
-```
-
-Planned-command note: these names describe roadmap intent only. Current live command truth remains `docs/commands/README.md` until implementation lands.
-
-### Phases
-
-Phase 1 — Artifact Capture
-- Store screenshots per route/state/device
-- Attach to PRs / analysis outputs
-
-Phase 2 — Visual Diff
-- Basic before/after comparison
-- Highlight layout shifts and major changes
-
-Phase 3 — Structural Understanding
-- Extract UI structure (header, sections, actions)
-- Classify screen families
-
-Phase 4 — Contract Enforcement
-- Define visual contracts
-- Enforce in verify / CI
-
-Phase 5 — Pattern Promotion
-- Auto-detect reusable UI patterns
-- Feed into Playbook pattern/rule system
-
-### Integrations
-
-- analyze / analyze-pr
-  → include visual diff + summary
-
-- verify
-  → fail or warn on visual contract violations
-
-- docs
-  → generate UI audit + normalization reports
-
-- pattern system
-  → promote visual patterns into reusable contracts
-
-Execution-system alignment:
-- extends the existing evidence -> analysis -> verify -> promotion path with screenshot artifacts rather than introducing a parallel validation stack
-- positions visual contracts as a future intelligence input first, then a governed execution/CI enforcement surface after semantic signal quality is trustworthy
+Not built. There is no `playbook ui:capture`, `ui:diff`, `ui:audit` or `ui:normalize` command and no visual contract rule. What exists for UI work is the opt-in `requireEmulationHarness` verify rule and `emulation-receipt.v1` (see `docs/EMULATION_HARNESS.md`). Original text: [Visual Contracts / UI Truth Layer](archive/2026-12-28-never-built/PLAYBOOK_PRODUCT_ROADMAP_never-built-sections_2026-12-28.md).
 
 ## Phase: AI-Operable Repository Platform (Loop 1 Complete)
 
@@ -2529,100 +2420,9 @@ Failure mode to avoid: **Apply recomputes intent during artifact execution**
 
 If `apply --from-plan` silently re-runs planning logic and diverges from the reviewed artifact, the execution contract is no longer trustworthy.
 
-## Future Capability Track: Automation Synthesis / Playbook Agent
+## Automation synthesis, Playbook Agent and a published `playbook/verify` GitHub Action (never built)
 
-Detailed product direction: see `docs/archive/automation-synthesis/AUTOMATION_SYNTHESIS_VISION.md` and `docs/archive/automation-synthesis/PLAYBOOK_AUTOMATION_SYNTHESIS_GOVERNED_KNOWLEDGE_CONSUMPTION.md`.
-
-Goal:
-Extend Playbook from deterministic remediation into a future **Automation Synthesis** platform that can propose and safely operationalize recurring engineering automations without bypassing governance.
-
-This track is dependency-ordered after inspectable, provenance-linked repository knowledge query surfaces so automation consumes governed knowledge that humans can inspect first.
-
-Why this matters:
-
-- Teams repeatedly perform the same operational and repository maintenance work.
-- Capturing these repeats as reviewed automations reduces toil while preserving policy, explainability, and repository safety.
-- Playbook can reuse its existing contract-first execution model so synthesized automation remains reviewable and deterministic rather than opaque agent behavior.
-
-Core concept:
-
-- detect recurring work signals (for example from verify/plan/apply history and approved remediation patterns)
-- classify work into known automation patterns/templates using approved trigger taxonomy and promoted/reviewed pattern knowledge
-- synthesize candidate automation logic and runbooks from governed, inspectable, provenance-linked knowledge context packages
-- treat generated automations as untrusted until verified in isolated sandboxes
-- route verified candidates through explicit approval gates before deployment to orchestration backends
-- monitor runtime behavior with rollback-ready controls
-
-Foundational requirements:
-
-- deterministic contracts for automation definitions, approvals, and execution states
-- synthesis input eligibility rules that exclude raw chat memory, unreviewed candidate knowledge, and evidence-free inferred rules
-- provenance-linked synthesis outputs that attach lineage to governed knowledge/evidence inputs
-- reusable template and policy packs tied to docs-backed governance behavior
-- sandboxed verification before any production orchestration action
-- human-reviewable outputs (diffs, risk summaries, and execution intent)
-- security-first approval and deployment boundaries aligned with existing apply safety model
-
-Likely phased implementation sequence:
-
-1. **Signal + Pattern Layer**: capture recurring work telemetry and map it to stable Automation Synthesis patterns.
-2. **Synthesis + Verification Layer**: generate candidate automations and validate them in deterministic sandboxes.
-3. **Approval + Deployment Layer**: add policy/owner approval flows and controlled promotion into orchestration targets.
-4. **Runtime Intelligence Layer**: add observability, anomaly detection, and rollback workflows for deployed automations.
-
-Explicit out-of-scope boundaries for initial versions:
-
-- not a replacement for core repository intelligence and remediation priorities
-- no autonomous direct repository writes outside `verify -> plan -> apply` policy controls
-- no vendor-locked orchestration dependency as a required default
-- no fully hands-off self-modifying automation runtime without human approval
-
-Feature: Plugin Ecosystem
-
-Status: planned, not shipped. Plugin Contract v1 exists (`docs/contracts/PLUGIN_CONTRACT_V1.md`), but none of the package names below exist yet.
-
-Planned external packages (names are intent only, not published or present in this repository):
-
-- playbook-plugin-react
-- playbook-plugin-next
-- playbook-plugin-supabase
-
-Plugins provide:
-
-- verify rules
-- analyze rules
-- fix handlers
-
-Purpose:
-
-Enable a community ecosystem similar to ESLint plugins.
-
-Feature: Agent Interface
-
-Expose machine-readable interfaces:
-
-- pnpm playbook analyze --json
-- pnpm playbook status --json
-- pnpm playbook plan --json
-- pnpm playbook apply --json
-- pnpm playbook fix --json (convenience path)
-- pnpm playbook verify --json
-
-Purpose:
-
-Allow AI coding tools to safely interact with repositories through Playbook.
-
-Feature: GitHub Action
-
-Status: planned reference syntax, not shipped. No `playbook/verify` action is published. Today, use the repository-local action (`uses: ./.github` for `.github/action.yml`, with `mode: verify|plan|apply`) or the composite actions under `.github/actions/` (see README.md for current usage).
-
-Planned: allow repositories to add:
-
-uses: playbook/verify
-
-Purpose:
-
-Automate governance checks in CI.
+Not built. Only a small suggestion-only slice exists in code (`packages/engine/src/knowledge/automationSuggestions.ts`, surfaced by `interop followups`); there is no synthesis pipeline, no agent and no published `playbook/verify` action. Use the repository-local action (`uses: ./.github`, `.github/action.yml`) instead. The roadmap card `PB-V09-AUTOMATION-SYNTHESIS-001` is archived. Original text: [Future Capability Track: Automation Synthesis / Playbook Agent](archive/2026-12-28-never-built/PLAYBOOK_PRODUCT_ROADMAP_never-built-sections_2026-12-28.md).
 
 ## Rule: Product State Must Be Anchored
 
