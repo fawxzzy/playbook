@@ -2,6 +2,12 @@
 
 Rule (2026-12-28): a note records value or a decision only: WHAT changed, WHY (the problem or evidence behind it) and the boundary or decision taken. Do not add maturity-ladder or progress-percentage notes (for example "doctrine pairing now at 100%"), and do not restate a capability's status; the 2026-12-28 value audit found the earlier series of those carried no value information. If you cannot name the problem a change solved, it does not need a note.
 
+## 2026-12-28 - Join follow-ups: BOM-safe config, repo dogfood, check:all
+
+- WHAT: config readers strip one leading UTF-8 BOM; the repo's own `playbook.config.json` turns on `requireAgentEntry` and `AGENTS.md` carries the generated block; `pnpm check:all` runs every pre-PR gate and reports each.
+- WHY: a BOM'd config (PowerShell 5.1 writes one) crashed verify; the repo did not use the rule it shipped; a gate list using `pnpm -r test` skipped `test/scripts/*.test.mjs`.
+- Decisions: the repo config is `{ "version": 1 }` plus the rule, not the join template, because the template drops the default `protected-doc.governance` policy rule and would change this repo's verify; the emulation stub and join's CI workflow were not kept (no app harness here, CI already runs verify). The BOM sweep fixed only config readers; the ~200 other `JSON.parse(readFileSync)` sites read Playbook-written artifacts and stay as is.
+
 ## 2026-12-28 - Agent entry block and `playbook join`
 
 - WHAT: `playbook join` (dry run by default, `--write`, `--check`) writes `playbook.config.json` with the opt-in `requireAgentEntry` rule, a generated Playbook block between `PLAYBOOK:AGENT_ENTRY` markers in `AGENTS.md`, an emulation manifest stub and a CI workflow that runs verify, from `templates/agent-entry/`. Verify fails with `agent-entry-*` codes when the block is missing or stale.
