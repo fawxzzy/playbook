@@ -16,23 +16,34 @@ An append-only JSONL file (default `.playbook/work-events.jsonl`), one fact per 
 | `key` | the failure class; the clustering key |
 | `detail` | short text, may be empty |
 | `ref` | where to look (`repo#n`, commit, run id, file), may be empty |
+| `n` | optional weight (> 1); a reading row carries its count here; absent = 1 |
 
-Readers are tolerant: a line that is not JSON or misses a field is skipped and counted, extra fields are ignored, Windows paths and CRLF are fine. Meta kinds are never clustered: `change-admitted` (a change made for `key`), `loop-result`, `pr-opened`, `pr-merged` (these only name PRs for the per-PR rate).
+Readers are tolerant: a line that is not JSON or misses a field is skipped and counted, extra fields are ignored, Windows paths and CRLF are fine. Bookkeeping rows are never clustered and never a judge hit: kinds `change-admitted` (a change made for `key`), `loop-result`, `pr-opened`, `pr-merged` (the judge's merged-PR denominator), `ci-checked`, `baseline`, and any key starting with `loop:`.
+
+Readings: rows from source `session-signal` are periodic readings that cover the `in Nd` days named in their detail (default 7) before their `ts`. Overlapping readings are dropped (newest first; each older one is kept only if it ends a span, less half a day, before the last kept one), over every repo before any repo filter, so each week counts once.
 
 ## Command
 
-`playbook patterns [--events <file>] [--days 60] [--repo <id>] [--now <iso>] [--limit 10] [--judge] [--json [--out <file>]]`
+`playbook patterns [--events <file>] [--days 60] [--repo <id>] [--now <iso>] [--limit 10] [--judge [--judge-sources a,b]] [--json [--out <file>]]`
 
-- Clusters in-window events by `key`, ranked by distinct `source`s, then count. Each pattern has count, sources, repos, first/last seen, example refs and a per-PR rate (events / PRs named by any event in the window).
-- `--judge` judges every `change-admitted` row: baseline = 30 days before it, after = 14 days after it. If the per-PR rate dropped by 30% or more the verdict is `renew`, otherwise `expire` (reason `not-dropped`; too-early or no-data reasons when a window is empty or still open).
+- Clusters in-window events by `key`, ranked by distinct `source`s, then weighted count (sum of `n`). Each pattern has count, rows, sources, repos, first/last seen, example refs and a per-PR rate (events / PRs named by any event in the window).
+- `--judge` judges every `change-admitted` row (its `key` is the class, its `repo` the scope; `global` = every repo): baseline = 30 days before it, after = 14 days after it, rate = hits per merged PR (`pr-merged` rows). Reading hits are divided by the PRs merged inside the days the kept readings cover. In order: `pending`/`window-open` while the after-window is open; `expire`/`too-few-prs` under 8 merged PRs on either side; `expire`/`too-few-covered-prs` for a reading class under 8 PRs inside the covered days; `expire`/`no-baseline` with no baseline hits; `renew`/`dropped` when the rate fell 30% or more; otherwise `expire`/`not-dropped`. `--judge-sources a,b` counts only rows from those sources as hits (the Claude side passes its occurrence sources).
 - Deterministic: `now` defaults to the latest event, not the clock, so the same file always gives the same report.
 - Engine (pure, no IO): `packages/engine/src/patterns/workEvents.ts` (`parseWorkEvents`, `clusterWorkEvents`, `judgeLoop`, `buildWorkPatternsReport`). The legacy `patterns <subcommand>` forms are unchanged; `patterns --help` still lists them.
+
+## One engine: parity with the Claude side
+
+The Claude-side `work-events-lib.cjs` (writer of the machine-local log) and this engine must give identical clusters and judgements. Shared fixture: `packages/engine/test/fixtures/work-events-parity/` (`events.jsonl` rows built by the lib's own mappers, `pr-records.json` in the lib's merged-PR shape, `cases.json`, and `expected.json` written by the lib).
+
+- CI: `packages/engine/src/patterns/workEventsParity.test.ts` holds the engine to `expected.json` (merged PRs read as `pr-merged` rows).
+- Locally: `node scripts/work-events-parity.mjs` holds the lib to `expected.json` (SKIP when the lib is absent, e.g. in CI); `--write` regenerates it after an intended change, then the engine test must pass again.
+- Not covered: the one-line brief text (`briefLine` vs `topPatternsForBrief`), and kinds the Claude writer does not emit yet (`change-admitted`, `pr-opened`, `pr-merged`): the lib would cluster those, the engine does not.
 
 ## Feedback and measurement
 
 The loop: a pattern is seen across sources, a change is admitted (logged as `change-admitted` with the class `key`), and 14 days later `--judge` says renew or expire from the measured rate. No verify rule reads this; it is a report.
 
-Known limit (real-log run 2026-12-28): when the log has no `pr-merged` rows the per-PR denominator is only the PRs some failure event names, so a short after-window is thin and text sources (ledgers, notes) can inflate counts. Writers should emit `pr-merged` rows.
+Known limit: the judge counts only `pr-merged` rows as PRs, so a log without them judges every change `too-few-prs`. Writers should emit `pr-merged` rows (PLAYBOOK_SPEC build step 7). The pattern list's `perPr` still divides by PRs named by any event in the window.
 
 ## Hook point for agent briefs
 
