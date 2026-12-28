@@ -119,7 +119,7 @@ export const parseWorkEvents = (text: string): ParsedWorkEvents => {
   const invalidLines: number[] = [];
   let lines = 0;
   let invalid = 0;
-  const rows = text.replace(/^﻿/, '').split(/\r?\n/);
+  const rows = text.replace(/^\uFEFF/, '').split(/\r?\n/);
   rows.forEach((raw, index) => {
     const line = raw.trim();
     if (!line) return;
