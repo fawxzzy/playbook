@@ -56,7 +56,7 @@ const readPlaythroughScript = (repoRoot: string, manifest: string): string | nul
   const resolved = resolveInsideRepo(repoRoot, manifest);
   if (!resolved.ok) return null;
   try {
-    const parsed: unknown = JSON.parse(fs.readFileSync(resolved.absolute, 'utf8').replace(/^﻿/, ''));
+    const parsed: unknown = JSON.parse(fs.readFileSync(resolved.absolute, 'utf8').replace(/^\uFEFF/, ''));
     if (!isObject(parsed) || !isObject(parsed.playthrough)) return null;
     const script = parsed.playthrough.script;
     return typeof script === 'string' && script.trim() ? toPosixPath(script.trim()) : null;
@@ -187,12 +187,12 @@ export type SpliceResult =
 type TextShape = { body: string; bom: boolean; eol: '\n' | '\r\n' };
 
 const readShape = (text: string): TextShape => {
-  const bom = text.startsWith('﻿');
+  const bom = text.startsWith('\uFEFF');
   const withoutBom = bom ? text.slice(1) : text;
   return { body: withoutBom.replace(/\r\n/g, '\n'), bom, eol: withoutBom.includes('\r\n') ? '\r\n' : '\n' };
 };
 
-const writeShape = (body: string, shape: TextShape): string => `${shape.bom ? '﻿' : ''}${shape.eol === '\r\n' ? body.replace(/\n/g, '\r\n') : body}`;
+const writeShape = (body: string, shape: TextShape): string => `${shape.bom ? '\uFEFF' : ''}${shape.eol === '\r\n' ? body.replace(/\n/g, '\r\n') : body}`;
 
 /**
  * Puts `block` into `existing` and touches nothing outside the markers. A file without markers gets the block

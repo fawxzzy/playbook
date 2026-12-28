@@ -19,7 +19,7 @@ const resolveJoinTemplateRoot = () => {
     throw new Error(`Playbook join templates are missing. Checked: ${candidates.join(', ')}`);
 };
 /** Templates are read as LF without a BOM, so a CRLF checkout of Playbook writes the same bytes as Linux. */
-const readTemplate = (root, relativePath) => fs.readFileSync(path.join(root, ...relativePath.split('/')), 'utf8').replace(/^﻿/, '').replace(/\r\n/g, '\n');
+const readTemplate = (root, relativePath) => fs.readFileSync(path.join(root, ...relativePath.split('/')), 'utf8').replace(/^\uFEFF/, '').replace(/\r\n/g, '\n');
 export const loadJoinTemplates = (root = resolveJoinTemplateRoot()) => ({
     config: readTemplate(root, 'playbook.config.json'),
     agents: readTemplate(root, 'AGENTS.md'),

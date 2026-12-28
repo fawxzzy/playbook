@@ -55,7 +55,7 @@ export const JOIN_CONFIG_FILE = 'playbook.config.json';
 export const JOIN_WORKFLOW_FILE = '.github/workflows/playbook-verify.yml';
 
 const readText = (absolute: string): string | null => (fs.existsSync(absolute) ? fs.readFileSync(absolute, 'utf8') : null);
-const lf = (text: string): string => text.replace(/^﻿/, '').replace(/\r\n/g, '\n');
+const lf = (text: string): string => text.replace(/^\uFEFF/, '').replace(/\r\n/g, '\n');
 const stringifyConfig = (value: unknown): string => `${JSON.stringify(value, null, 2)}\n`;
 
 /** How agents call the CLI here, from the lockfile: pnpm, yarn, else npx (a repo-local install, never a global). */

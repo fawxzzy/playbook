@@ -37,7 +37,7 @@ const resolveJoinTemplateRoot = (): string => {
 
 /** Templates are read as LF without a BOM, so a CRLF checkout of Playbook writes the same bytes as Linux. */
 const readTemplate = (root: string, relativePath: string): string =>
-  fs.readFileSync(path.join(root, ...relativePath.split('/')), 'utf8').replace(/^﻿/, '').replace(/\r\n/g, '\n');
+  fs.readFileSync(path.join(root, ...relativePath.split('/')), 'utf8').replace(/^\uFEFF/, '').replace(/\r\n/g, '\n');
 
 export const loadJoinTemplates = (root = resolveJoinTemplateRoot()): JoinTemplates => ({
   config: readTemplate(root, 'playbook.config.json'),

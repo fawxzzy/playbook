@@ -103,9 +103,9 @@ describe('spliceAgentEntry', () => {
   });
 
   it('keeps CRLF line endings and a byte-order mark', () => {
-    const existing = `﻿top\r\n${AGENT_ENTRY_START}\r\nold\r\n${AGENT_ENTRY_END}\r\nbottom\r\n`;
+    const existing = `\uFEFFtop\r\n${AGENT_ENTRY_START}\r\nold\r\n${AGENT_ENTRY_END}\r\nbottom\r\n`;
     const result = spliceAgentEntry(existing, block, TEMPLATE);
-    expect(result).toEqual({ status: 'updated', content: `﻿top\r\n${block.replace(/\n/g, '\r\n')}\r\nbottom\r\n` });
+    expect(result).toEqual({ status: 'updated', content: `\uFEFFtop\r\n${block.replace(/\n/g, '\r\n')}\r\nbottom\r\n` });
     if (result.status === 'invalid') throw new Error('unexpected');
     expect(spliceAgentEntry(result.content, block, TEMPLATE).status).toBe('unchanged');
   });
@@ -146,7 +146,7 @@ describe('requireAgentEntry', () => {
   it('accepts a CRLF checkout of a current block (Windows) and trailing spaces', () => {
     const root = makeRoot();
     const config = withEntry(defaultConfig);
-    fs.writeFileSync(path.join(root, 'AGENTS.md'), `﻿${render(root, config).replace(/\n/g, '  \r\n')}\r\n`);
+    fs.writeFileSync(path.join(root, 'AGENTS.md'), `\uFEFF${render(root, config).replace(/\n/g, '  \r\n')}\r\n`);
     expect(requireAgentEntry(root, config, config.verify.rules.requireAgentEntry)).toEqual([]);
   });
 
