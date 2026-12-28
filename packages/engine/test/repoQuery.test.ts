@@ -925,6 +925,12 @@ describe('queryRepositoryIndex', () => {
           remediationType: 'version-changelog-sync'
         },
         {
+          ruleId: 'requireEmulationHarness',
+          area: 'quality',
+          owners: ['testing'],
+          remediationType: 'emulation-harness'
+        },
+        {
           ruleId: 'requireNotesOnChanges',
           area: 'governance',
           owners: ['governance'],
