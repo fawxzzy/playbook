@@ -13,7 +13,7 @@ const runJson = async (cwd: string, args: string[]) => {
   const logSpy = vi.spyOn(console, 'log').mockImplementation(() => undefined);
   try {
     const exitCode = await runPatterns(cwd, args, { format: 'json', quiet: false });
-    return { exitCode, payload: JSON.parse(String(logSpy.mock.calls.at(-1)?.[0])) as Record<string, any> };
+    return { exitCode, payload: JSON.parse(String(logSpy.mock.calls.at(-1)?.[0])) as Record<string, any> }; // eslint-disable-line @typescript-eslint/no-explicit-any -- test reads arbitrary JSON fields
   } finally {
     logSpy.mockRestore();
   }

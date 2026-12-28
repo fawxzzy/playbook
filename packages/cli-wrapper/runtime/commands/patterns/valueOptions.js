@@ -2,6 +2,6 @@
 export const PATTERNS_VALUE_OPTIONS = [
     '--limit', '--pattern', '--target-repo', '--risk-class', '--sanitization-status', '--target-tag', '--file', '--repo', '--repo-tag',
     '--id', '--decision', '--intent', '--constraint', '--resolution', '--min-confidence', '--left', '--right', '--from', '--regime',
-    '--primitive', '--proposal', '--target'
+    '--primitive', '--proposal', '--target', '--events', '--days', '--now'
 ];
 //# sourceMappingURL=valueOptions.js.map
