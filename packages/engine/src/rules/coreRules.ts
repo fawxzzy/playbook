@@ -5,6 +5,7 @@ import { requireNotesOnChanges } from '../verify/rules/requireNotesOnChanges.js'
 import { migrationsAppendOnly } from '../verify/rules/migrationsAppendOnly.js';
 import { generatedFilesInSync } from '../verify/rules/generatedFilesInSync.js';
 import { requireTestRegistration } from '../verify/rules/requireTestRegistration.js';
+import { requireEmulationHarness } from '../verify/rules/requireEmulationHarness.js';
 import { getChangedFileStatuses } from '../git/diff.js';
 import { requireTestsForNewCommands } from '../verify/rules/requireTestsForNewCommands.js';
 import { verifyProtectedDocGovernance } from '../verify/rules/protectedDocGovernance.js';
@@ -51,6 +52,16 @@ export const getCoreRules = (config: PlaybookConfig): Rule[] => [
       // Opt-in: no configured entries or no diff base means nothing to enforce (and no git call).
       if (!rules.length || !baseSha) return { failures: [] };
       return { failures: requireTestRegistration(repoRoot, getChangedFileStatuses(repoRoot, baseSha), rules) };
+    }
+  },
+  {
+    id: 'requireEmulationHarness',
+    description: 'Fail when a configured emulation harness manifest is missing, malformed or incomplete.',
+    check: ({ repoRoot }) => {
+      const rules = config.verify.rules.requireEmulationHarness ?? [];
+      // Opt-in: no configured entries means nothing to enforce (and no file read).
+      if (!rules.length) return { failures: [] };
+      return { failures: requireEmulationHarness(repoRoot, rules) };
     }
   },
   {

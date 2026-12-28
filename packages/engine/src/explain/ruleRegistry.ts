@@ -80,6 +80,16 @@ const RULE_REGISTRY: Record<string, RuleMetadata> = {
       remediationType: 'test-registration'
     }
   },
+  requireEmulationHarness: {
+    id: 'requireEmulationHarness',
+    purpose: 'Keep every app fully emulatable without a person: a configured manifest must declare a production-safe test mode, a state jump, a mock server, a device matrix and a scripted playthrough, and name only paths that exist in the repo.',
+    fix: ['Complete the emulation harness manifest named in the failure (see docs/templates/emulation-harness.example.json) and commit the files it points at.'],
+    ownership: {
+      area: 'quality',
+      owners: ['testing'],
+      remediationType: 'emulation-harness'
+    }
+  },
   'verify.rule.tests.required': {
     id: 'verify.rule.tests.required',
     purpose: 'Require tests for new CLI commands and verify-rule changes.',

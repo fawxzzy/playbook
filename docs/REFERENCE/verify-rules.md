@@ -120,6 +120,42 @@ Evidence: tests/new-feature.test.mjs
 Fix: Add tests/new-feature.test.mjs to one of: package.json, .github/workflows (or cover its folder with a glob the config lists under "covered").
 ```
 
+## `requireEmulationHarness`
+
+Opt-in rule for repos that ship an app: every app must be fully emulatable by an agent on any device, so it can be tested without a person and a person can test it easily. Each entry names one `manifest` (a repo-relative path to a JSON file); use one entry per app or package. The standard and the manifest shape are in [`docs/EMULATION_HARNESS.md`](../EMULATION_HARNESS.md), and a template is in [`docs/templates/emulation-harness.example.json`](../templates/emulation-harness.example.json).
+
+The manifest must be a JSON object with these sections:
+
+- `testMode`: `enableWith` (non-empty text: how test mode is switched on), `productionGuard` (repo path of the file or test that proves it is off for real users; must exist) and `grantsRealEffects` (must be `false`).
+- `stateJump`: `entry` (non-empty text: how to jump to a screen or state) and `index` (repo path of the file listing the jumpable screens or states; must exist).
+- `mockServer`: `path` (must exist) and `writesLive` (must be `false`).
+- `devices`: a list of `{ "name", "category" }` whose categories cover all of `iphone-small`, `iphone-large`, `ipad`, `android`, `desktop`, `safari-webkit` and `standalone` (extra categories are allowed).
+- `playthrough`: `script` (must exist), `saves` (must include `screenshots`) and `checks` (must include `layout-shift` and `console-errors`).
+
+Every path must be relative and stay inside the repo: `..` segments, absolute paths, drive letters and symlinks that leave the repo fail. The rule only reads the manifest and checks that the named paths exist; it never runs the harness, so it proves the harness is declared and present, not that it passes. It is not diff-based: an opted-in repo is checked on every run, and a missing or malformed manifest fails closed.
+
+Each problem is one failure. The message starts with a stable code: `manifest-path-invalid`, `manifest-missing`, `manifest-invalid-json`, `manifest-not-object`, `field-missing`, `path-outside-repo`, `path-missing`, `test-mode-grants-real-effects`, `mock-server-writes-live`, `device-invalid`, `device-category-missing`, `playthrough-saves-missing` or `playthrough-check-missing`. The evidence is `<manifest>#<field>` and the fix is one line.
+
+It is off by default (`verify.rules.requireEmulationHarness` defaults to `[]`; an empty list passes with no manifest). Enable it in `playbook.config.json`:
+
+```json
+{
+  "verify": {
+    "rules": {
+      "requireEmulationHarness": [{ "manifest": "docs/emulation-harness.json" }]
+    }
+  }
+}
+```
+
+Example failure output:
+
+```text
+[requireEmulationHarness] device-category-missing: No device covers the "ipad" category.
+Evidence: docs/emulation-harness.json#devices
+Fix: Add a device with category "ipad".
+```
+
 ## `verify.rule.tests.required`
 
 This rule enforces test coverage for CLI command modules and verify-rule modules that appear in the diff against the verify base (any changed file, not only newly added ones; it is a no-op without a resolved base).

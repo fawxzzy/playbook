@@ -8,7 +8,8 @@ import { releaseVersionGovernanceRule } from '../rules/verify/releaseVersionGove
 import { migrationsAppendOnlyRule } from '../rules/verify/migrationsAppendOnlyRule.js';
 import { generatedFilesInSyncRule } from '../rules/verify/generatedFilesInSyncRule.js';
 import { requireTestRegistrationRule } from '../rules/verify/requireTestRegistrationRule.js';
-export const coreVerifyRules = [notesMissingRule, notesEmptyRule, requireNotesOnChangesRule, testsRequiredRule, protectedDocGovernanceRule, releaseVersionGovernanceRule, migrationsAppendOnlyRule, generatedFilesInSyncRule, requireTestRegistrationRule];
+import { requireEmulationHarnessRule } from '../rules/verify/requireEmulationHarnessRule.js';
+export const coreVerifyRules = [notesMissingRule, notesEmptyRule, requireNotesOnChangesRule, testsRequiredRule, protectedDocGovernanceRule, releaseVersionGovernanceRule, migrationsAppendOnlyRule, generatedFilesInSyncRule, requireTestRegistrationRule, requireEmulationHarnessRule];
 // Each notice is printed once per process, to stderr only, so --json stdout stays byte-compatible.
 const printedNotices = new Set();
 const emitNotices = (notices) => {

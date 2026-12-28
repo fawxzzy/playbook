@@ -42,6 +42,10 @@
         },
         {
           "kind": "contains",
+          "target": "rule:requireEmulationHarness"
+        },
+        {
+          "kind": "contains",
           "target": "rule:requireNotesFileWhenGovernanceExists"
         },
         {

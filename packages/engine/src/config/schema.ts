@@ -41,6 +41,10 @@ export type PlaybookConfig = {
         registries: string[];
         covered?: string[];
       }>;
+      /** Opt-in: each entry names a JSON emulation harness manifest that must be complete and point at real repo paths. */
+      requireEmulationHarness: Array<{
+        manifest: string;
+      }>;
     };
   };
   /**
@@ -99,7 +103,8 @@ export const defaultConfig: PlaybookConfig = {
       ],
       migrationsAppendOnly: [],
       generatedFilesInSync: [],
-      requireTestRegistration: []
+      requireTestRegistration: [],
+      requireEmulationHarness: []
     }
   },
   memory: {

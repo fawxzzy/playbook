@@ -5,6 +5,11 @@
 - WHAT: `scripts/prepush-release-sync.mjs` (called by `.husky/pre-push`) first checks for root `node_modules` and `packages/cli/dist/main.js`. If either is missing it prints `Dependencies are not installed/built in this checkout: run pnpm install && pnpm -r build, then push again.` and exits 1.
 - WHY: In a fresh worktree `pnpm playbook release sync --check` cannot run, and the hook reported it as `Release drift` with a wrong `release sync` fix.
 - Boundary: still blocks (fail-closed, nothing skipped); real drift keeps the existing sync/stage behaviour and messages. Test: `scripts/prepush-release-sync.test.mjs`.
+## 2026-12-28 - requireEmulationHarness verify rule
+
+- WHAT: opt-in verify rule `requireEmulationHarness` (default `[]`); an entry `{ "manifest": "<repo path>" }` checks a JSON manifest declaring a production-safe test mode, a state jump, a mock server, a device matrix (7 categories) and a scripted playthrough that saves screenshots and checks layout shift and console errors. Standard in `docs/EMULATION_HARNESS.md`, template in `docs/templates/emulation-harness.example.json`.
+- WHY: Zac's standing rule 2026-12-28: every app must be fully emulatable by an agent on any device so it can test alone and a person can test easily.
+- Boundary: reads the manifest and checks named paths exist inside the repo; never runs the harness; off unless a repo lists an entry. Adding the rule to a consumer config is that repo's own change.
 
 ## 2026-12-27 - Windows CI leg
 
