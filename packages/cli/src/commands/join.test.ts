@@ -16,8 +16,21 @@ const makeRepo = (): string => {
   return dir;
 };
 
+/** The JSON fields these tests read from `join --json` and `verify --json`. */
+type CapturedPayload = {
+  schemaVersion?: string;
+  mode?: string;
+  playbookCommand?: string;
+  current?: boolean;
+  ok?: boolean;
+  written: string[];
+  nextSteps: string[];
+  actions: Array<{ path: string; action: string; gated: boolean }>;
+  findings: Array<{ id: string }>;
+};
+
 /** Runs a command and returns its exit code plus the parsed JSON it printed. */
-const capture = async (run: () => number | Promise<number>): Promise<{ exitCode: number; payload: any }> => {
+const capture = async (run: () => number | Promise<number>): Promise<{ exitCode: number; payload: CapturedPayload }> => {
   const lines: string[] = [];
   const spy = vi.spyOn(console, 'log').mockImplementation((...args: unknown[]) => {
     lines.push(args.map(String).join(' '));
