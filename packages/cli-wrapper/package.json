@@ -1,6 +1,6 @@
 {
   "name": "@fawxzzy/playbook-cli",
-  "version": "0.85.0",
+  "version": "0.86.0",
   "type": "module",
   "bin": {
     "playbook": "bin/playbook.js"
