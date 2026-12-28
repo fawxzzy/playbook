@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "verify": {
+    "rules": {
+      "requireAgentEntry": [
+        {
+          "file": "AGENTS.md",
+          "command": "pnpm playbook"
+        }
+      ]
+    }
+  }
+}
