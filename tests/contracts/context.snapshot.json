@@ -37,6 +37,7 @@
     "commands": [
       "demo",
       "init",
+      "join",
       "analyze",
       "pilot",
       "analyze-pr",

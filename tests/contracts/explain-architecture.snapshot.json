@@ -42,6 +42,10 @@
         },
         {
           "kind": "contains",
+          "target": "rule:requireAgentEntry"
+        },
+        {
+          "kind": "contains",
           "target": "rule:requireEmulationHarness"
         },
         {
