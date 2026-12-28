@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { readJsonFile } from '../util/jsonText.js';
 import { defaultConfig, type PlaybookConfig } from './schema.js';
 import type { VerifyRuleConfigIssue } from './validateVerifyRules.js';
 
@@ -29,7 +30,7 @@ export const loadConfig = (repoRoot: string): { config: PlaybookConfig; warning?
     return { config: defaultConfig, warning: 'playbook.config.json not found; using defaults (this is not an error). Add playbook.config.json for explicit settings and .playbookignore to tune scan scope.' };
   }
 
-  const raw: unknown = JSON.parse(fs.readFileSync(filePath, 'utf8'));
+  const raw: unknown = readJsonFile(filePath);
   return resolvePlaybookConfig(raw);
 };
 
