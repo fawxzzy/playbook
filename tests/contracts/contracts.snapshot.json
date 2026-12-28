@@ -269,6 +269,11 @@
         "path": "packages/contracts/src/emulation-receipt.schema.json"
       },
       {
+        "id": "work-event",
+        "version": "1.0",
+        "path": "packages/contracts/src/work-event.schema.json"
+      },
+      {
         "id": "workflow-promotion",
         "version": "1.0",
         "path": "packages/contracts/src/workflow-promotion.schema.json"

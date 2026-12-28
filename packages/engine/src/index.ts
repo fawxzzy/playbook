@@ -266,6 +266,7 @@ export { queryRepositoryIndex, SUPPORTED_QUERY_FIELDS } from './query/repoQuery.
 export { queryPatterns } from './query/patterns.js';
 export { loadValidatedCsiaFramework, DEFAULT_CSIA_SOURCE, CSIA_SCHEMA_SOURCE } from './patterns/csiaOverlay.js';
 export type { CsiaPrimitive, CsiaBridge, CsiaRegime, CsiaFailureMode, CsiaFrameworkArtifact } from './patterns/csiaOverlay.js';
+export * from './patterns/workEvents.js';
 
 export {
   listPatternKnowledgePatterns,

@@ -1,0 +1,41 @@
+{"schema":"work-event.v1","ts":"2026-11-03T00:00:00.000Z","repo":"mazer","source":"github","kind":"pr-merged","key":"pr","detail":"","ref":"mazer#1"}
+{"schema":"work-event.v1","ts":"2026-11-03T00:00:00.000Z","repo":"mazer","source":"pr-gate","kind":"verify-fail","key":"missing-playbook-note","detail":"requireNotesOnChanges","ref":"mazer#1"}
+{"schema":"work-event.v1","ts":"2026-11-05T00:00:00.000Z","repo":"mazer","source":"github","kind":"pr-merged","key":"pr","detail":"","ref":"mazer#2"}
+{"schema":"work-event.v1","ts":"2026-11-05T00:00:00.000Z","repo":"mazer","source":"ci","kind":"verify-fail","key":"missing-playbook-note","detail":"requireNotesOnChanges","ref":"mazer#2"}
+{"schema":"work-event.v1","ts":"2026-11-07T00:00:00.000Z","repo":"mazer","source":"github","kind":"pr-merged","key":"pr","detail":"","ref":"mazer#3"}
+{"schema":"work-event.v1","ts":"2026-11-07T00:00:00.000Z","repo":"mazer","source":"pr-gate","kind":"verify-fail","key":"missing-playbook-note","detail":"requireNotesOnChanges","ref":"mazer#3"}
+{"schema":"work-event.v1","ts":"2026-11-09T00:00:00.000Z","repo":"mazer","source":"github","kind":"pr-merged","key":"pr","detail":"","ref":"mazer#4"}
+{"schema":"work-event.v1","ts":"2026-11-09T00:00:00.000Z","repo":"mazer","source":"ci","kind":"verify-fail","key":"missing-playbook-note","detail":"requireNotesOnChanges","ref":"mazer#4"}
+{"schema":"work-event.v1","ts":"2026-11-11T00:00:00.000Z","repo":"mazer","source":"github","kind":"pr-merged","key":"pr","detail":"","ref":"mazer#5"}
+{"schema":"work-event.v1","ts":"2026-11-11T00:00:00.000Z","repo":"mazer","source":"pr-gate","kind":"verify-fail","key":"missing-playbook-note","detail":"requireNotesOnChanges","ref":"mazer#5"}
+{"schema":"work-event.v1","ts":"2026-11-13T00:00:00.000Z","repo":"mazer","source":"github","kind":"pr-merged","key":"pr","detail":"","ref":"mazer#6"}
+{"schema":"work-event.v1","ts":"2026-11-13T00:00:00.000Z","repo":"mazer","source":"ci","kind":"verify-fail","key":"missing-playbook-note","detail":"requireNotesOnChanges","ref":"mazer#6"}
+{"schema":"work-event.v1","ts":"2026-11-15T00:00:00.000Z","repo":"mazer","source":"github","kind":"pr-merged","key":"pr","detail":"","ref":"mazer#7"}
+{"schema":"work-event.v1","ts":"2026-11-15T00:00:00.000Z","repo":"mazer","source":"ci","kind":"ci-first-red","key":"stale-generated-export","detail":"owner export stale","ref":"mazer#7"}
+{"schema":"work-event.v1","ts":"2026-11-17T00:00:00.000Z","repo":"mazer","source":"github","kind":"pr-merged","key":"pr","detail":"","ref":"mazer#8"}
+{"schema":"work-event.v1","ts":"2026-11-17T00:00:00.000Z","repo":"mazer","source":"ci","kind":"ci-first-red","key":"stale-generated-export","detail":"owner export stale","ref":"mazer#8"}
+{"schema":"work-event.v1","ts":"2026-11-19T00:00:00.000Z","repo":"mazer","source":"github","kind":"pr-merged","key":"pr","detail":"","ref":"mazer#9"}
+{"schema":"work-event.v1","ts":"2026-11-19T00:00:00.000Z","repo":"mazer","source":"ci","kind":"ci-first-red","key":"stale-generated-export","detail":"owner export stale","ref":"mazer#9"}
+{"schema":"work-event.v1","ts":"2026-11-21T00:00:00.000Z","repo":"mazer","source":"github","kind":"pr-merged","key":"pr","detail":"","ref":"mazer#10"}
+{"schema":"work-event.v1","ts":"2026-11-21T00:00:00.000Z","repo":"mazer","source":"ci","kind":"ci-first-red","key":"stale-generated-export","detail":"owner export stale","ref":"mazer#10"}
+{"schema":"work-event.v1","ts":"2026-12-01T00:00:00.000Z","repo":"mazer","source":"reminders","kind":"change-admitted","key":"missing-playbook-note","detail":"","ref":"reminder:note-template"}
+{"schema":"work-event.v1","ts":"2026-12-01T00:00:00.000Z","repo":"mazer","source":"reminders","kind":"change-admitted","key":"stale-generated-export","detail":"","ref":"reminder:regen-export"}
+{"schema":"work-event.v1","ts":"2026-12-01T01:00:00.000Z","repo":"mazer","source":"github","kind":"pr-merged","key":"pr","detail":"","ref":"mazer#11"}
+{"schema":"work-event.v1","ts":"2026-12-01T01:00:00.000Z","repo":"mazer","source":"pr-gate","kind":"verify-fail","key":"missing-playbook-note","detail":"requireNotesOnChanges","ref":"mazer#11"}
+{"schema":"work-event.v1","ts":"2026-12-02T01:00:00.000Z","repo":"mazer","source":"github","kind":"pr-merged","key":"pr","detail":"","ref":"mazer#12"}
+{"schema":"work-event.v1","ts":"2026-12-03T01:00:00.000Z","repo":"mazer","source":"github","kind":"pr-merged","key":"pr","detail":"","ref":"mazer#13"}
+{"schema":"work-event.v1","ts":"2026-12-04T01:00:00.000Z","repo":"mazer","source":"github","kind":"pr-merged","key":"pr","detail":"","ref":"mazer#14"}
+{"schema":"work-event.v1","ts":"2026-12-05T01:00:00.000Z","repo":"mazer","source":"github","kind":"pr-merged","key":"pr","detail":"","ref":"mazer#15"}
+{"schema":"work-event.v1","ts":"2026-12-06T01:00:00.000Z","repo":"mazer","source":"github","kind":"pr-merged","key":"pr","detail":"","ref":"mazer#16"}
+{"schema":"work-event.v1","ts":"2026-12-07T01:00:00.000Z","repo":"mazer","source":"github","kind":"pr-merged","key":"pr","detail":"","ref":"mazer#17"}
+{"schema":"work-event.v1","ts":"2026-12-07T01:00:00.000Z","repo":"mazer","source":"ci","kind":"ci-first-red","key":"stale-generated-export","detail":"owner export stale","ref":"mazer#17"}
+{"schema":"work-event.v1","ts":"2026-12-08T01:00:00.000Z","repo":"mazer","source":"github","kind":"pr-merged","key":"pr","detail":"","ref":"mazer#18"}
+{"schema":"work-event.v1","ts":"2026-12-08T01:00:00.000Z","repo":"mazer","source":"ci","kind":"ci-first-red","key":"stale-generated-export","detail":"owner export stale","ref":"mazer#18"}
+{"schema":"work-event.v1","ts":"2026-12-09T01:00:00.000Z","repo":"mazer","source":"github","kind":"pr-merged","key":"pr","detail":"","ref":"mazer#19"}
+{"schema":"work-event.v1","ts":"2026-12-09T01:00:00.000Z","repo":"mazer","source":"ci","kind":"ci-first-red","key":"stale-generated-export","detail":"owner export stale","ref":"mazer#19"}
+{"schema":"work-event.v1","ts":"2026-12-10T01:00:00.000Z","repo":"mazer","source":"github","kind":"pr-merged","key":"pr","detail":"","ref":"mazer#20"}
+{"schema":"work-event.v1","ts":"2026-12-10T01:00:00.000Z","repo":"mazer","source":"ci","kind":"ci-first-red","key":"stale-generated-export","detail":"owner export stale","ref":"mazer#20"}
+{"schema":"work-event.v1","ts":"2026-12-16T10:00:00.000Z","repo":"web","source":"review","kind":"review-finding","key":"source-pin-test","detail":"pins a removed line","ref":"web#5"}
+{"schema":"work-event.v1","ts":"2026-12-17T10:00:00.000Z","repo":"web","source":"review","kind":"review-finding","key":"source-pin-test","detail":"pins a removed line","ref":"web#6"}
+{"schema":"work-event.v1","ts":"2026-12-15T00:00:00.000Z","repo":"web","source":"reminders","kind":"change-admitted","key":"source-pin-test","detail":"","ref":"reminder:pin-check"}
+{"schema":"work-event.v1","ts":"2026-12-20T00:00:00.000Z","repo":"mazer","source":"patterns","kind":"loop-result","key":"missing-playbook-note","detail":"","ref":"judge 2026-12-20"}
