@@ -13,6 +13,7 @@ import { runPatternsProposals } from './patterns/proposals.js';
 import { runPatternsConvergence } from './patterns/convergence.js';
 import { runPatternsCsia } from './patterns/csia.js';
 import { runPatternsVerta } from './patterns/verta.js';
+import { runPatternsWorkEvents } from './patterns/workEvents.js';
 const readOptionValue = (args, flag) => {
     const index = args.indexOf(flag);
     return index >= 0 ? args[index + 1] : undefined;
@@ -27,6 +28,7 @@ const emitError = (cwd, options, message) => {
     return ExitCode.Failure;
 };
 const printHelp = () => {
+    console.log('playbook patterns [--events <path>] [--days <n>] [--repo <id>] [--now <iso>] [--limit <n>] [--judge] [--json]: rank recurring classes in a work-event.v1 log (default .playbook/work-events.jsonl) and judge admitted changes');
     console.log('playbook patterns subcommands: list | show <id> | related <id> | layers | score | top [--limit <n>] | outcomes <patternId> | doctrine-candidates | candidates [show <id>|unmatched|link|cross-repo|generalized|portability] | anti-patterns | proposals | convergence [--intent <value>] [--constraint <value>] [--resolution <value>] [--min-confidence <n>] | transfer export --pattern <id> --target-repo <repo-id> [--risk-class <level>] [--sanitization-status <status>] | transfer import --file <path> --repo <repo-id> [--repo-tag <tag>] | cross-repo [--repo <path-or-slug>] | portability | generalized | repo-delta --left <repoId> --right <repoId> | promote --id <pattern-id> --decision approve|reject | csia [--from <path>] [--regime <id>] [--primitive compute|simulate|interpret|adapt] | verta [gate --file <candidate-record.json>]');
 };
 const runScore = (cwd, options) => {
@@ -133,7 +135,11 @@ export const runPatterns = async (cwd, commandArgs, options) => {
         const subcommand = commandArgs[0] === '--help' || commandArgs[0] === '-h' ? commandArgs[0] : positionals[0];
         // The subcommand's own arguments, keeping options given before the subcommand.
         const subcommandArgs = withoutFirstPositional(commandArgs, PATTERNS_VALUE_OPTIONS);
-        if (!subcommand || subcommand === '--help' || subcommand === '-h') {
+        // No subcommand: the pattern engine over work events (docs/PATTERN_ENGINE.md). `--help` still lists the subcommands.
+        if (!subcommand) {
+            return runPatternsWorkEvents(cwd, commandArgs, options);
+        }
+        if (subcommand === '--help' || subcommand === '-h') {
             if (options.format === 'json') {
                 emitJsonOutput({
                     cwd,

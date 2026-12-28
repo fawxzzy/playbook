@@ -4,6 +4,7 @@ export const PLAYBOOK_SCHEMA_PATHS = {
   executionUpdatedState: 'packages/contracts/src/execution-updated-state.schema.json',
   localVerificationReceipt: 'packages/contracts/src/local-verification-receipt.schema.json',
   emulationReceipt: 'packages/contracts/src/emulation-receipt.schema.json',
+  workEvent: 'packages/contracts/src/work-event.schema.json',
   workflowPromotion: 'packages/contracts/src/workflow-promotion.schema.json',
   promotionReceipt: 'packages/contracts/src/promotion-receipt.schema.json',
   worksetPlan: 'packages/contracts/src/workset-plan.schema.json',

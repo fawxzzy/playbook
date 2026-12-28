@@ -620,7 +620,10 @@ describe('runPatterns', () => {
       expect(await run(['verta', '--format', 'json'])).toMatchObject({ exitCode: ExitCode.Success, payload: { action: 'verta' } });
       expect(await run(['proposals', '--format', 'json', 'promote'])).toMatchObject({ exitCode: ExitCode.Failure, payload: { action: 'proposals-promote' } });
       expect(await run(['outcomes', '--format', 'json', 'pattern.modularity'])).toMatchObject({ exitCode: ExitCode.Success, payload: { patternId: 'pattern.modularity' } });
-      expect(await run(['--json'])).toMatchObject({ exitCode: ExitCode.Success, payload: { subcommands: expect.arrayContaining(['list']) } });
+      expect(await run(['--help', '--json'])).toMatchObject({ exitCode: ExitCode.Success, payload: { subcommands: expect.arrayContaining(['list']) } });
+      // No subcommand is the work-event pattern report (docs/PATTERN_ENGINE.md); option values are never read as one.
+      expect(await run(['--json'])).toMatchObject({ exitCode: ExitCode.Success, payload: { mode: 'work-events' } });
+      expect(await run(['--days', '7', '--format', 'json'])).toMatchObject({ exitCode: ExitCode.Success, payload: { mode: 'work-events', window: { days: 7 } } });
     } finally {
       logSpy.mockRestore();
       errorSpy.mockRestore();
