@@ -1,5 +1,8 @@
 #!/usr/bin/env node
 import { spawnSync } from 'node:child_process';
+import { existsSync } from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { createSpawnPlan } from './windows-spawn.mjs';
 import { isMainModule } from './is-main-module.mjs';
 import { SUBPROCESS_MAX_BUFFER } from './subprocess-max-buffer.mjs';
@@ -9,6 +12,7 @@ import { SUBPROCESS_MAX_BUFFER } from './subprocess-max-buffer.mjs';
 //   drift                -> run `release sync`, stage ONLY the files that run changed, exit 1 so the push stops
 //                           and the staged result can be committed (a hook cannot add a commit to a push in flight)
 //   sync cannot fix it   -> exit 1 with the sync output
+//   node_modules or packages/cli/dist missing (fresh worktree) -> exit 1 with an install/build hint, never a fake drift message
 //   PLAYBOOK_PREPUSH_AUTOSYNC=0 -> check only, never touches the tree (the previous fail-closed behaviour)
 // It never commits and never pushes.
 
@@ -31,9 +35,20 @@ export const parsePorcelain = (text) => {
 
 export const changedBySync = (before, after) => [...after.entries()].filter(([file, line]) => before.get(file) !== line).map(([file]) => file).sort();
 
-export const runPrepushReleaseSync = ({ exec = run, env = process.env, log = console.log } = {}) => {
+export const DEPS_MISSING_HINT = 'Dependencies are not installed/built in this checkout: run pnpm install && pnpm -r build, then push again.';
+
+// The check cannot run at all without installed deps and a built CLI; report that instead of pretending it is drift.
+export const depsMissing = (root, exists = existsSync) => !exists(path.join(root, 'node_modules')) || !exists(path.join(root, 'packages', 'cli', 'dist', 'main.js'));
+
+const defaultRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+
+export const runPrepushReleaseSync = ({ exec = run, env = process.env, log = console.log, root = defaultRoot, exists = existsSync } = {}) => {
   const check = () => exec('pnpm', ['playbook', 'release', 'sync', '--check']);
   log('Checking release sync...');
+  if (depsMissing(root, exists)) {
+    log(DEPS_MISSING_HINT);
+    return 1;
+  }
   const first = check();
   if (first.status === 0) {
     log('Release sync valid.');
