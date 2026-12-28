@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
+import { readJsonFile } from '../util/jsonText.js';
 import { registerPlugin } from './pluginRegistry.js';
 import {
   PluginContractError,
@@ -29,7 +30,7 @@ export const loadPlugins = (repoRoot: string): LoadedPlugins => {
   const configPath = path.join(repoRoot, 'playbook.config.json');
   if (!fs.existsSync(configPath)) return result;
 
-  const parsed = JSON.parse(fs.readFileSync(configPath, 'utf8')) as PluginConfig;
+  const parsed = readJsonFile(configPath) as PluginConfig;
   const plugins = Array.isArray(parsed.plugins) ? parsed.plugins : [];
   if (!plugins.length) return result;
   result.configured = [...plugins];
