@@ -59,6 +59,7 @@ describe('runRules', () => {
       'migrationsAppendOnly',
       'generatedFilesInSync',
       'requireTestRegistration',
+      'requireEmulationHarness',
       'requireNotesFileWhenGovernanceExists'
     ]);
     expect(payload.verify.every((rule) => rule.source === 'core')).toBe(true);

@@ -156,6 +156,7 @@ describe('rules --json (CLI)', () => {
       'migrationsAppendOnly',
       'generatedFilesInSync',
       'requireTestRegistration',
+      'requireEmulationHarness',
       'requireNotesFileWhenGovernanceExists'
     ]);
   });
