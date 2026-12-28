@@ -68,7 +68,10 @@ If `playbook.config.json` is missing, Playbook loads defaults and emits a warnin
       ],
       "requireEmulationHarness": [
         {
-          "manifest": "repo-relative path to the emulation harness JSON manifest"
+          "manifest": "repo-relative path to the emulation harness JSON manifest",
+          "requireReceipt": false,
+          "receipt": ".playbook/emulation-receipt.json",
+          "uiPaths": ["optional git pathspecs for UI source; a change after the receipt's appSha makes it stale"]
         }
       ]
     }

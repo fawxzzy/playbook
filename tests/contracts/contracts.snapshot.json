@@ -264,6 +264,11 @@
         "path": "packages/contracts/src/local-verification-receipt.schema.json"
       },
       {
+        "id": "emulation-receipt",
+        "version": "1.0",
+        "path": "packages/contracts/src/emulation-receipt.schema.json"
+      },
+      {
         "id": "workflow-promotion",
         "version": "1.0",
         "path": "packages/contracts/src/workflow-promotion.schema.json"

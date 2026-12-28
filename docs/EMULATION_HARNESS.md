@@ -58,4 +58,80 @@ The opt-in verify rule `requireEmulationHarness` reads the manifest and fails wi
 }
 ```
 
-The rule proves the harness is declared and its files are present. It does not run the playthrough: running it (and reading the screenshots) stays the job of the app's own CI or the agent that builds the app. Nothing in this standard has been verified on a real phone; the harness exists to make emulated checks routine, not to replace a real-device check.
+## Receipt: proof the playthrough ran (opt-in `requireReceipt`)
+
+The manifest check cannot tell whether the harness ever ran. A repo can additionally require a receipt, `emulation-receipt.v1`, written by its own playthrough at the end of a run. Contract: [`packages/contracts/src/emulation-receipt.schema.json`](../packages/contracts/src/emulation-receipt.schema.json); template: [`templates/emulation-receipt.example.json`](templates/emulation-receipt.example.json).
+
+| Field | Meaning |
+| --- | --- |
+| `schema` | `"emulation-receipt.v1"` |
+| `appSha` | Full 40-hex commit the playthrough ran on |
+| `createdAt` | ISO-8601 timestamp |
+| `manifest` | Repo path of the manifest the run was driven from; must equal the rule entry's `manifest` |
+| `devices[]` | `{ name, category, engine, passed }` for every device actually driven |
+| `scenarios[]` | Names of the scenarios played |
+| `screenshots[]` | `{ path, sha256 }`: repo-relative path and SHA-256 of each saved image |
+| `cls` | `{ value, budget, passed }`: worst layout shift against the budget |
+| `consoleErrors` | Console errors and unhandled rejections seen (must be 0) |
+| `exitStatus` | Playthrough exit status (must be 0) |
+
+### Writing it
+
+Playbook adds no Playwright dependency and no CLI command. The repo's own playthrough drives the browsers, then calls the dependency-free helper [`scripts/emulation-receipt.mjs`](../scripts/emulation-receipt.mjs) (copy that one file into the repo; it uses only `node:` built-ins):
+
+```js
+import { writeEmulationReceipt } from './emulation-receipt.mjs';
+
+const { receipt } = writeEmulationReceipt({
+  repoRoot: process.cwd(),
+  manifest: 'docs/emulation-harness.json',
+  devices: [{ name: 'iPhone SE', category: 'iphone-small', engine: 'chromium', passed: true } /* ... */],
+  scenarios: ['home', 'level-30'],
+  screenshots: ['test-results/emulation/home-iphone-small.png'],
+  cls: { value: 0.02, budget: 0.1 },
+  consoleErrors: 0
+});
+process.exitCode = receipt.exitStatus;
+```
+
+The helper takes `appSha` from `git rev-parse HEAD` when you do not pass one, hashes each screenshot from disk, computes `cls.passed` and `exitStatus`, and writes `.playbook/emulation-receipt.json` (override with `outPath`). It throws, and writes nothing, when its input is untrustworthy (a screenshot that is not on disk, a device with no engine, a non-numeric CLS). Red results are not an error: they are written as a receipt with `exitStatus: 1`, so verify reports the real reason.
+
+### Enforcing it
+
+```json
+{
+  "verify": {
+    "rules": {
+      "requireEmulationHarness": [
+        {
+          "manifest": "docs/emulation-harness.json",
+          "requireReceipt": true,
+          "receipt": ".playbook/emulation-receipt.json",
+          "uiPaths": ["src", "public"]
+        }
+      ]
+    }
+  }
+}
+```
+
+`requireReceipt` defaults to `false`, so existing entries are unchanged; `receipt` and `uiPaths` are optional. Run the playthrough, then `playbook verify`, in the same CI job (the receipt and the screenshots it lists must be in the workspace; they are normally not committed). Failures start with one of these codes:
+
+| Code | When |
+| --- | --- |
+| `receipt-missing` | No receipt file at the configured path |
+| `receipt-invalid-json` / `receipt-invalid` | Not JSON / not a valid `emulation-receipt.v1` (one failure per bad field) |
+| `receipt-path-invalid` | The receipt or a screenshot path leaves the repo |
+| `receipt-manifest-mismatch` | The receipt came from a different manifest |
+| `receipt-stale` | The receipt does not match this commit (see below) |
+| `receipt-device-category-missing` | A category (the seven, plus any the manifest declares) has no device in the receipt |
+| `receipt-device-failed` | A listed device did not pass |
+| `receipt-device-engine-mismatch` | No passed `safari-webkit` device ran on the `webkit` engine |
+| `receipt-cls-over-budget` | `cls.value` is over `cls.budget`, or `cls.passed` is false |
+| `receipt-console-errors` | `consoleErrors` is above 0 |
+| `receipt-exit-status` | `exitStatus` is not 0 |
+| `receipt-screenshot-missing` / `receipt-screenshot-hash-mismatch` | A listed screenshot is gone, or its SHA-256 differs |
+
+**Freshness check (deterministic, git only).** The receipt is current when `appSha` equals `HEAD`. Otherwise it is current only if `appSha` is an ancestor of `HEAD` and no file matched by `uiPaths` (default: the whole repo) changed between `appSha` and `HEAD`, ignoring the receipt file and the screenshots it lists. That lets a committed receipt pass, since a commit cannot name its own sha, and lets docs-only commits keep a receipt valid when `uiPaths` is scoped. If `appSha` is not in the checkout (rewritten history, or a shallow clone that is too short), the receipt is stale: use `fetch-depth: 0` or enough depth in CI. Uncommitted edits in the working tree are not inspected; CI runs on a clean checkout.
+
+Without `requireReceipt` the rule proves the harness is declared and its files are present. It never runs the playthrough: running it (and reading the screenshots) stays the job of the app's own CI or the agent that builds the app, and the receipt above is how verify learns it happened. A green receipt is emulated-browser evidence only. Nothing in this standard has been verified on a real phone; the harness exists to make emulated checks routine, not to replace a real-device check.

@@ -1,10 +1,20 @@
 import fs from 'node:fs';
-import path from 'node:path';
 import type { ReportFailure } from '../../report/types.js';
+import { checkEmulationReceipt, manifestDeviceCategories } from '../emulationReceiptCheck.js';
+import { isNonEmptyString, isObject, resolveInsideRepo, type JsonObject } from '../emulationPaths.js';
 
 export type RequireEmulationHarnessRule = {
   /** Repo-relative path of the emulation harness manifest (JSON). One entry per app or package. */
   manifest: string;
+  /**
+   * Opt-in, default false. When true, verify also requires a fresh, green `emulation-receipt.v1` proving the
+   * playthrough ran (see docs/EMULATION_HARNESS.md).
+   */
+  requireReceipt?: boolean;
+  /** Repo-relative receipt path. Default `.playbook/emulation-receipt.json`. */
+  receipt?: string;
+  /** Git pathspecs for the UI source; a change there after the receipt's appSha makes the receipt stale. Default: the whole repo. */
+  uiPaths?: string[];
 };
 
 /** Device categories a manifest must cover. Extra categories are allowed. */
@@ -39,42 +49,6 @@ export const EMULATION_PROBLEM_CODES = [
 ] as const;
 
 export type EmulationProblemCode = (typeof EMULATION_PROBLEM_CODES)[number];
-
-type JsonObject = Record<string, unknown>;
-
-const isObject = (value: unknown): value is JsonObject =>
-  value !== null && typeof value === 'object' && !Array.isArray(value);
-
-const isNonEmptyString = (value: unknown): value is string => typeof value === 'string' && value.trim().length > 0;
-
-/** Lexical check: relative, no `..` segment, no drive letter, no UNC or rooted path, no NUL. */
-const isRepoRelative = (value: string): boolean => {
-  if (value.includes('\0')) return false;
-  if (path.isAbsolute(value) || path.win32.isAbsolute(value) || path.posix.isAbsolute(value)) return false;
-  if (/^[A-Za-z]:/.test(value)) return false;
-  return !value.split(/[\\/]+/).includes('..');
-};
-
-const isInside = (root: string, candidate: string): boolean => {
-  const relative = path.relative(root, candidate);
-  return relative === '' || (!relative.startsWith('..') && !path.isAbsolute(relative));
-};
-
-type Resolved = { ok: true; absolute: string } | { ok: false; code: 'path-outside-repo' | 'path-missing' };
-
-/** Resolves a repo-relative path; rejects traversal, absolute paths and symlinks that leave the repo. */
-const resolveInsideRepo = (repoRoot: string, relative: string): Resolved => {
-  if (!isRepoRelative(relative)) return { ok: false, code: 'path-outside-repo' };
-  const absolute = path.resolve(repoRoot, relative);
-  if (!isInside(path.resolve(repoRoot), absolute)) return { ok: false, code: 'path-outside-repo' };
-  if (!fs.existsSync(absolute)) return { ok: false, code: 'path-missing' };
-  try {
-    if (!isInside(fs.realpathSync(repoRoot), fs.realpathSync(absolute))) return { ok: false, code: 'path-outside-repo' };
-  } catch {
-    return { ok: false, code: 'path-missing' };
-  }
-  return { ok: true, absolute };
-};
 
 const evidenceOf = (manifest: string, field: string): string => `${manifest}#${field}`;
 
@@ -229,6 +203,11 @@ export const requireEmulationHarness = (repoRoot: string, rules: RequireEmulatio
           fail('playthrough-check-missing', `playthrough.checks does not include "${check}".`, 'playthrough.checks', `Add "${check}" to playthrough.checks and make the script run it.`);
         }
       }
+    }
+
+    if (rule.requireReceipt === true) {
+      const categories = Array.from(new Set([...EMULATION_DEVICE_CATEGORIES, ...manifestDeviceCategories(manifest)]));
+      failures.push(...checkEmulationReceipt(repoRoot, { manifest: manifestPath, receipt: rule.receipt, uiPaths: rule.uiPaths }, categories));
     }
   }
 

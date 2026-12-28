@@ -136,6 +136,8 @@ Every path must be relative and stay inside the repo: `..` segments, absolute pa
 
 Each problem is one failure. The message starts with a stable code: `manifest-path-invalid`, `manifest-missing`, `manifest-invalid-json`, `manifest-not-object`, `field-missing`, `path-outside-repo`, `path-missing`, `test-mode-grants-real-effects`, `mock-server-writes-live`, `device-invalid`, `device-category-missing`, `playthrough-saves-missing` or `playthrough-check-missing`. The evidence is `<manifest>#<field>` and the fix is one line.
 
+**Receipt (opt-in per entry).** Add `"requireReceipt": true` to make verify also require a fresh, green `emulation-receipt.v1` written by the app's own playthrough: optional `receipt` (path, default `.playbook/emulation-receipt.json`) and `uiPaths` (git pathspecs; a change there after the receipt's `appSha` makes it stale). Failure codes: `receipt-missing`, `receipt-invalid-json`, `receipt-invalid`, `receipt-path-invalid`, `receipt-manifest-mismatch`, `receipt-stale`, `receipt-device-category-missing`, `receipt-device-failed`, `receipt-device-engine-mismatch`, `receipt-cls-over-budget`, `receipt-console-errors`, `receipt-exit-status`, `receipt-screenshot-missing` and `receipt-screenshot-hash-mismatch`. Details, writer helper and the freshness rule: [`docs/EMULATION_HARNESS.md`](../EMULATION_HARNESS.md#receipt-proof-the-playthrough-ran-opt-in-requirereceipt).
+
 It is off by default (`verify.rules.requireEmulationHarness` defaults to `[]`; an empty list passes with no manifest). Enable it in `playbook.config.json`:
 
 ```json

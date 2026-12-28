@@ -44,6 +44,12 @@ export type PlaybookConfig = {
       /** Opt-in: each entry names a JSON emulation harness manifest that must be complete and point at real repo paths. */
       requireEmulationHarness: Array<{
         manifest: string;
+        /** Opt-in (default false): also require a fresh, green emulation-receipt.v1. */
+        requireReceipt?: boolean;
+        /** Repo-relative receipt path (default .playbook/emulation-receipt.json). */
+        receipt?: string;
+        /** Git pathspecs for UI source; a change there after the receipt's appSha makes it stale (default: whole repo). */
+        uiPaths?: string[];
       }>;
     };
   };

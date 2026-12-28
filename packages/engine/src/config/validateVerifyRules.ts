@@ -9,7 +9,7 @@ export type VerifyRuleConfigIssue = {
 
 type RuleListKey = keyof PlaybookConfig['verify']['rules'];
 
-type FieldSpec = { name: string; kind: 'string[]' | 'string'; required: boolean };
+type FieldSpec = { name: string; kind: 'string[]' | 'string' | 'boolean'; required: boolean };
 
 const RULE_ENTRY_FIELDS: Record<RuleListKey, FieldSpec[]> = {
   requireNotesOnChanges: [
@@ -27,7 +27,12 @@ const RULE_ENTRY_FIELDS: Record<RuleListKey, FieldSpec[]> = {
     { name: 'registries', kind: 'string[]', required: true },
     { name: 'covered', kind: 'string[]', required: false }
   ],
-  requireEmulationHarness: [{ name: 'manifest', kind: 'string', required: true }]
+  requireEmulationHarness: [
+    { name: 'manifest', kind: 'string', required: true },
+    { name: 'requireReceipt', kind: 'boolean', required: false },
+    { name: 'receipt', kind: 'string', required: false },
+    { name: 'uiPaths', kind: 'string[]', required: false }
+  ]
 };
 
 const describeType = (value: unknown): string => {
@@ -74,9 +79,9 @@ export const validateVerifyRulesConfig = (config: PlaybookConfig): { config: Pla
       for (const field of RULE_ENTRY_FIELDS[ruleId]) {
         const fieldValue = (entry as Record<string, unknown>)[field.name];
         if (fieldValue === undefined && !field.required) continue;
-        const fieldValid = field.kind === 'string[]' ? isStringArray(fieldValue) : typeof fieldValue === 'string';
+        const fieldValid = field.kind === 'string[]' ? isStringArray(fieldValue) : typeof fieldValue === field.kind;
         if (!fieldValid) {
-          issues.push(ruleIssue(ruleId, `${entryKey}.${field.name}`, field.kind === 'string[]' ? 'an array of strings' : 'a string', fieldValue));
+          issues.push(ruleIssue(ruleId, `${entryKey}.${field.name}`, field.kind === 'string[]' ? 'an array of strings' : field.kind === 'boolean' ? 'a boolean' : 'a string', fieldValue));
           entryValid = false;
         }
       }

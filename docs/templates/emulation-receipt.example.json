@@ -1,0 +1,22 @@
+{
+  "schema": "emulation-receipt.v1",
+  "appSha": "0123456789abcdef0123456789abcdef01234567",
+  "createdAt": "2026-12-28T12:00:00.000Z",
+  "manifest": "docs/emulation-harness.json",
+  "devices": [
+    { "name": "iPhone SE", "category": "iphone-small", "engine": "chromium", "passed": true },
+    { "name": "iPhone 15 Pro Max", "category": "iphone-large", "engine": "chromium", "passed": true },
+    { "name": "iPad Pro 11", "category": "ipad", "engine": "chromium", "passed": true },
+    { "name": "Pixel 7", "category": "android", "engine": "chromium", "passed": true },
+    { "name": "Desktop 1440", "category": "desktop", "engine": "chromium", "passed": true },
+    { "name": "WebKit (Safari engine)", "category": "safari-webkit", "engine": "webkit", "passed": true },
+    { "name": "Home-screen / standalone display mode", "category": "standalone", "engine": "chromium", "passed": true }
+  ],
+  "scenarios": ["home", "level-30", "empty-state"],
+  "screenshots": [
+    { "path": "test-results/emulation/home-iphone-small.png", "sha256": "0000000000000000000000000000000000000000000000000000000000000000" }
+  ],
+  "cls": { "value": 0.02, "budget": 0.1, "passed": true },
+  "consoleErrors": 0,
+  "exitStatus": 0
+}
