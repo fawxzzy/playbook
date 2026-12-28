@@ -1,5 +1,11 @@
 # Playbook Notes
 
+## 2026-12-28 - Emulation receipts (requireReceipt)
+
+- WHAT: contract `emulation-receipt.v1`, helper `scripts/emulation-receipt.mjs` (copy into a repo's playthrough; no Playwright dependency in Playbook, no new command) and opt-in `requireReceipt` / `receipt` / `uiPaths` on `requireEmulationHarness`; verify fails with `receipt-*` codes when the receipt is missing, stale, red, misses a device category or WebKit, exceeds the CLS budget, logs console errors or lists a missing or changed screenshot.
+- WHY: the manifest rule only proves files exist, not that the harness ran (value audit 2026-12-28, section 5 item 1).
+- Boundary: default off per entry; Playbook never runs the harness or the browsers, it reads the receipt and screenshots and runs read-only git. Freshness is appSha == HEAD, or ancestor with no change under `uiPaths`. A green receipt is emulation evidence, not a real-device check. Adoption in Mazer, Fitness and Web is each repo's own PR after a release carries this.
+
 ## 2026-12-28 - Pre-push hint for checkouts without deps
 
 - WHAT: `scripts/prepush-release-sync.mjs` (called by `.husky/pre-push`) first checks for root `node_modules` and `packages/cli/dist/main.js`. If either is missing it prints `Dependencies are not installed/built in this checkout: run pnpm install && pnpm -r build, then push again.` and exits 1.

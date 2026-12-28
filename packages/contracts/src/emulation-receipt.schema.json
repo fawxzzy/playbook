@@ -1,0 +1,56 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://playbook.dev/schemas/emulation-receipt.schema.json",
+  "title": "Emulation Receipt",
+  "description": "Evidence that an app's emulation harness playthrough actually ran: the commit it ran on, the devices and scenarios driven, hashed screenshots, layout-shift against a budget, console-error count and exit status. Read by the opt-in verify rule requireEmulationHarness (requireReceipt).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "appSha", "createdAt", "manifest", "devices", "scenarios", "screenshots", "cls", "consoleErrors", "exitStatus"],
+  "properties": {
+    "schema": { "const": "emulation-receipt.v1" },
+    "appSha": { "type": "string", "pattern": "^[0-9a-f]{40}$" },
+    "createdAt": { "type": "string", "format": "date-time" },
+    "manifest": { "type": "string", "minLength": 1 },
+    "devices": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "category", "engine", "passed"],
+        "properties": {
+          "name": { "type": "string", "minLength": 1 },
+          "category": { "type": "string", "minLength": 1 },
+          "engine": { "type": "string", "minLength": 1 },
+          "passed": { "type": "boolean" }
+        }
+      }
+    },
+    "scenarios": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 } },
+    "screenshots": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["path", "sha256"],
+        "properties": {
+          "path": { "type": "string", "minLength": 1 },
+          "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
+        }
+      }
+    },
+    "cls": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["value", "budget", "passed"],
+      "properties": {
+        "value": { "type": "number", "minimum": 0 },
+        "budget": { "type": "number", "minimum": 0 },
+        "passed": { "type": "boolean" }
+      }
+    },
+    "consoleErrors": { "type": "integer", "minimum": 0 },
+    "exitStatus": { "type": "integer" }
+  }
+}
