@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
+import { SUBPROCESS_MAX_BUFFER } from './subprocess-max-buffer.mjs';
 import { changedBySync, DEPS_MISSING_HINT, depsMissing, parsePorcelain, runPrepushReleaseSync } from './prepush-release-sync.mjs';
 
 const makeExec = ({ checks, syncStatus = 0, statuses }) => {
@@ -92,7 +93,7 @@ test('real hook run in a checkout without node_modules: hint, exit 1, no drift m
     for (const file of fs.readdirSync('scripts')) {
       if (/^(prepush-release-sync|windows-spawn|is-main-module|subprocess-max-buffer)\.mjs$/.test(file)) fs.copyFileSync(path.join('scripts', file), path.join(root, 'scripts', file));
     }
-    const result = spawnSync(process.execPath, ['scripts/prepush-release-sync.mjs'], { cwd: root, encoding: 'utf8' });
+    const result = spawnSync(process.execPath, ['scripts/prepush-release-sync.mjs'], { cwd: root, encoding: 'utf8', maxBuffer: SUBPROCESS_MAX_BUFFER });
     assert.equal(result.status, 1);
     assert.ok(result.stdout.includes(DEPS_MISSING_HINT));
     assert.doesNotMatch(result.stdout + result.stderr, /Release drift detected/);
