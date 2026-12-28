@@ -633,6 +633,20 @@ export const commandMetadata: CommandMetadata[] = [
     machineReadable: true,
   },
   {
+    name: "join",
+    description:
+      "Make a repo agent-ready in one step: config defaults, generated AGENTS.md block, emulation manifest stub, CI verify workflow (dry run unless --write; --check fails when stale)",
+    category: "Utility",
+    role: "utility",
+    lifecycle: "utility",
+    discoverability: "secondary",
+    onboardingPriority: null,
+    canonicalSequence: null,
+    productFacing: false,
+    exampleArgs: "join --write",
+    machineReadable: true,
+  },
+  {
     name: "fix",
     description: "Apply safe, deterministic autofixes for verify findings",
     category: "Utility",

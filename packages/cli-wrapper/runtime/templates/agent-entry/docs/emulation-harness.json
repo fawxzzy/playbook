@@ -1,0 +1,29 @@
+{
+  "testMode": {
+    "enableWith": "?testMode=1 on a non-production build (or APP_TEST_MODE=1)",
+    "productionGuard": "tests/emulation/test-mode-off-in-production.test.ts",
+    "grantsRealEffects": false
+  },
+  "stateJump": {
+    "entry": "?jump=<state-id> (for example ?jump=level-30)",
+    "index": "src/emulation/jump-index.json"
+  },
+  "mockServer": {
+    "path": "scripts/emulation/mock-server.mjs",
+    "writesLive": false
+  },
+  "devices": [
+    { "name": "iPhone SE", "category": "iphone-small" },
+    { "name": "iPhone 15 Pro Max", "category": "iphone-large" },
+    { "name": "iPad Pro 11", "category": "ipad" },
+    { "name": "Pixel 7", "category": "android" },
+    { "name": "Desktop 1440", "category": "desktop" },
+    { "name": "WebKit (Safari engine)", "category": "safari-webkit" },
+    { "name": "Home-screen / standalone display mode", "category": "standalone" }
+  ],
+  "playthrough": {
+    "script": "scripts/emulation/playthrough.mjs",
+    "saves": ["screenshots"],
+    "checks": ["layout-shift", "console-errors"]
+  }
+}

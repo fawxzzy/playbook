@@ -11,6 +11,7 @@ import { migrationsAppendOnlyRule } from '../rules/verify/migrationsAppendOnlyRu
 import { generatedFilesInSyncRule } from '../rules/verify/generatedFilesInSyncRule.js';
 import { requireTestRegistrationRule } from '../rules/verify/requireTestRegistrationRule.js';
 import { requireEmulationHarnessRule } from '../rules/verify/requireEmulationHarnessRule.js';
+import { requireAgentEntryRule } from '../rules/verify/requireAgentEntryRule.js';
 
 export type VerifyFailure = VerifyReport['failures'][number];
 
@@ -36,7 +37,7 @@ export type RuleListingEntry = {
   source: RuleSource;
 };
 
-export const coreVerifyRules: VerifyRule[] = [notesMissingRule, notesEmptyRule, requireNotesOnChangesRule, testsRequiredRule, protectedDocGovernanceRule, releaseVersionGovernanceRule, migrationsAppendOnlyRule, generatedFilesInSyncRule, requireTestRegistrationRule, requireEmulationHarnessRule];
+export const coreVerifyRules: VerifyRule[] = [notesMissingRule, notesEmptyRule, requireNotesOnChangesRule, testsRequiredRule, protectedDocGovernanceRule, releaseVersionGovernanceRule, migrationsAppendOnlyRule, generatedFilesInSyncRule, requireTestRegistrationRule, requireEmulationHarnessRule, requireAgentEntryRule];
 
 // Engine plugin rule shape (docs/contracts/PLUGIN_CONTRACT_V1.md). Typed structurally because the
 // engine package types are declared loosely for the CLI build.

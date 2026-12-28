@@ -60,6 +60,7 @@ describe('runRules', () => {
       'generatedFilesInSync',
       'requireTestRegistration',
       'requireEmulationHarness',
+      'requireAgentEntry',
       'requireNotesFileWhenGovernanceExists'
     ]);
     expect(payload.verify.every((rule) => rule.source === 'core')).toBe(true);

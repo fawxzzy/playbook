@@ -2,6 +2,12 @@
 
 Rule (2026-12-28): a note records value or a decision only: WHAT changed, WHY (the problem or evidence behind it) and the boundary or decision taken. Do not add maturity-ladder or progress-percentage notes (for example "doctrine pairing now at 100%"), and do not restate a capability's status; the 2026-12-28 value audit found the earlier series of those carried no value information. If you cannot name the problem a change solved, it does not need a note.
 
+## 2026-12-28 - Agent entry block and `playbook join`
+
+- WHAT: `playbook join` (dry run by default, `--write`, `--check`) writes `playbook.config.json` with the opt-in `requireAgentEntry` rule, a generated Playbook block between `PLAYBOOK:AGENT_ENTRY` markers in `AGENTS.md`, an emulation manifest stub and a CI workflow that runs verify, from `templates/agent-entry/`. Verify fails with `agent-entry-*` codes when the block is missing or stale.
+- WHY: Playbook is meant to be the one entry point any agent reads and calls, but a new repo had no single step to join and no generated agent instructions, so each repo's AGENTS.md drifted by hand (value audit 2026-12-28: smallest thing used from day one, no sprawling command surface).
+- Boundary: one command, one rule, one template folder. The block holds no version or timestamp of the CLI (would stale every repo on each release); the emulation stub is written but not enforced; no MCP server was added (the existing read-only wrapper spawns this CLI). Decisions: `docs/AGENT_ENTRY.md`.
+
 ## 2026-12-28 - Emulation receipts (requireReceipt)
 
 - WHAT: contract `emulation-receipt.v1`, helper `scripts/emulation-receipt.mjs` (copy into a repo's playthrough; no Playwright dependency in Playbook, no new command) and opt-in `requireReceipt` / `receipt` / `uiPaths` on `requireEmulationHarness`; verify fails with `receipt-*` codes when the receipt is missing, stale, red, misses a device category or WebKit, exceeds the CLS budget, logs console errors or lists a missing or changed screenshot.

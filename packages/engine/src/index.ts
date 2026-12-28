@@ -15,7 +15,20 @@ export { resolveLocalVerificationCommand, runLocalVerification } from './verific
 export type { LocalVerificationExecutionResult } from './verification/localVerification.js';
 export { formatHuman, formatJson } from './report/format.js';
 export { formatAnalyzeHuman, formatAnalyzeCi, formatAnalyzeJson } from './format/analyze.js';
-export { loadConfig } from './config/load.js';
+export { loadConfig, resolvePlaybookConfig } from './config/load.js';
+export {
+  AGENT_ENTRY_END,
+  AGENT_ENTRY_START,
+  AGENT_ENTRY_VERSION,
+  buildAgentEntryModel,
+  locateAgentEntry,
+  renderAgentEntryBlock,
+  requireAgentEntry,
+  spliceAgentEntry
+} from './agentEntry/agentEntry.js';
+export type { AgentEntryModel, AgentEntryRuleEntry, SpliceResult } from './agentEntry/agentEntry.js';
+export { applyJoinPlan, detectPlaybookCommand, JOIN_CONFIG_FILE, JOIN_WORKFLOW_FILE, joinPlanIsCurrent, planJoin } from './agentEntry/join.js';
+export type { JoinAction, JoinActionKind, JoinPlan, JoinTemplates } from './agentEntry/join.js';
 export type { VerifyReport } from './report/types.js';
 export type { AnalyzeResult, AnalyzeRecommendation, AnalyzeSeverity } from './analyze/index.js';
 

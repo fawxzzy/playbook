@@ -20,7 +20,8 @@ describe('rule loaders', () => {
       'migrationsAppendOnly',
       'generatedFilesInSync',
       'requireTestRegistration',
-      'requireEmulationHarness'
+      'requireEmulationHarness',
+      'requireAgentEntry'
     ]));
     expect(new Set(ids).size).toBe(ids.length);
   });

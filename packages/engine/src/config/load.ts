@@ -30,6 +30,14 @@ export const loadConfig = (repoRoot: string): { config: PlaybookConfig; warning?
   }
 
   const raw: unknown = JSON.parse(fs.readFileSync(filePath, 'utf8'));
+  return resolvePlaybookConfig(raw);
+};
+
+/**
+ * Merges a parsed playbook.config.json value over the defaults exactly as loadConfig does. Exposed so a caller
+ * that plans a config edit (playbook join) resolves the planned config the same way verify will load it.
+ */
+export const resolvePlaybookConfig = (raw: unknown): { config: PlaybookConfig; issues?: VerifyRuleConfigIssue[] } => {
   const issues: VerifyRuleConfigIssue[] = [];
   if (!isPlainObject(raw)) {
     // A top-level string was spread in character by character; an array or number passed verify unnoticed.

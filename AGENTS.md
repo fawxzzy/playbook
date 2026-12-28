@@ -291,6 +291,7 @@ Do not hand-edit entries inside the managed markers.
 
 - `demo`: Show the official Playbook demo repository and guided first-run workflow
 - `init`: Initialize playbook docs/config
+- `join`: Make a repo agent-ready in one step: config defaults, generated AGENTS.md block, emulation manifest stub, CI verify workflow (dry run unless --write; --check fails when stale)
 - `fix`: Apply safe, deterministic autofixes for verify findings
 - `status`: Show deterministic repository health and adoption readiness status
 - `upgrade`: Check and apply explicit local Playbook dependency upgrades

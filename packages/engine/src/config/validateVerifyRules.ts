@@ -32,6 +32,10 @@ const RULE_ENTRY_FIELDS: Record<RuleListKey, FieldSpec[]> = {
     { name: 'requireReceipt', kind: 'boolean', required: false },
     { name: 'receipt', kind: 'string', required: false },
     { name: 'uiPaths', kind: 'string[]', required: false }
+  ],
+  requireAgentEntry: [
+    { name: 'file', kind: 'string', required: false },
+    { name: 'command', kind: 'string', required: false }
   ]
 };
 

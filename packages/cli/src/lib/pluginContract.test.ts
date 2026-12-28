@@ -157,6 +157,7 @@ describe('rules --json (CLI)', () => {
       'generatedFilesInSync',
       'requireTestRegistration',
       'requireEmulationHarness',
+      'requireAgentEntry',
       'requireNotesFileWhenGovernanceExists'
     ]);
   });

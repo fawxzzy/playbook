@@ -53,6 +53,11 @@
       "source": "core"
     },
     {
+      "id": "requireAgentEntry",
+      "description": "Fail when the generated Playbook agent entry block in AGENTS.md is missing or does not match playbook.config.json.",
+      "source": "core"
+    },
+    {
       "id": "requireNotesFileWhenGovernanceExists",
       "description": "Require notes file whenever governance document exists.",
       "source": "core"
