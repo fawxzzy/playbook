@@ -109,7 +109,7 @@ export const checkEmulationReceipt = (
   let parsedJson: unknown;
   try {
     if (!fs.statSync(located.absolute).isFile()) throw new Error('not a file');
-    parsedJson = JSON.parse(fs.readFileSync(located.absolute, 'utf8').replace(/^﻿/, ''));
+    parsedJson = JSON.parse(fs.readFileSync(located.absolute, 'utf8').replace(/^\uFEFF/, ''));
   } catch {
     fail('receipt-invalid-json', 'The receipt is not a readable JSON file.', '', `Let the playthrough rewrite ${receiptPath}; do not edit it by hand.`);
     return failures;
