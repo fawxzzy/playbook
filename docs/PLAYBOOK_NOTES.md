@@ -1,5 +1,11 @@
 # Playbook Notes
 
+## 2026-12-28 - Pre-push hint for checkouts without deps
+
+- WHAT: `scripts/prepush-release-sync.mjs` (called by `.husky/pre-push`) first checks for root `node_modules` and `packages/cli/dist/main.js`. If either is missing it prints `Dependencies are not installed/built in this checkout: run pnpm install && pnpm -r build, then push again.` and exits 1.
+- WHY: In a fresh worktree `pnpm playbook release sync --check` cannot run, and the hook reported it as `Release drift` with a wrong `release sync` fix.
+- Boundary: still blocks (fail-closed, nothing skipped); real drift keeps the existing sync/stage behaviour and messages. Test: `scripts/prepush-release-sync.test.mjs`.
+
 ## 2026-12-27 - Windows CI leg
 
 - WHAT: `.github/workflows/ci.yml` gains job `ci-windows` (windows-latest, same composite action and `ci` path, default autocrlf).
