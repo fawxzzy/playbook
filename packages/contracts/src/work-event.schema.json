@@ -10,7 +10,7 @@
     "ts": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}", "description": "ISO 8601 date or date-time of the observed fact." },
     "repo": { "type": "string", "minLength": 1, "description": "Short repo id, for example mazer, fitness, web, atlas, playbook." },
     "source": { "type": "string", "minLength": 1, "description": "Producer of the fact, for example pr-gate, ci, review, closeout, ledger." },
-    "kind": { "type": "string", "minLength": 1, "description": "What happened, for example verify-fail, ci-first-red, review-finding, change-admitted, loop-result." },
+    "kind": { "type": "string", "minLength": 1, "description": "What happened, for example verify-fail, ci-first-red, review-finding. Meta kinds change-admitted, loop-result, pr-opened and pr-merged are never clustered as patterns (pr-* rows only name PRs for the per-PR rate)." },
     "key": { "type": "string", "minLength": 1, "description": "Failure class the fact belongs to; the clustering key. For change-admitted, the class the change targets." },
     "detail": { "type": "string", "description": "Short human-readable detail; may be empty." },
     "ref": { "type": "string", "description": "Where to look: a PR (repo#n), commit, run id or file; may be empty. PR refs feed the per-PR rate." }

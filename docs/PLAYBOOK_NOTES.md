@@ -2,6 +2,12 @@
 
 Rule (2026-12-28): a note records value or a decision only: WHAT changed, WHY (the problem or evidence behind it) and the boundary or decision taken. Do not add maturity-ladder or progress-percentage notes (for example "doctrine pairing now at 100%"), and do not restate a capability's status; the 2026-12-28 value audit found the earlier series of those carried no value information. If you cannot name the problem a change solved, it does not need a note.
 
+## 2026-12-28 - Work-event pattern engine
+
+- WHAT: contract `work-event.v1`, pure engine `packages/engine/src/patterns/workEvents.ts`, and bare `playbook patterns` (no subcommand) clusters a work-event log and, with `--judge`, renews or expires each admitted change from its measured per-PR rate (14d after vs 30d baseline, renew at a 30% drop).
+- WHY: nothing measured whether an admitted change reduced its failure class; on the real 60-day log (2,613 events, 89 PRs) all four admitted notes-cause rules came out `expire`.
+- Decision: no new top-level command or subcommand (bare `patterns` is the engine until the legacy subcommands are cut); no verify rule reads it; `now` defaults to the latest event so reports are reproducible. Known limit: without `pr-merged` rows the per-PR denominator is thin.
+
 ## 2026-12-28 - Agent entry block and `playbook join`
 
 - WHAT: `playbook join` (dry run by default, `--write`, `--check`) writes `playbook.config.json` with the opt-in `requireAgentEntry` rule, a generated Playbook block between `PLAYBOOK:AGENT_ENTRY` markers in `AGENTS.md`, an emulation manifest stub and a CI workflow that runs verify, from `templates/agent-entry/`. Verify fails with `agent-entry-*` codes when the block is missing or stale.

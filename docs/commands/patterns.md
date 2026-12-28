@@ -8,6 +8,12 @@ Lifecycle note:
 
 - Observer and `knowledge` read surfaces normalize global reusable pattern lifecycle state so `active`, `superseded`, `retired`, and `demoted` patterns remain inspectable without introducing any new mutation route.
 
+## Bare `patterns` (work-event engine)
+
+`pnpm playbook patterns [--events .playbook/work-events.jsonl] [--days 60] [--repo <id>] [--now <iso>] [--limit 10] [--judge] [--json]`
+
+With no subcommand, `patterns` reads a `work-event.v1` JSONL log, clusters failure classes by `key` (ranked by distinct sources, then count) and, with `--judge`, renews or expires each `change-admitted` row from its per-PR rate (14 days after vs 30 days before; renew at a 30% drop). Malformed lines are skipped and counted. See `docs/PATTERN_ENGINE.md`. `patterns --help` lists the subcommands below.
+
 ## Subcommands
 
 ### `patterns list`
