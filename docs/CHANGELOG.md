@@ -1,4 +1,12 @@
 <!-- PLAYBOOK:CHANGELOG_RELEASE_NOTES_START -->
+## 0.87.1 - 2026-12-28
+- Recommended bump: patch
+- @fawxzzy/playbook: 0.87.0 -> 0.87.1 (playbook-installable-workspace)
+- @fawxzzy/playbook-cli: 0.87.0 -> 0.87.1 (playbook-installable-workspace)
+- @zachariahredfield/playbook-core: 0.87.0 -> 0.87.1 (playbook-installable-workspace)
+- @zachariahredfield/playbook-engine: 0.87.0 -> 0.87.1 (playbook-installable-workspace)
+- @zachariahredfield/playbook-node: 0.87.0 -> 0.87.1 (playbook-installable-workspace)
+
 ## 0.87.0 - 2026-12-28
 - Recommended bump: minor
 - @fawxzzy/playbook: 0.86.0 -> 0.87.0 (playbook-installable-workspace)
