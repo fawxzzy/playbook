@@ -21,8 +21,8 @@
         },
         {
           "key": "layout-safe-area-cls",
-          "count": 3,
-          "rows": 3,
+          "count": 4,
+          "rows": 4,
           "sourceCount": 2,
           "sources": [
             "pr-gate",
@@ -32,7 +32,7 @@
             "web"
           ],
           "firstDay": "2026-12-18",
-          "lastDay": "2026-12-22"
+          "lastDay": "2026-12-24"
         },
         {
           "key": "stale-generated-export",
@@ -139,6 +139,20 @@
           "lastDay": "2026-12-04"
         },
         {
+          "key": "pr",
+          "count": 1,
+          "rows": 1,
+          "sourceCount": 1,
+          "sources": [
+            "github"
+          ],
+          "repos": [
+            "web"
+          ],
+          "firstDay": "2026-12-24",
+          "lastDay": "2026-12-24"
+        },
+        {
           "key": "user-repeat-correction",
           "count": 1,
           "rows": 1,
@@ -191,8 +205,8 @@
         },
         {
           "key": "layout-safe-area-cls",
-          "count": 3,
-          "rows": 3,
+          "count": 4,
+          "rows": 4,
           "sourceCount": 2,
           "sources": [
             "pr-gate",
@@ -202,7 +216,7 @@
             "web"
           ],
           "firstDay": "2026-12-18",
-          "lastDay": "2026-12-22"
+          "lastDay": "2026-12-24"
         },
         {
           "key": "shell-quoting-windows",
@@ -305,6 +319,20 @@
           ],
           "firstDay": "2026-11-11",
           "lastDay": "2026-12-02"
+        },
+        {
+          "key": "pr",
+          "count": 1,
+          "rows": 1,
+          "sourceCount": 1,
+          "sources": [
+            "github"
+          ],
+          "repos": [
+            "web"
+          ],
+          "firstDay": "2026-12-24",
+          "lastDay": "2026-12-24"
         }
       ]
     },
@@ -403,6 +431,21 @@
       "id": "web-60d",
       "patterns": [
         {
+          "key": "layout-safe-area-cls",
+          "count": 4,
+          "rows": 4,
+          "sourceCount": 2,
+          "sources": [
+            "pr-gate",
+            "review-finding"
+          ],
+          "repos": [
+            "web"
+          ],
+          "firstDay": "2026-12-18",
+          "lastDay": "2026-12-24"
+        },
+        {
           "key": "stale-generated-export",
           "count": 4,
           "rows": 4,
@@ -416,21 +459,6 @@
           ],
           "firstDay": "2026-11-14",
           "lastDay": "2026-12-12"
-        },
-        {
-          "key": "layout-safe-area-cls",
-          "count": 3,
-          "rows": 3,
-          "sourceCount": 2,
-          "sources": [
-            "pr-gate",
-            "review-finding"
-          ],
-          "repos": [
-            "web"
-          ],
-          "firstDay": "2026-12-18",
-          "lastDay": "2026-12-22"
         },
         {
           "key": "sleep-polling",
@@ -461,6 +489,20 @@
           "lastDay": "2026-12-23"
         },
         {
+          "key": "pr",
+          "count": 1,
+          "rows": 1,
+          "sourceCount": 1,
+          "sources": [
+            "github"
+          ],
+          "repos": [
+            "web"
+          ],
+          "firstDay": "2026-12-24",
+          "lastDay": "2026-12-24"
+        },
+        {
           "key": "source-pin-test",
           "count": 1,
           "rows": 1,
@@ -473,6 +515,68 @@
           ],
           "firstDay": "2026-12-08",
           "lastDay": "2026-12-08"
+        }
+      ]
+    },
+    {
+      "id": "bookkeeping-10d",
+      "patterns": [
+        {
+          "key": "layout-safe-area-cls",
+          "count": 4,
+          "rows": 4,
+          "sourceCount": 2,
+          "sources": [
+            "pr-gate",
+            "review-finding"
+          ],
+          "repos": [
+            "web"
+          ],
+          "firstDay": "2026-12-18",
+          "lastDay": "2026-12-24"
+        },
+        {
+          "key": "sleep-polling",
+          "count": 2,
+          "rows": 1,
+          "sourceCount": 1,
+          "sources": [
+            "session-signal"
+          ],
+          "repos": [
+            "mazer"
+          ],
+          "firstDay": "2026-12-23",
+          "lastDay": "2026-12-23"
+        },
+        {
+          "key": "pr",
+          "count": 1,
+          "rows": 1,
+          "sourceCount": 1,
+          "sources": [
+            "github"
+          ],
+          "repos": [
+            "web"
+          ],
+          "firstDay": "2026-12-24",
+          "lastDay": "2026-12-24"
+        },
+        {
+          "key": "tool-denied",
+          "count": 1,
+          "rows": 1,
+          "sourceCount": 1,
+          "sources": [
+            "session-signal"
+          ],
+          "repos": [
+            "web"
+          ],
+          "firstDay": "2026-12-23",
+          "lastDay": "2026-12-23"
         }
       ]
     },

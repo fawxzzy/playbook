@@ -74,6 +74,14 @@ describe('work events parity with the Claude-side lib (shared fixture)', () => {
     expect([...reasons].sort()).toEqual(['dropped', 'no-baseline', 'not-dropped', 'too-few-covered-prs', 'too-few-prs', 'window-open']);
     const keys = (expected.clusters as Array<{ patterns: Array<{ key: string; count: number; rows: number }> }>).flatMap((c) => c.patterns);
     expect(keys.some((p) => p.count > p.rows)).toBe(true); // weights (n) are summed
-    expect(keys.some((p) => p.key.startsWith('loop:') || p.key.startsWith('ci-checked'))).toBe(false); // bookkeeping never clusters
+    // bookkeeping never clusters (loop: keys, ci-checked, review-verdict, emulation-run, review-finding verdict rows ref :0)
+    expect(keys.some((p) => /^(loop:|ci-checked|review-verdict$|emulation-run$)/.test(p.key))).toBe(false);
+    // the fixture carries those rows, a review-finding verdict row on a judged class and a pr-opened row (an occurrence in both)
+    const rows = events.split(/\r?\n/).filter(Boolean).map((line) => JSON.parse(line) as WorkEvent);
+    for (const kind of ['pr-merged', 'review-verdict', 'emulation-run', 'pr-opened', 'ci-checked', 'baseline', 'loop-result']) {
+      expect(rows.some((r) => r.kind === kind)).toBe(true);
+    }
+    expect(rows.some((r) => r.source === 'review-finding' && r.kind !== 'review-verdict' && r.ref.endsWith(':0'))).toBe(true);
+    expect(keys.some((p) => p.key === 'pr')).toBe(true);
   });
 });

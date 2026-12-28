@@ -5,11 +5,15 @@
 export const WORK_EVENT_SCHEMA = 'work-event.v1' as const;
 
 /**
- * Event kinds that describe the loop, the PR flow or bookkeeping, not a recurrence: never clustered, never a judge hit.
- * pr-merged rows are the judge's per-PR denominator; ci-checked and baseline are writer bookkeeping rows.
- * Keys starting with `loop:` (the loop's own rows) are never clustered either.
+ * Event kinds that are bookkeeping, not a recurrence: never clustered, never a judge hit. Same set as the Claude-side lib's
+ * INFO_KINDS (work-events-lib isInfo), held by the shared parity fixture, plus change-admitted (the admissions the judge reads;
+ * the lib does not see those rows yet). pr-merged rows are the judge's per-PR denominator; review-verdict is a reviewer's
+ * PASS/HOLD line; emulation-run is one harness run; ci-checked and baseline are writer bookkeeping rows.
+ * Also bookkeeping: keys starting with `loop:` (the loop's own rows) and review-finding rows whose ref ends `:0` (the verdict
+ * by the reviewer's ref rule; rows written before kind review-verdict existed), see isBookkeeping.
+ * pr-opened is NOT bookkeeping (the lib clusters it).
  */
-export const WORK_EVENT_META_KINDS = ['change-admitted', 'loop-result', 'pr-opened', 'pr-merged', 'ci-checked', 'baseline'] as const;
+export const WORK_EVENT_META_KINDS = ['change-admitted', 'loop-result', 'pr-merged', 'review-verdict', 'emulation-run', 'ci-checked', 'baseline'] as const;
 
 /**
  * Sources whose rows are periodic readings: each covers the `in Nd` days named in its detail (default 7) before its ts, and
@@ -176,8 +180,10 @@ export const parseWorkEvents = (text: string): ParsedWorkEvents => {
 };
 
 const isMeta = (event: WorkEvent): boolean => (WORK_EVENT_META_KINDS as readonly string[]).includes(event.kind);
-/** Never a pattern and never a judge hit: meta/bookkeeping kinds and the loop's own `loop:` keys. */
-const isBookkeeping = (event: WorkEvent): boolean => isMeta(event) || event.key.startsWith('loop:');
+/** A review-finding row whose ref ends `:0` is the review verdict (finding 0), whatever its kind. */
+const isReviewVerdictRow = (event: WorkEvent): boolean => event.source === 'review-finding' && /:0$/.test(event.ref);
+/** Never a pattern and never a judge hit: meta/bookkeeping kinds, review verdict rows and the loop's own `loop:` keys. */
+const isBookkeeping =(event: WorkEvent): boolean => isMeta(event) || isReviewVerdictRow(event) || event.key.startsWith('loop:');
 const isReading = (event: WorkEvent): boolean => (WORK_EVENT_READING_SOURCES as readonly string[]).includes(event.source);
 const weightOf = (event: WorkEvent): number => (Number(event.n) > 1 ? Number(event.n) : 1);
 

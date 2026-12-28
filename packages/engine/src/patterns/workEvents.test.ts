@@ -85,8 +85,23 @@ describe('work events: cluster', () => {
     expect(note.examples).toEqual(['mazer#1', 'mazer#11', 'mazer#2']);
     expect(report.prs).toBe(22);
     expect(note.perPr).toBe(0.3182);
-    // Meta kinds (change-admitted, loop-result, pr-merged, pr-opened) are never a pattern.
+    // Meta kinds (change-admitted, loop-result, pr-merged) are never a pattern.
     expect(report.patterns.flatMap((p) => p.kinds).filter((k) => ['change-admitted', 'loop-result', 'pr-merged'].includes(k))).toEqual([]);
+  });
+
+  it('bookkeeping matches the Claude lib isInfo: kinds, review verdict rows (ref :0) and loop: keys never cluster; pr-opened does', () => {
+    const rows = [
+      ...['change-admitted', 'loop-result', 'pr-merged', 'review-verdict', 'emulation-run', 'ci-checked', 'baseline'].map((kind, i) =>
+        event({ kind, key: `k-${kind}`, ref: `mazer#${i}` })
+      ),
+      event({ source: 'review-finding', kind: 'pass', key: 'old-verdict', ref: 'mazer#9@abc:0' }),
+      event({ source: 'review-finding', kind: 'hold', key: 'finding-ten', ref: 'mazer#9@abc:10' }),
+      event({ source: 'pr-gate', kind: 'block', key: 'gate-ref-zero', ref: 'pr-gate:x:0' }),
+      event({ kind: 'verify-fail', key: 'loop:own-row' }),
+      event({ source: 'github', kind: 'pr-opened', key: 'pr', ref: 'mazer#10' })
+    ];
+    const report = buildWorkPatternsReport(rows.map((r) => JSON.stringify(r)).join('\n'), { now: NOW, days: 60 });
+    expect(report.patterns.map((p) => p.key).sort()).toEqual(['finding-ten', 'gate-ref-zero', 'pr']);
   });
 
   it('filters by repo (case-insensitive) and by window; now defaults to the latest event', () => {

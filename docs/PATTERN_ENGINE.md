@@ -18,7 +18,7 @@ An append-only JSONL file (default `.playbook/work-events.jsonl`), one fact per 
 | `ref` | where to look (`repo#n`, commit, run id, file), may be empty |
 | `n` | optional weight (> 1); a reading row carries its count here; absent = 1 |
 
-Readers are tolerant: a line that is not JSON or misses a field is skipped and counted, extra fields are ignored, Windows paths and CRLF are fine. Bookkeeping rows are never clustered and never a judge hit: kinds `change-admitted` (a change made for `key`), `loop-result`, `pr-opened`, `pr-merged` (the judge's merged-PR denominator), `ci-checked`, `baseline`, and any key starting with `loop:`.
+Readers are tolerant: a line that is not JSON or misses a field is skipped and counted, extra fields are ignored, Windows paths and CRLF are fine. Bookkeeping rows are never clustered and never a judge hit (the same set as the Claude lib's `isInfo`): kinds `change-admitted` (a change made for `key`), `loop-result`, `pr-merged` (the judge's merged-PR denominator), `review-verdict` (a reviewer's PASS/HOLD line), `emulation-run` (one harness run), `ci-checked`, `baseline`; rows from source `review-finding` whose `ref` ends `:0` (the verdict by the reviewer's ref rule, whatever their kind); and any key starting with `loop:`. Every other kind, `pr-opened` included, is an occurrence.
 
 Readings: rows from source `session-signal` are periodic readings that cover the `in Nd` days named in their detail (default 7) before their `ts`. Overlapping readings are dropped (newest first; each older one is kept only if it ends a span, less half a day, before the last kept one), over every repo before any repo filter, so each week counts once.
 
@@ -37,7 +37,8 @@ The Claude-side `work-events-lib.cjs` (writer of the machine-local log) and this
 
 - CI: `packages/engine/src/patterns/workEventsParity.test.ts` holds the engine to `expected.json` (merged PRs read as `pr-merged` rows).
 - Locally: `node scripts/work-events-parity.mjs` holds the lib to `expected.json` (SKIP when the lib is absent, e.g. in CI); `--write` regenerates it after an intended change, then the engine test must pass again.
-- Not covered: the one-line brief text (`briefLine` vs `topPatternsForBrief`), and kinds the Claude writer does not emit yet (`change-admitted`, `pr-opened`, `pr-merged`): the lib would cluster those, the engine does not.
+- The fixture carries a row of every bookkeeping class (`pr-merged`, `review-verdict`, `emulation-run`, an old-style `review-finding` verdict with ref `:0` on a judged class, `ci-checked`, `baseline`, `loop-result`), a non-verdict ref `:10`, and a `pr-opened` row, so a narrower or wider bookkeeping list in either side fails parity.
+- Not covered: the one-line brief text (`briefLine` vs `topPatternsForBrief`), and `change-admitted` rows. The engine treats them as bookkeeping because they are the admissions it judges (clustering them would count the admission as a hit of its own class); the lib, which keeps admissions elsewhere, would cluster them. The parity test therefore appends them only to the engine log. Until the lib lists `change-admitted` as info, no writer may put those rows in the log the lib clusters.
 
 ## Feedback and measurement
 

@@ -1,6 +1,6 @@
 {
   "schema": "work-events-parity-cases.v1",
-  "note": "Shared parity fixture: the Claude-side work-events-lib (cluster, judgeClass) and the Playbook engine (clusterWorkEvents, judgeLoop) must give expected.json. pr-records.json is the playbook-pr-paths.json shape; the engine reads it as pr-merged rows.",
+  "note": "Shared parity fixture: the Claude-side work-events-lib (cluster, judgeClass) and the Playbook engine (clusterWorkEvents, judgeLoop) must give expected.json. pr-records.json is the playbook-pr-paths.json shape; the engine reads it as pr-merged rows. Bookkeeping (never clustered, never a judge hit) matches the lib isInfo: kinds ci-checked, loop-result, baseline, pr-merged, review-verdict, emulation-run, review-finding-source rows whose ref ends ':0', and loop: keys. pr-opened rows are occurrences in both. One known exception, kept out of events.jsonl: change-admitted rows are bookkeeping in the engine (they are the admissions it judges) but the lib would cluster them; the test appends them only to the engine log.",
   "judgeSources": [
     "ci-cause",
     "closeout-lesson",
@@ -31,6 +31,11 @@
       "now": "2026-12-27T00:00:00.000Z",
       "days": 60,
       "repo": "web"
+    },
+    {
+      "id": "bookkeeping-10d",
+      "now": "2026-12-27T00:00:00.000Z",
+      "days": 10
     },
     {
       "id": "overlap-14d",
