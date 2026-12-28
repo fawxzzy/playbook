@@ -73,6 +73,12 @@ If `playbook.config.json` is missing, Playbook loads defaults and emits a warnin
           "receipt": ".playbook/emulation-receipt.json",
           "uiPaths": ["optional git pathspecs for UI source; a change after the receipt's appSha makes it stale"]
         }
+      ],
+      "requireAgentEntry": [
+        {
+          "file": "AGENTS.md",
+          "command": "npx playbook"
+        }
       ]
     }
   },
@@ -88,7 +94,7 @@ If `playbook.config.json` is missing, Playbook loads defaults and emits a warnin
 }
 ```
 
-Every key is optional: the loader merges your file over the built-in defaults section by section, so an omitted key keeps its default. The default `verify.policy.rules` is `["protected-doc.governance"]`; `verify.local` and `memory.pressurePolicy` default to the values shown in the schema above; `verify.rules.migrationsAppendOnly`, `verify.rules.generatedFilesInSync` and `verify.rules.requireTestRegistration` default to `[]` (each rule is off until you add an entry; see `docs/REFERENCE/verify-rules.md`); the remaining defaults match the minimal example below.
+Every key is optional: the loader merges your file over the built-in defaults section by section, so an omitted key keeps its default. The default `verify.policy.rules` is `["protected-doc.governance"]`; `verify.local` and `memory.pressurePolicy` default to the values shown in the schema above; `verify.rules.migrationsAppendOnly`, `verify.rules.generatedFilesInSync`, `verify.rules.requireTestRegistration` and `verify.rules.requireAgentEntry` default to `[]` (each rule is off until you add an entry; see `docs/REFERENCE/verify-rules.md`); the remaining defaults match the minimal example below.
 
 Globs in `playbook.config.json` are matched against repo-relative POSIX paths: a leading `./` or `/` is dropped and every backslash is a path separator, so `src\*.ts` means `src/*.ts`. A backslash never escapes a glob character here; the `\*` / `\?` literal escapes exist only in `.playbookignore` (see `docs/commands/ignore.md`).
 

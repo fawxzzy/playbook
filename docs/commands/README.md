@@ -273,6 +273,7 @@ The CLI registry currently also exposes utility commands not treated as part of 
 
 - `demo`
 - `init`
+- `join`
 - `fix`
 - `status`
 - `upgrade`

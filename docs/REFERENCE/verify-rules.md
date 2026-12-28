@@ -158,6 +158,22 @@ Evidence: docs/emulation-harness.json#devices
 Fix: Add a device with category "ipad".
 ```
 
+## `requireAgentEntry`
+
+Opt-in rule that keeps the generated Playbook block in the repo's agent instructions file current. Each entry has an optional `file` (repo-relative, default `AGENTS.md`) and an optional `command` (the Playbook command the block names, default `npx playbook`). The block sits between `<!-- PLAYBOOK:AGENT_ENTRY_START -->` and `<!-- PLAYBOOK:AGENT_ENTRY_END -->` and is rendered only from `playbook.config.json` and the emulation manifests it names; verify re-renders it and compares. `playbook join --write` adds the entry and writes the block (see [`docs/AGENT_ENTRY.md`](../AGENT_ENTRY.md) and [`docs/commands/join.md`](../commands/join.md)).
+
+Failure codes: `agent-entry-path-invalid`, `agent-entry-file-missing`, `agent-entry-markers-missing`, `agent-entry-markers-invalid` and `agent-entry-stale`. The fix is always `<command> join --write` (or repair broken markers by hand). It is off by default (`verify.rules.requireAgentEntry` defaults to `[]`):
+
+```json
+{
+  "verify": {
+    "rules": {
+      "requireAgentEntry": [{ "file": "AGENTS.md", "command": "npx playbook" }]
+    }
+  }
+}
+```
+
 ## `verify.rule.tests.required`
 
 This rule enforces test coverage for CLI command modules and verify-rule modules that appear in the diff against the verify base (any changed file, not only newly added ones; it is a no-op without a resolved base).
