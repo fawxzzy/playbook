@@ -331,7 +331,10 @@ const judgeWindow = (events: WorkEvent[], key: string, repos: readonly string[],
   return { from: new Date(fromMs).toISOString(), to: new Date(toMs).toISOString(), count: otherHits + signalHits, prs, rate: round(exactRate), signalHits, coveredPrs, coveredDays, exactRate };
 };
 
-const publicWindow = ({ exactRate: _exactRate, ...window }: ExactWindow): JudgeWindow => window;
+const publicWindow = (window: ExactWindow): JudgeWindow => {
+  const { from, to, count, prs, rate, signalHits, coveredPrs, coveredDays } = window;
+  return { from, to, count, prs, rate, signalHits, coveredPrs, coveredDays };
+};
 
 /**
  * Judges one admitted change: the class rate per merged PR over the JUDGE_AFTER_DAYS after `admittedAt` against the
