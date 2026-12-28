@@ -5,7 +5,7 @@
 // the ROOT `pnpm test` runs; an invisible-character test then went red in CI (2026-12-28).
 // Usage: pnpm check:all [-- --only <name,name>] [-- --list]
 import { spawnSync } from 'node:child_process';
-import { pathToFileURL } from 'node:url';
+import { isMainModule } from './is-main-module.mjs';
 import { createSpawnPlan } from './windows-spawn.mjs';
 
 /** Order matters: build first (later gates read the built CLI), the root test before the slower doc/release gates. */
@@ -64,6 +64,6 @@ const main = (argv) => {
   return results.every((result) => result.status === 0) ? 0 : 1;
 };
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (isMainModule(import.meta.url)) {
   process.exit(main(process.argv.slice(2)));
 }
