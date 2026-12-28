@@ -9,7 +9,8 @@ import { migrationsAppendOnlyRule } from '../rules/verify/migrationsAppendOnlyRu
 import { generatedFilesInSyncRule } from '../rules/verify/generatedFilesInSyncRule.js';
 import { requireTestRegistrationRule } from '../rules/verify/requireTestRegistrationRule.js';
 import { requireEmulationHarnessRule } from '../rules/verify/requireEmulationHarnessRule.js';
-export const coreVerifyRules = [notesMissingRule, notesEmptyRule, requireNotesOnChangesRule, testsRequiredRule, protectedDocGovernanceRule, releaseVersionGovernanceRule, migrationsAppendOnlyRule, generatedFilesInSyncRule, requireTestRegistrationRule, requireEmulationHarnessRule];
+import { requireAgentEntryRule } from '../rules/verify/requireAgentEntryRule.js';
+export const coreVerifyRules = [notesMissingRule, notesEmptyRule, requireNotesOnChangesRule, testsRequiredRule, protectedDocGovernanceRule, releaseVersionGovernanceRule, migrationsAppendOnlyRule, generatedFilesInSyncRule, requireTestRegistrationRule, requireEmulationHarnessRule, requireAgentEntryRule];
 // Each notice is printed once per process, to stderr only, so --json stdout stays byte-compatible.
 const printedNotices = new Set();
 const emitNotices = (notices) => {

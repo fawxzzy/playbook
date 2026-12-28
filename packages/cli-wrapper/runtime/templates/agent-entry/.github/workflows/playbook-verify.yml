@@ -1,0 +1,26 @@
+name: playbook-verify
+
+# Written by `playbook join`. It is yours after that: join never rewrites an existing workflow.
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install
+        if: hashFiles('package.json') != ''
+        run: {{INSTALL}}
+      - name: Emulation playthrough (writes the receipt verify checks)
+        if: hashFiles('{{PLAYTHROUGH}}') != ''
+        run: {{PLAYTHROUGH_RUN}}
+      - name: Playbook verify
+        run: {{PLAYBOOK}} verify --ci --json
