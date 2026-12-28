@@ -7,6 +7,9 @@ const __dirname = path.dirname(__filename);
 
 const srcRoot = path.resolve(__dirname, '../templates/repo');
 const destRoot = path.resolve(__dirname, '../packages/cli/dist/templates/repo');
+// `playbook join` templates (agent entry block, config defaults, CI workflow, emulation manifest stub).
+const joinSrcRoot = path.resolve(__dirname, '../templates/agent-entry');
+const joinDestRoot = path.resolve(__dirname, '../packages/cli/dist/templates/agent-entry');
 const observerAppSrc = path.resolve(__dirname, '../packages/cli/src/commands/observer/dashboard-app.js');
 const observerAppDest = path.resolve(__dirname, '../packages/cli/dist/commands/observer/dashboard-app.js');
 
@@ -23,6 +26,9 @@ const main = async () => {
 
   await mkdir(destRoot, { recursive: true });
   await cp(srcRoot, destRoot, { recursive: true });
+  await mkdir(joinDestRoot, { recursive: true });
+  await cp(joinSrcRoot, joinDestRoot, { recursive: true });
+  console.log(`Copied join templates: ${joinSrcRoot} -> ${joinDestRoot}`);
   await mkdir(path.dirname(observerAppDest), { recursive: true });
   await cp(observerAppSrc, observerAppDest);
   console.log(`Copied templates: ${srcRoot} -> ${destRoot}`);

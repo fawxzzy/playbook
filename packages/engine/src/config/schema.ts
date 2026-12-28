@@ -51,6 +51,16 @@ export type PlaybookConfig = {
         /** Git pathspecs for UI source; a change there after the receipt's appSha makes it stale (default: whole repo). */
         uiPaths?: string[];
       }>;
+      /**
+       * Opt-in: each entry names an agent instructions file (default AGENTS.md) whose generated Playbook block
+       * must match this config (see docs/AGENT_ENTRY.md; `playbook join --write` refreshes it).
+       */
+      requireAgentEntry: Array<{
+        /** Repo-relative path of the agent instructions file. Default `AGENTS.md`. */
+        file?: string;
+        /** How agents invoke the CLI in this repo, for example `pnpm playbook`. Default `npx playbook`. */
+        command?: string;
+      }>;
     };
   };
   /**
@@ -110,7 +120,8 @@ export const defaultConfig: PlaybookConfig = {
       migrationsAppendOnly: [],
       generatedFilesInSync: [],
       requireTestRegistration: [],
-      requireEmulationHarness: []
+      requireEmulationHarness: [],
+      requireAgentEntry: []
     }
   },
   memory: {

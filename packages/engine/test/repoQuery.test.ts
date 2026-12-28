@@ -925,6 +925,12 @@ describe('queryRepositoryIndex', () => {
           remediationType: 'version-changelog-sync'
         },
         {
+          ruleId: 'requireAgentEntry',
+          area: 'governance',
+          owners: ['docs'],
+          remediationType: 'agent-entry'
+        },
+        {
           ruleId: 'requireEmulationHarness',
           area: 'quality',
           owners: ['testing'],

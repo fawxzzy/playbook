@@ -147,6 +147,16 @@ const commandRunners: Record<
       help: parseFlag(commandArgs, "--help") || parseFlag(commandArgs, "-h"),
     });
   },
+  join: async ({ cwd, commandArgs, format, quiet }) => {
+    const { runJoin } = await import("./join.js");
+    return runJoin(cwd, {
+      format,
+      quiet,
+      write: parseFlag(commandArgs, "--write"),
+      check: parseFlag(commandArgs, "--check"),
+      command: parseOptionValue(commandArgs, "--command"),
+    });
+  },
   analyze: async ({ cwd, ci, explain, format, quiet }) => {
     const { runAnalyze } = await import("./analyze.js");
     return runAnalyze(cwd, { ci, explain, format, quiet });
@@ -744,6 +754,7 @@ const commandRunners: Record<
 const commandOrder = [
   "demo",
   "init",
+  "join",
   "analyze",
   "pilot",
   "analyze-pr",

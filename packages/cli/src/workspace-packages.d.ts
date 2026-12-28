@@ -35,6 +35,13 @@ declare module "@zachariahredfield/playbook-engine" {
   export const formatAnalyzeCi: (...args: any[]) => string;
   export const formatAnalyzeHuman: (...args: any[]) => string;
   export const loadConfig: (...args: any[]) => Promise<any>;
+  export type JoinTemplates = { config: string; agents: string; workflow: string; manifest: string };
+  export type JoinActionKind = 'create' | 'update' | 'unchanged' | 'exists' | 'manual' | 'blocked';
+  export type JoinAction = { path: string; action: JoinActionKind; detail: string; gated: boolean; content?: string };
+  export type JoinPlan = { command: string; actions: JoinAction[]; nextSteps: string[] };
+  export const planJoin: (repoRoot: string, templates: JoinTemplates, options?: { command?: string }) => JoinPlan;
+  export const applyJoinPlan: (repoRoot: string, plan: JoinPlan) => string[];
+  export const joinPlanIsCurrent: (plan: JoinPlan) => boolean;
   export const resolveLocalVerificationCommand: (...args: any[]) => any;
   export const runLocalVerification: (...args: any[]) => any;
   export const readControlPlaneState: (...args: any[]) => any;

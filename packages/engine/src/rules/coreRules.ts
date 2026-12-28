@@ -6,6 +6,7 @@ import { migrationsAppendOnly } from '../verify/rules/migrationsAppendOnly.js';
 import { generatedFilesInSync } from '../verify/rules/generatedFilesInSync.js';
 import { requireTestRegistration } from '../verify/rules/requireTestRegistration.js';
 import { requireEmulationHarness } from '../verify/rules/requireEmulationHarness.js';
+import { requireAgentEntry } from '../agentEntry/agentEntry.js';
 import { getChangedFileStatuses } from '../git/diff.js';
 import { requireTestsForNewCommands } from '../verify/rules/requireTestsForNewCommands.js';
 import { verifyProtectedDocGovernance } from '../verify/rules/protectedDocGovernance.js';
@@ -62,6 +63,16 @@ export const getCoreRules = (config: PlaybookConfig): Rule[] => [
       // Opt-in: no configured entries means nothing to enforce (and no file read).
       if (!rules.length) return { failures: [] };
       return { failures: requireEmulationHarness(repoRoot, rules) };
+    }
+  },
+  {
+    id: 'requireAgentEntry',
+    description: 'Fail when the generated Playbook block in a configured agent instructions file is missing or stale.',
+    check: ({ repoRoot }) => {
+      const entries = config.verify.rules.requireAgentEntry ?? [];
+      // Opt-in: no configured entries means nothing to enforce (and no file read).
+      if (!entries.length) return { failures: [] };
+      return { failures: requireAgentEntry(repoRoot, config, entries) };
     }
   },
   {

@@ -90,6 +90,16 @@ const RULE_REGISTRY: Record<string, RuleMetadata> = {
       remediationType: 'emulation-harness'
     }
   },
+  requireAgentEntry: {
+    id: 'requireAgentEntry',
+    purpose: 'Keep the generated Playbook block in the agent instructions file (AGENTS.md by default) equal to a fresh render of playbook.config.json, so every agent reads current commands and rules.',
+    fix: ['Run `playbook join --write` (with the command the rule entry names) and commit the refreshed block.'],
+    ownership: {
+      area: 'governance',
+      owners: ['docs'],
+      remediationType: 'agent-entry'
+    }
+  },
   'verify.rule.tests.required': {
     id: 'verify.rule.tests.required',
     purpose: 'Require tests for new CLI commands and verify-rule changes.',
