@@ -19,7 +19,7 @@ const readOptionValue = (args: string[], flag: string): string | undefined => {
   return value && !value.startsWith('--') ? value : undefined;
 };
 
-type ParsedArgs = { eventsPath: string; days?: number; repo?: string; now?: Date; limit: number; judge: boolean } | { error: string };
+type ParsedArgs = { eventsPath: string; days?: number; repo?: string; now?: Date; limit: number; judge: boolean; judgeSources: string[] | null } | { error: string };
 
 const parseArgs = (commandArgs: string[]): ParsedArgs => {
   const days = readOptionValue(commandArgs, '--days');
@@ -29,13 +29,16 @@ const parseArgs = (commandArgs: string[]): ParsedArgs => {
   if (days !== undefined && !/^[1-9]\d*$/.test(days)) return { error: `--days must be a positive whole number (got ${days})` };
   if (limit !== undefined && !/^[1-9]\d*$/.test(limit)) return { error: `--limit must be a positive whole number (got ${limit})` };
   if (now !== undefined && Number.isNaN(Date.parse(now))) return { error: `--now must be an ISO date or date-time (got ${now})` };
+  if (commandArgs.includes('--judge-sources') && !readOptionValue(commandArgs, '--judge-sources')) return { error: '--judge-sources needs a comma-separated list of sources' };
+  const judgeSources = readOptionValue(commandArgs, '--judge-sources');
   return {
     eventsPath: readOptionValue(commandArgs, '--events') ?? DEFAULT_WORK_EVENTS_PATH,
     days: days === undefined ? undefined : Number(days),
     repo: readOptionValue(commandArgs, '--repo'),
     now: now === undefined ? undefined : new Date(now),
     limit: limit === undefined ? DEFAULT_LIMIT : Number(limit),
-    judge: commandArgs.includes('--judge')
+    judge: commandArgs.includes('--judge'),
+    judgeSources: judgeSources === undefined ? null : judgeSources.split(',').map((s) => s.trim()).filter(Boolean)
   };
 };
 
@@ -57,7 +60,7 @@ const printText = (report: WorkPatternsReport & { eventsFile: { path: string; fo
   if (report.judgements) {
     if (report.judgements.length === 0) console.log('No change-admitted events to judge.');
     for (const j of report.judgements) {
-      console.log(`Judge ${j.key} (admitted ${j.admittedAt.slice(0, 10)}${j.ref ? `, ${j.ref}` : ''}): ${j.verdict.toUpperCase()} (${j.reason}); ${j.basis} baseline ${j.baseline.rate} (${j.baseline.count}) -> after ${j.after.rate} (${j.after.count}), drop ${j.drop === null ? '-' : `${Math.round(j.drop * 100)}%`}`);
+      console.log(`Judge ${j.key} (admitted ${j.admittedAt.slice(0, 10)}${j.ref ? `, ${j.ref}` : ''}): ${j.verdict.toUpperCase()} (${j.reason}); per merged PR, baseline ${j.baseline.rate} (${j.baseline.count}/${j.baseline.prs}) -> after ${j.after.rate} (${j.after.count}/${j.after.prs}), drop ${j.drop === null ? '-' : `${Math.round(j.drop * 100)}%`}`);
     }
   }
 };
@@ -78,7 +81,7 @@ export const runPatternsWorkEvents = (cwd: string, commandArgs: string[], option
   const absolute = path.resolve(cwd, parsed.eventsPath);
   const found = fs.existsSync(absolute) && fs.statSync(absolute).isFile();
   const text = found ? fs.readFileSync(absolute, 'utf8') : '';
-  const report = buildWorkPatternsReport(text, { now: parsed.now, days: parsed.days, repo: parsed.repo, judge: parsed.judge, limit: parsed.limit });
+  const report = buildWorkPatternsReport(text, { now: parsed.now, days: parsed.days, repo: parsed.repo, judge: parsed.judge, judgeSources: parsed.judgeSources, limit: parsed.limit });
   // The path as given (separators normalised), never machine-specific absolute output for the default.
   const payload = { ...report, eventsFile: { path: parsed.eventsPath.replace(/\\/g, '/'), found } };
   if (options.format === 'json') {

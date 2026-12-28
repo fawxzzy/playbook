@@ -37,7 +37,7 @@ const emitError = (cwd: string, options: PatternsOptions, message: string): numb
 };
 
 const printHelp = (): void => {
-  console.log('playbook patterns [--events <path>] [--days <n>] [--repo <id>] [--now <iso>] [--limit <n>] [--judge] [--json]: rank recurring classes in a work-event.v1 log (default .playbook/work-events.jsonl) and judge admitted changes');
+  console.log('playbook patterns [--events <path>] [--days <n>] [--repo <id>] [--now <iso>] [--limit <n>] [--judge [--judge-sources a,b]] [--json]: rank recurring classes in a work-event.v1 log (default .playbook/work-events.jsonl) and judge admitted changes');
   console.log('playbook patterns subcommands: list | show <id> | related <id> | layers | score | top [--limit <n>] | outcomes <patternId> | doctrine-candidates | candidates [show <id>|unmatched|link|cross-repo|generalized|portability] | anti-patterns | proposals | convergence [--intent <value>] [--constraint <value>] [--resolution <value>] [--min-confidence <n>] | transfer export --pattern <id> --target-repo <repo-id> [--risk-class <level>] [--sanitization-status <status>] | transfer import --file <path> --repo <repo-id> [--repo-tag <tag>] | cross-repo [--repo <path-or-slug>] | portability | generalized | repo-delta --left <repoId> --right <repoId> | promote --id <pattern-id> --decision approve|reject | csia [--from <path>] [--regime <id>] [--primitive compute|simulate|interpret|adapt] | verta [gate --file <candidate-record.json>]');
 };
 

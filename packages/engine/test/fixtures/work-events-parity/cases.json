@@ -1,0 +1,118 @@
+{
+  "schema": "work-events-parity-cases.v1",
+  "note": "Shared parity fixture: the Claude-side work-events-lib (cluster, judgeClass) and the Playbook engine (clusterWorkEvents, judgeLoop) must give expected.json. pr-records.json is the playbook-pr-paths.json shape; the engine reads it as pr-merged rows. Bookkeeping (never clustered, never a judge hit) matches the lib isInfo: kinds ci-checked, loop-result, baseline, pr-merged, review-verdict, emulation-run, review-finding-source rows whose ref ends ':0', and loop: keys. pr-opened rows are occurrences in both. One known exception, kept out of events.jsonl: change-admitted rows are bookkeeping in the engine (they are the admissions it judges) but the lib would cluster them; the test appends them only to the engine log.",
+  "judgeSources": [
+    "ci-cause",
+    "closeout-lesson",
+    "emulation-receipt",
+    "pr-gate",
+    "review-finding",
+    "session-signal"
+  ],
+  "cluster": [
+    {
+      "id": "all-30d",
+      "now": "2026-12-27T00:00:00.000Z",
+      "days": 30
+    },
+    {
+      "id": "all-60d",
+      "now": "2026-12-27T00:00:00.000Z",
+      "days": 60
+    },
+    {
+      "id": "mazer-60d",
+      "now": "2026-12-27T00:00:00.000Z",
+      "days": 60,
+      "repo": "mazer"
+    },
+    {
+      "id": "web-60d",
+      "now": "2026-12-27T00:00:00.000Z",
+      "days": 60,
+      "repo": "web"
+    },
+    {
+      "id": "bookkeeping-10d",
+      "now": "2026-12-27T00:00:00.000Z",
+      "days": 10
+    },
+    {
+      "id": "overlap-14d",
+      "now": "2026-11-21T00:00:00.000Z",
+      "days": 14
+    }
+  ],
+  "judge": {
+    "nows": [
+      "2026-12-27T00:00:00.000Z",
+      "2027-01-10T00:00:00.000Z"
+    ],
+    "admissions": [
+      {
+        "id": "note-mazer",
+        "key": "missing-playbook-note",
+        "repos": [
+          "mazer"
+        ],
+        "admittedAt": "2026-12-01T00:00:00.000Z"
+      },
+      {
+        "id": "stale-all",
+        "key": "stale-generated-export",
+        "repos": [
+          "*"
+        ],
+        "admittedAt": "2026-12-01T00:00:00.000Z"
+      },
+      {
+        "id": "sleep-all",
+        "key": "sleep-polling",
+        "repos": [
+          "*"
+        ],
+        "admittedAt": "2026-12-01T00:00:00.000Z"
+      },
+      {
+        "id": "denied-fitness",
+        "key": "tool-denied",
+        "repos": [
+          "fitness"
+        ],
+        "admittedAt": "2026-12-01T00:00:00.000Z"
+      },
+      {
+        "id": "corrections-mazer",
+        "key": "user-repeat-correction",
+        "repos": [
+          "mazer"
+        ],
+        "admittedAt": "2026-11-15T00:00:00.000Z"
+      },
+      {
+        "id": "never-seen",
+        "key": "never-seen-class",
+        "repos": [
+          "mazer"
+        ],
+        "admittedAt": "2026-12-01T00:00:00.000Z"
+      },
+      {
+        "id": "crlf-ledger-only",
+        "key": "crlf-line-endings",
+        "repos": [
+          "*"
+        ],
+        "admittedAt": "2026-12-01T00:00:00.000Z"
+      },
+      {
+        "id": "pin-all",
+        "key": "source-pin-test",
+        "repos": [
+          "*"
+        ],
+        "admittedAt": "2026-12-20T00:00:00.000Z"
+      }
+    ]
+  }
+}

@@ -5,18 +5,35 @@
 export const WORK_EVENT_SCHEMA = 'work-event.v1' as const;
 
 /**
- * Event kinds that describe the loop or the PR flow, not a recurrence: never clustered.
- * pr-opened / pr-merged only feed the per-PR denominator (any event's PR ref counts toward it).
+ * Event kinds that are bookkeeping, not a recurrence: never clustered, never a judge hit. Same set as the Claude-side lib's
+ * INFO_KINDS (work-events-lib isInfo), held by the shared parity fixture, plus change-admitted (the admissions the judge reads;
+ * the lib does not see those rows yet). pr-merged rows are the judge's per-PR denominator; review-verdict is a reviewer's
+ * PASS/HOLD line; emulation-run is one harness run; ci-checked and baseline are writer bookkeeping rows.
+ * Also bookkeeping: keys starting with `loop:` (the loop's own rows) and review-finding rows whose ref ends `:0` (the verdict
+ * by the reviewer's ref rule; rows written before kind review-verdict existed), see isBookkeeping.
+ * pr-opened is NOT bookkeeping (the lib clusters it).
  */
-export const WORK_EVENT_META_KINDS = ['change-admitted', 'loop-result', 'pr-opened', 'pr-merged'] as const;
+export const WORK_EVENT_META_KINDS = ['change-admitted', 'loop-result', 'pr-merged', 'review-verdict', 'emulation-run', 'ci-checked', 'baseline'] as const;
+
+/**
+ * Sources whose rows are periodic readings: each covers the `in Nd` days named in its detail (default 7) before its ts, and
+ * carries its count as the weight `n`. Overlapping readings are dropped so each week counts once (see dedupeReadings).
+ */
+export const WORK_EVENT_READING_SOURCES = ['session-signal'] as const;
 
 export const JUDGE_BASELINE_DAYS = 30;
 export const JUDGE_AFTER_DAYS = 14;
 export const JUDGE_MIN_DROP = 0.3;
+/** Both windows need at least this many merged PRs (and, for a reading class, this many inside the covered days). */
+export const JUDGE_MIN_PRS = 8;
 
 const DAY_MS = 86_400_000;
 const MAX_EXAMPLES = 3;
 const MAX_INVALID_LINES_REPORTED = 20;
+const MAX_WEIGHT = 100_000;
+/** Weekly readings jitter by seconds to minutes; half a day of overlap between two readings is tolerated. */
+const READING_GAP_SLACK_MS = 12 * 3_600_000;
+const DEFAULT_READING_DAYS = 7;
 
 export type WorkEvent = {
   schema: typeof WORK_EVENT_SCHEMA;
@@ -27,6 +44,8 @@ export type WorkEvent = {
   key: string;
   detail: string;
   ref: string;
+  /** Optional weight (> 1); a reading row carries its count here. Absent = 1. */
+  n?: number;
 };
 
 export type ParsedWorkEvents = {
@@ -41,7 +60,10 @@ export type ParsedWorkEvents = {
 
 export type WorkPattern = {
   key: string;
+  /** Weighted occurrences (sum of `n`, 1 per row without one). */
   count: number;
+  /** Rows in the cluster. */
+  rows: number;
   sourceCount: number;
   sources: string[];
   repos: string[];
@@ -55,19 +77,32 @@ export type WorkPattern = {
 
 export type WorkWindow = { from: string; to: string; days: number };
 
-export type JudgeWindow = { from: string; to: string; count: number; prs: number; rate: number };
+/**
+ * One judge window. count = weighted hits of the class; prs = merged PRs (pr-merged rows) in the window.
+ * Reading hits (signalHits, part of count) are divided by the PRs merged inside the days the kept readings cover
+ * (coveredPrs over coveredDays), other hits by prs; rate is the sum of the two per-PR rates.
+ */
+export type JudgeWindow = { from: string; to: string; count: number; prs: number; rate: number; signalHits: number; coveredPrs: number; coveredDays: number };
+
+export type LoopJudgementReason = 'dropped' | 'not-dropped' | 'no-baseline' | 'window-open' | 'too-few-prs' | 'too-few-covered-prs' | 'no-admission-date';
 
 export type LoopJudgement = {
   key: string;
+  /** Repos judged; ['*'] = every repo. */
+  repos: string[];
   admittedAt: string;
   ref: string;
   verdict: 'renew' | 'expire' | 'pending';
-  reason: 'dropped' | 'not-dropped' | 'no-baseline' | 'window-open';
-  basis: 'per-pr' | 'per-day';
+  reason: LoopJudgementReason;
   baseline: JudgeWindow;
   after: JudgeWindow;
-  /** Fractional drop of the rate, baseline to after (0.5 = halved); null without a baseline. */
+  /** Fractional drop of the per-PR rate, baseline to after (0.5 = halved; negative = rose); null when the baseline rate is 0. */
   drop: number | null;
+};
+
+export type JudgeOptions = {
+  /** Only rows from these sources count as hits (default: every source). Bookkeeping kinds never count. */
+  sources?: readonly string[] | null;
 };
 
 export type WorkPatternsReport = {
@@ -101,7 +136,7 @@ export const validateWorkEvent = (value: unknown): WorkEvent | null => {
   for (const field of ['detail', 'ref'] as const) {
     if (!isText(v[field], true)) return null;
   }
-  return {
+  const event: WorkEvent = {
     schema: WORK_EVENT_SCHEMA,
     ts: v.ts as string,
     repo: v.repo as string,
@@ -111,6 +146,9 @@ export const validateWorkEvent = (value: unknown): WorkEvent | null => {
     detail: v.detail as string,
     ref: v.ref as string
   };
+  const n = Number(v.n);
+  if (v.n !== undefined && v.n !== null && Number.isFinite(n) && n > 1) event.n = Math.min(MAX_WEIGHT, n);
+  return event;
 };
 
 /** Parses JSONL text (LF or CRLF, optional BOM). Bad lines are skipped and counted, never thrown. */
@@ -142,6 +180,12 @@ export const parseWorkEvents = (text: string): ParsedWorkEvents => {
 };
 
 const isMeta = (event: WorkEvent): boolean => (WORK_EVENT_META_KINDS as readonly string[]).includes(event.kind);
+/** A review-finding row whose ref ends `:0` is the review verdict (finding 0), whatever its kind. */
+const isReviewVerdictRow = (event: WorkEvent): boolean => event.source === 'review-finding' && /:0$/.test(event.ref);
+/** Never a pattern and never a judge hit: meta/bookkeeping kinds, review verdict rows and the loop's own `loop:` keys. */
+const isBookkeeping =(event: WorkEvent): boolean => isMeta(event) || isReviewVerdictRow(event) || event.key.startsWith('loop:');
+const isReading = (event: WorkEvent): boolean => (WORK_EVENT_READING_SOURCES as readonly string[]).includes(event.source);
+const weightOf = (event: WorkEvent): number => (Number(event.n) > 1 ? Number(event.n) : 1);
 
 const PR_REF_PATTERNS = [/(?:^|[\s(])([A-Za-z0-9_.-]+(?:\/[A-Za-z0-9_.-]+)?)?#(\d+)\b/, /\/pull\/(\d+)\b/];
 
@@ -158,9 +202,10 @@ export const prIdOf = (event: WorkEvent): string | null => {
 
 const round = (value: number): number => Math.round(value * 10_000) / 10_000;
 
-const inRange = (event: WorkEvent, fromMs: number, toMs: number, inclusiveEnd: boolean): boolean => {
+/** Half-open [fromMs, toMs). */
+const inWindow = (event: WorkEvent, fromMs: number, toMs: number): boolean => {
   const at = epochOf(event.ts);
-  return at >= fromMs && (inclusiveEnd ? at <= toMs : at < toMs);
+  return at >= fromMs && at < toMs;
 };
 
 const countPrs = (events: WorkEvent[]): number => new Set(events.map(prIdOf).filter((id): id is string => id !== null)).size;
@@ -172,22 +217,60 @@ const filterRepo = (events: WorkEvent[], repo: string | null): WorkEvent[] =>
 
 const uniqueSorted = (values: string[]): string[] => [...new Set(values)].sort((a, b) => a.localeCompare(b));
 
+const readingDaysOf = (event: WorkEvent): number => Number((/\bin (\d+)d\b/.exec(event.detail) ?? [])[1]) || DEFAULT_READING_DAYS;
+
+/** Reading timestamp -> the longest span (days) any row of that reading names, over reading rows in [fromMs, toMs). */
+const readingSpans = (events: WorkEvent[], fromMs: number, toMs: number): Map<number, number> => {
+  const spans = new Map<number, number>();
+  for (const event of events) {
+    if (!isReading(event) || !inWindow(event, fromMs, toMs)) continue;
+    const at = epochOf(event.ts);
+    spans.set(at, Math.max(spans.get(at) ?? 0, readingDaysOf(event)));
+  }
+  return spans;
+};
+
 /**
- * Clusters non-meta events by key. Rank: distinct sources desc, then count desc, then key asc.
- * perPr divides by the distinct PRs named by ANY event in the window (null when none); perDay by the window length.
+ * Drops overlapping readings in [fromMs, toMs): newest reading first, then each older one only if it ends at least its span
+ * (less half a day of slack) before the last kept one, so every calendar week counts once. Readings are chosen over ALL reading
+ * rows given (any repo, any class), so a repo or class filter afterwards sees the same readings. Other rows pass through.
  */
-export const clusterWorkEvents = (events: WorkEvent[], window: { fromMs: number; toMs: number; days: number }): { patterns: WorkPattern[]; prs: number; inWindow: WorkEvent[] } => {
-  const inWindow = events.filter((event) => inRange(event, window.fromMs, window.toMs, true)).sort(byTs);
-  const prs = countPrs(inWindow);
+export const dedupeReadings = (events: WorkEvent[], fromMs: number, toMs: number): WorkEvent[] => {
+  const spans = readingSpans(events, fromMs, toMs);
+  const keep = new Set<number>();
+  let floor = Number.POSITIVE_INFINITY;
+  for (const at of [...spans.keys()].sort((a, b) => b - a)) {
+    if (at > floor) continue;
+    keep.add(at);
+    floor = at - (spans.get(at) as number) * DAY_MS + READING_GAP_SLACK_MS;
+  }
+  return events.filter((event) => !isReading(event) || keep.has(epochOf(event.ts)));
+};
+
+/**
+ * Clusters events in [fromMs, toMs] by key (bookkeeping rows excluded, overlapping readings dropped first, then the optional
+ * repo filter). Rank: distinct sources desc, then weighted count desc, then key asc.
+ * perPr divides the weighted count by the distinct PRs named by ANY event in the window (null when none); perDay by the window length.
+ */
+export const clusterWorkEvents = (
+  events: WorkEvent[],
+  window: { fromMs: number; toMs: number; days: number },
+  repo: string | null = null
+): { patterns: WorkPattern[]; prs: number; inWindow: WorkEvent[] } => {
+  const endMs = window.toMs + 1;
+  const kept = filterRepo(dedupeReadings(events, window.fromMs, endMs), repo);
+  const inWin = kept.filter((event) => inWindow(event, window.fromMs, endMs)).sort(byTs);
+  const prs = countPrs(inWin);
   const groups = new Map<string, WorkEvent[]>();
-  for (const event of inWindow) {
-    if (isMeta(event)) continue;
+  for (const event of inWin) {
+    if (isBookkeeping(event)) continue;
     const group = groups.get(event.key) ?? [];
     group.push(event);
     groups.set(event.key, group);
   }
   const patterns = [...groups.entries()].map(([key, group]): WorkPattern => {
     const sources = uniqueSorted(group.map((event) => event.source));
+    const count = group.reduce((sum, event) => sum + weightOf(event), 0);
     const examples: string[] = [];
     for (const event of [group[0], group[group.length - 1], ...group]) {
       if (examples.length >= MAX_EXAMPLES) break;
@@ -195,7 +278,8 @@ export const clusterWorkEvents = (events: WorkEvent[], window: { fromMs: number;
     }
     return {
       key,
-      count: group.length,
+      count,
+      rows: group.length,
       sourceCount: sources.length,
       sources,
       repos: uniqueSorted(group.map((event) => event.repo)),
@@ -203,63 +287,121 @@ export const clusterWorkEvents = (events: WorkEvent[], window: { fromMs: number;
       firstSeen: group[0].ts,
       lastSeen: group[group.length - 1].ts,
       examples,
-      perPr: prs > 0 ? round(group.length / prs) : null,
-      perDay: round(group.length / Math.max(1, window.days))
+      perPr: prs > 0 ? round(count / prs) : null,
+      perDay: round(count / Math.max(1, window.days))
     };
   });
   patterns.sort((a, b) => b.sourceCount - a.sourceCount || b.count - a.count || a.key.localeCompare(b.key));
-  return { patterns, prs, inWindow };
+  return { patterns, prs, inWindow: inWin };
 };
 
-const judgeWindow = (all: WorkEvent[], key: string, fromMs: number, toMs: number, days: number, basis: 'per-pr' | 'per-day'): JudgeWindow => {
-  const slice = all.filter((event) => inRange(event, fromMs, toMs, false));
-  const count = slice.filter((event) => !isMeta(event) && event.key === key).length;
-  const prs = countPrs(slice);
-  const rate = basis === 'per-pr' ? (prs > 0 ? count / prs : 0) : count / days;
-  return { from: new Date(fromMs).toISOString(), to: new Date(toMs).toISOString(), count, prs, rate: round(rate) };
+const matchesRepos = (event: WorkEvent, repos: readonly string[]): boolean => repos.includes('*') || repos.includes(event.repo);
+
+/** Distinct merged PRs (pr-merged rows) in [fromMs, toMs) for `repos`; a row whose ref names no PR counts once by its ref/ts. */
+const mergedPrs = (events: WorkEvent[], repos: readonly string[], fromMs: number, toMs: number): number =>
+  new Set(
+    events
+      .filter((event) => event.kind === 'pr-merged' && matchesRepos(event, repos) && inWindow(event, fromMs, toMs))
+      .map((event) => prIdOf(event) ?? `${event.repo}|${event.ref}|${event.ts}`)
+  ).size;
+
+/** Union of [start, end) intervals, merged and sorted. */
+const unionIntervals = (intervals: Array<[number, number]>): Array<[number, number]> => {
+  const out: Array<[number, number]> = [];
+  for (const [start, end] of [...intervals].sort((a, b) => a[0] - b[0])) {
+    const last = out[out.length - 1];
+    if (last && start <= last[1]) last[1] = Math.max(last[1], end);
+    else out.push([start, end]);
+  }
+  return out;
+};
+
+type ExactWindow = JudgeWindow & { exactRate: number };
+
+/** Weighted hits of `key` in [fromMs, toMs) for `repos`, per merged PR (reading hits per PR merged inside the covered days). */
+const judgeWindow = (events: WorkEvent[], key: string, repos: readonly string[], fromMs: number, toMs: number, options: JudgeOptions): ExactWindow => {
+  const kept = dedupeReadings(events, fromMs, toMs);
+  let otherHits = 0;
+  let signalHits = 0;
+  for (const event of kept) {
+    if (event.key !== key || isBookkeeping(event) || !matchesRepos(event, repos) || !inWindow(event, fromMs, toMs)) continue;
+    if (options.sources && !options.sources.includes(event.source)) continue;
+    if (isReading(event)) signalHits += weightOf(event);
+    else otherHits += weightOf(event);
+  }
+  const covered = unionIntervals([...readingSpans(kept, fromMs, toMs).entries()].map(([at, days]): [number, number] => [at - days * DAY_MS, at + 1]));
+  const coveredPrs = covered.reduce((sum, [a, b]) => sum + mergedPrs(events, repos, a, b), 0);
+  const coveredDays = Math.round((covered.reduce((sum, [a, b]) => sum + (b - a), 0) / DAY_MS) * 10) / 10;
+  const prs = mergedPrs(events, repos, fromMs, toMs);
+  const exactRate = (prs ? otherHits / prs : 0) + (coveredPrs ? signalHits / coveredPrs : 0);
+  return { from: new Date(fromMs).toISOString(), to: new Date(toMs).toISOString(), count: otherHits + signalHits, prs, rate: round(exactRate), signalHits, coveredPrs, coveredDays, exactRate };
+};
+
+const publicWindow = (window: ExactWindow): JudgeWindow => {
+  const { from, to, count, prs, rate, signalHits, coveredPrs, coveredDays } = window;
+  return { from, to, count, prs, rate, signalHits, coveredPrs, coveredDays };
 };
 
 /**
- * Judges one admitted change: the class rate over the JUDGE_AFTER_DAYS after `admittedAt` against the
- * JUDGE_BASELINE_DAYS before it. renew when the rate fell by at least JUDGE_MIN_DROP; expire otherwise
- * (or with no baseline); pending while the after-window is still open at `now`. Deterministic given `now`.
+ * Judges one admitted change: the class rate per merged PR over the JUDGE_AFTER_DAYS after `admittedAt` against the
+ * JUDGE_BASELINE_DAYS before it. Order: pending while the after-window is open at `now`; expire with fewer than JUDGE_MIN_PRS
+ * merged PRs on either side (or, for a reading class, inside the covered days); expire with no baseline hits; renew when the
+ * rate fell by at least JUDGE_MIN_DROP; expire otherwise. Deterministic given `now`. Same method as the Claude-side
+ * work-events-lib judgeClass (parity fixture: test/fixtures/work-events-parity).
  */
 export const judgeLoop = (
   events: WorkEvent[],
-  change: { key: string; admittedAt: string; ref?: string },
-  now: Date
+  change: { key: string; admittedAt: string; ref?: string; repos?: readonly string[] },
+  now: Date,
+  options: JudgeOptions = {}
 ): LoopJudgement => {
+  const repos = change.repos && change.repos.length ? [...change.repos] : ['*'];
   const admittedMs = epochOf(change.admittedAt);
-  const baseFrom = admittedMs - JUDGE_BASELINE_DAYS * DAY_MS;
+  const nowMs = now.getTime();
   const afterTo = admittedMs + JUDGE_AFTER_DAYS * DAY_MS;
-  const slices = [events.filter((e) => inRange(e, baseFrom, admittedMs, false)), events.filter((e) => inRange(e, admittedMs, afterTo, false))];
-  const basis: 'per-pr' | 'per-day' = slices.every((slice) => countPrs(slice) > 0) ? 'per-pr' : 'per-day';
-  const baseline = judgeWindow(events, change.key, baseFrom, admittedMs, JUDGE_BASELINE_DAYS, basis);
-  const after = judgeWindow(events, change.key, admittedMs, afterTo, JUDGE_AFTER_DAYS, basis);
-  const common = { key: change.key, admittedAt: new Date(admittedMs).toISOString(), ref: change.ref ?? '', basis, baseline, after };
-  const exactBase = basis === 'per-pr' ? baseline.count / Math.max(1, baseline.prs) : baseline.count / JUDGE_BASELINE_DAYS;
-  const exactAfter = basis === 'per-pr' ? (after.prs > 0 ? after.count / after.prs : 0) : after.count / JUDGE_AFTER_DAYS;
-  const drop = baseline.count > 0 ? round((exactBase - exactAfter) / exactBase) : null;
-  if (now.getTime() < afterTo) return { ...common, verdict: 'pending', reason: 'window-open', drop };
-  if (drop === null) return { ...common, verdict: 'expire', reason: 'no-baseline', drop };
-  const dropped = (exactBase - exactAfter) / exactBase >= JUDGE_MIN_DROP - 1e-9;
-  return { ...common, verdict: dropped ? 'renew' : 'expire', reason: dropped ? 'dropped' : 'not-dropped', drop };
+  const empty: ExactWindow = { from: '', to: '', count: 0, prs: 0, rate: 0, signalHits: 0, coveredPrs: 0, coveredDays: 0, exactRate: 0 };
+  if (!Number.isFinite(admittedMs)) {
+    return { key: change.key, repos, admittedAt: change.admittedAt, ref: change.ref ?? '', verdict: 'expire', reason: 'no-admission-date', baseline: publicWindow(empty), after: publicWindow(empty), drop: null };
+  }
+  const baseline = judgeWindow(events, change.key, repos, admittedMs - JUDGE_BASELINE_DAYS * DAY_MS, admittedMs, options);
+  const after = judgeWindow(events, change.key, repos, admittedMs, Math.min(afterTo, nowMs), options);
+  const change_ = baseline.exactRate ? after.exactRate / baseline.exactRate - 1 : null;
+  const result = (verdict: LoopJudgement['verdict'], reason: LoopJudgementReason): LoopJudgement => ({
+    key: change.key,
+    repos,
+    admittedAt: new Date(admittedMs).toISOString(),
+    ref: change.ref ?? '',
+    verdict,
+    reason,
+    baseline: publicWindow(baseline),
+    after: publicWindow(after),
+    // + 0 turns -0 (no change) into 0
+    drop: change_ === null ? null : round(-change_) + 0
+  });
+  if (nowMs < afterTo) return result('pending', 'window-open');
+  if (baseline.prs < JUDGE_MIN_PRS || after.prs < JUDGE_MIN_PRS) return result('expire', 'too-few-prs');
+  if ((baseline.signalHits || after.signalHits) && (baseline.coveredPrs < JUDGE_MIN_PRS || after.coveredPrs < JUDGE_MIN_PRS)) return result('expire', 'too-few-covered-prs');
+  if (!baseline.count) return result('expire', 'no-baseline');
+  if ((change_ as number) <= -JUDGE_MIN_DROP) return result('renew', 'dropped');
+  return result('expire', 'not-dropped');
 };
 
-/** Judges every `change-admitted` event (its key names the targeted class), oldest first. */
-export const judgeAdmittedChanges = (events: WorkEvent[], now: Date): LoopJudgement[] =>
+/** The repos a change-admitted row targets: its repo, or every repo for `global` / `*`. */
+const reposOfChange = (event: WorkEvent): string[] => (event.repo === 'global' || event.repo === '*' ? ['*'] : [event.repo]);
+
+/** Judges every `change-admitted` event (its key names the targeted class, its repo the scope), oldest first. */
+export const judgeAdmittedChanges = (events: WorkEvent[], now: Date, options: JudgeOptions = {}): LoopJudgement[] =>
   events
     .filter((event) => event.kind === 'change-admitted')
     .sort(byTs)
-    .map((event) => judgeLoop(events, { key: event.key, admittedAt: event.ts, ref: event.ref }, now));
+    .map((event) => judgeLoop(events, { key: event.key, admittedAt: event.ts, ref: event.ref, repos: reposOfChange(event) }, now, options));
 
-export type WorkPatternsOptions = { now?: Date; days?: number; repo?: string | null; judge?: boolean; limit?: number };
+export type WorkPatternsOptions = { now?: Date; days?: number; repo?: string | null; judge?: boolean; limit?: number; judgeSources?: readonly string[] | null };
 
 /** Parse + filter + cluster (+ judge). `now` defaults to the latest valid event, so output depends only on the input. */
 export const buildWorkPatternsReport = (text: string, options: WorkPatternsOptions = {}): WorkPatternsReport => {
   const parsed = parseWorkEvents(text);
   const repo = options.repo?.trim() ? options.repo.trim() : null;
-  const events = filterRepo(parsed.events, repo);
   const days = options.days && options.days > 0 ? Math.floor(options.days) : 30;
   let nowSource: WorkPatternsReport['nowSource'] = 'option';
   let nowMs = options.now?.getTime();
@@ -269,7 +411,8 @@ export const buildWorkPatternsReport = (text: string, options: WorkPatternsOptio
     nowMs = Number.isFinite(latest) ? latest : 0;
   }
   const fromMs = nowMs - days * DAY_MS;
-  const { patterns, prs, inWindow } = clusterWorkEvents(events, { fromMs, toMs: nowMs, days });
+  // readings are deduped over every repo before the repo filter, so a filtered report sees the same readings
+  const { patterns, prs, inWindow: inWin } = clusterWorkEvents(parsed.events, { fromMs, toMs: nowMs, days }, repo);
   const report: WorkPatternsReport = {
     schemaVersion: '1.0',
     command: 'patterns',
@@ -278,11 +421,14 @@ export const buildWorkPatternsReport = (text: string, options: WorkPatternsOptio
     nowSource,
     window: { from: new Date(fromMs).toISOString(), to: new Date(nowMs).toISOString(), days },
     repo,
-    events: { lines: parsed.lines, valid: parsed.events.length, invalid: parsed.invalid, invalidLines: parsed.invalidLines, inWindow: inWindow.length },
+    events: { lines: parsed.lines, valid: parsed.events.length, invalid: parsed.invalid, invalidLines: parsed.invalidLines, inWindow: inWin.length },
     prs,
     patterns: options.limit && options.limit > 0 ? patterns.slice(0, options.limit) : patterns
   };
-  if (options.judge) report.judgements = judgeAdmittedChanges(events, new Date(nowMs));
+  if (options.judge) {
+    const judgements = judgeAdmittedChanges(parsed.events, new Date(nowMs), { sources: options.judgeSources ?? null });
+    report.judgements = repo ? judgements.filter((j) => j.repos.includes('*') || j.repos.some((r) => r.toLowerCase() === repo.toLowerCase())) : judgements;
+  }
   return report;
 };
 

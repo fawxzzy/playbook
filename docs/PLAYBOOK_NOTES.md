@@ -2,6 +2,13 @@
 
 Rule (2026-12-28): a note records value or a decision only: WHAT changed, WHY (the problem or evidence behind it) and the boundary or decision taken. Do not add maturity-ladder or progress-percentage notes (for example "doctrine pairing now at 100%"), and do not restate a capability's status; the 2026-12-28 value audit found the earlier series of those carried no value information. If you cannot name the problem a change solved, it does not need a note.
 
+## 2026-12-28 - One engine: parity with the Claude-side work-events lib
+
+- WHAT: the engine (`packages/engine/src/patterns/workEvents.ts`) adopted the Claude-side lib's method (weights `n`, overlapping-reading dedupe, bookkeeping kinds, merged-PR judge with an 8-PR minimum and covered-day denominators); shared fixture `packages/engine/test/fixtures/work-events-parity/`; CI test `workEventsParity.test.ts`; local Claude-side check `node scripts/work-events-parity.mjs`.
+- WHY: PLAYBOOK_SPEC 4.2 "one engine": the Claude side is to call `playbook patterns --json`, and the two implementations disagreed on weights, readings, bookkeeping rows and the judge denominator.
+- Decision: where they disagreed the lib won, because its method is the one tuned on the real log (the 2026-12-28 overlapping-reading fix); the engine keeps its extras (`perPr`, `perDay`, examples, tolerant reader). Judge hit sources stay open by default; the Claude side passes its occurrence sources with `--judge-sources`. Not covered by parity: the brief text, and `change-admitted` rows (bookkeeping in the engine because they are the admissions it judges; the lib would cluster them, so the lib should add them to `INFO_KINDS`).
+- Review fix (same day): bookkeeping was narrower than the lib's `isInfo`; the engine now also skips `review-verdict`, `emulation-run` and `review-finding` rows whose ref ends `:0`, and clusters `pr-opened` as the lib does. Failure mode: a parity fixture that lacks a row class proves nothing about it; the fixture now carries every bookkeeping kind, and the engine test went red on it before the fix.
+
 ## 2026-12-28 - Work-event pattern engine
 
 - WHAT: contract `work-event.v1`, pure engine `packages/engine/src/patterns/workEvents.ts`, and bare `playbook patterns` (no subcommand) clusters a work-event log and, with `--judge`, renews or expires each admitted change from its measured per-PR rate (14d after vs 30d baseline, renew at a 30% drop).

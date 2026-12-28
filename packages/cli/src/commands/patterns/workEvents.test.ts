@@ -45,6 +45,19 @@ describe('playbook patterns (work events)', () => {
     expect(payload.patterns[0].key).toBe('missing-playbook-note');
   });
 
+  it('routes --judge-sources (a value option, never the subcommand) and counts only the named sources as hits', async () => {
+    const repo = tempRepo();
+    fs.mkdirSync(path.join(repo, '.playbook'));
+    fs.copyFileSync(FIXTURE, path.join(repo, '.playbook', 'work-events.jsonl'));
+    const all = await runJson(repo, ['--judge', '--days', '60', '--json']);
+    const none = await runJson(repo, ['--judge-sources', 'no-such-source', '--judge', '--days', '60', '--json']);
+    expect(none.exitCode).toBe(ExitCode.Success);
+    expect(none.payload).toMatchObject({ mode: 'work-events' });
+    expect(none.payload.patterns).toEqual(all.payload.patterns);
+    expect(none.payload.judgements.map((j: { baseline: { count: number }; after: { count: number } }) => j.baseline.count + j.after.count)).toEqual([0, 0, 0]);
+    expect(all.payload.judgements.some((j: { baseline: { count: number } }) => j.baseline.count > 0)).toBe(true);
+  });
+
   it('reports a missing log as an empty, successful result', async () => {
     const { exitCode, payload } = await runJson(tempRepo(), ['--json']);
     expect(exitCode).toBe(ExitCode.Success);

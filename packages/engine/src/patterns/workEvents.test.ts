@@ -85,8 +85,23 @@ describe('work events: cluster', () => {
     expect(note.examples).toEqual(['mazer#1', 'mazer#11', 'mazer#2']);
     expect(report.prs).toBe(22);
     expect(note.perPr).toBe(0.3182);
-    // Meta kinds (change-admitted, loop-result, pr-merged, pr-opened) are never a pattern.
+    // Meta kinds (change-admitted, loop-result, pr-merged) are never a pattern.
     expect(report.patterns.flatMap((p) => p.kinds).filter((k) => ['change-admitted', 'loop-result', 'pr-merged'].includes(k))).toEqual([]);
+  });
+
+  it('bookkeeping matches the Claude lib isInfo: kinds, review verdict rows (ref :0) and loop: keys never cluster; pr-opened does', () => {
+    const rows = [
+      ...['change-admitted', 'loop-result', 'pr-merged', 'review-verdict', 'emulation-run', 'ci-checked', 'baseline'].map((kind, i) =>
+        event({ kind, key: `k-${kind}`, ref: `mazer#${i}` })
+      ),
+      event({ source: 'review-finding', kind: 'pass', key: 'old-verdict', ref: 'mazer#9@abc:0' }),
+      event({ source: 'review-finding', kind: 'hold', key: 'finding-ten', ref: 'mazer#9@abc:10' }),
+      event({ source: 'pr-gate', kind: 'block', key: 'gate-ref-zero', ref: 'pr-gate:x:0' }),
+      event({ kind: 'verify-fail', key: 'loop:own-row' }),
+      event({ source: 'github', kind: 'pr-opened', key: 'pr', ref: 'mazer#10' })
+    ];
+    const report = buildWorkPatternsReport(rows.map((r) => JSON.stringify(r)).join('\n'), { now: NOW, days: 60 });
+    expect(report.patterns.map((p) => p.key).sort()).toEqual(['finding-ten', 'gate-ref-zero', 'pr']);
   });
 
   it('filters by repo (case-insensitive) and by window; now defaults to the latest event', () => {
@@ -116,7 +131,7 @@ describe('work events: judgeLoop', () => {
 
   it('renews a change whose class rate per PR dropped by at least 30% over the next 14 days', () => {
     const j = judgeLoop(events, { key: 'missing-playbook-note', admittedAt: '2026-12-01T00:00:00.000Z' }, NOW);
-    expect(j).toMatchObject({ verdict: 'renew', reason: 'dropped', basis: 'per-pr', drop: 0.8333 });
+    expect(j).toMatchObject({ verdict: 'renew', reason: 'dropped', repos: ['*'], drop: 0.8333 });
     expect(j.baseline).toMatchObject({ count: 6, prs: 10, rate: 0.6 });
     expect(j.after).toMatchObject({ count: 1, prs: 10, rate: 0.1 });
   });
@@ -133,19 +148,36 @@ describe('work events: judgeLoop', () => {
     expect(judgeLoop(events, { key: 'never-seen', admittedAt: '2026-12-01T00:00:00.000Z' }, NOW)).toMatchObject({ verdict: 'expire', reason: 'no-baseline', drop: null });
   });
 
-  it('a drop just under 30% expires and exactly 30% renews (per-day basis without PR refs)', () => {
-    const mk = (n: number, startMs: number, spanDays: number): WorkEvent[] =>
-      Array.from({ length: n }, (_, i) => event({ key: 'k', ts: new Date(startMs + Math.floor((i * spanDays * 86_400_000) / n)).toISOString() }));
+  it('a drop just under 30% expires and exactly 30% renews; the denominator is pr-merged rows only', () => {
+    const mk = (n: number, startMs: number, spanDays: number, over: Partial<WorkEvent> = {}): WorkEvent[] =>
+      Array.from({ length: n }, (_, i) => event({ key: 'k', ts: new Date(startMs + Math.floor((i * spanDays * 86_400_000) / n)).toISOString(), ...over }));
+    const merged = (n: number, startMs: number, spanDays: number, offset: number): WorkEvent[] =>
+      mk(n, startMs, spanDays, { kind: 'pr-merged', key: 'pr' }).map((e, i) => ({ ...e, ref: `mazer#${offset + i}` }));
     const admitted = Date.parse('2026-12-01T00:00:00.000Z');
-    const base = mk(30, admitted - 30 * 86_400_000, 30); // 1.0/day
-    const under = judgeLoop([...base, ...mk(10, admitted, 14)], { key: 'k', admittedAt: '2026-12-01' }, NOW); // 10/14 = 0.714/day, drop 28.6%
-    expect(under).toMatchObject({ basis: 'per-day', verdict: 'expire', reason: 'not-dropped', drop: 0.2857 });
-    const withPr = (list: WorkEvent[], offset: number): WorkEvent[] => list.map((e, i) => ({ ...e, ref: `mazer#${offset + i}` }));
-    // 10 events on 10 PRs (1.0/PR) vs 7 on 10 PRs (0.7/PR): exactly 30% => renew.
-    const tenAfter = [...withPr(mk(7, admitted, 14), 100), ...withPr(mk(3, admitted, 14), 200).map((e) => ({ ...e, kind: 'pr-merged', key: 'pr' }))];
-    const exact = judgeLoop([...withPr(mk(10, admitted - 30 * 86_400_000, 30), 0), ...tenAfter], { key: 'k', admittedAt: '2026-12-01' }, NOW);
-    expect(exact).toMatchObject({ basis: 'per-pr', verdict: 'renew', drop: 0.3 });
+    const baseFrom = admitted - 30 * 86_400_000;
+    const prs = [...merged(10, baseFrom, 30, 0), ...merged(10, admitted, 14, 100)];
+    // 10 hits on 10 merged PRs (1.0/PR) vs 7 on 10 (0.7/PR): exactly 30% => renew; 8 on 10 (0.8/PR) => expire.
+    const exact = judgeLoop([...mk(10, baseFrom, 30), ...mk(7, admitted, 14), ...prs], { key: 'k', admittedAt: '2026-12-01' }, NOW);
+    expect(exact).toMatchObject({ verdict: 'renew', reason: 'dropped', drop: 0.3 });
     expect(exact.after).toMatchObject({ count: 7, prs: 10 });
+    const under = judgeLoop([...mk(10, baseFrom, 30), ...mk(8, admitted, 14), ...prs], { key: 'k', admittedAt: '2026-12-01' }, NOW);
+    expect(under).toMatchObject({ verdict: 'expire', reason: 'not-dropped', drop: 0.2 });
+    // PR refs on failure rows are not merged PRs: without pr-merged rows the judge refuses (too few PRs), never guesses per day.
+    const refsOnly = judgeLoop([...mk(10, baseFrom, 30), ...mk(7, admitted, 14)].map((e, i) => ({ ...e, ref: `mazer#${i}` })), { key: 'k', admittedAt: '2026-12-01' }, NOW);
+    expect(refsOnly).toMatchObject({ verdict: 'expire', reason: 'too-few-prs' });
+  });
+
+  it('weights rows by n, drops overlapping readings, and filters hit sources when asked', () => {
+    const admitted = Date.parse('2026-12-01T00:00:00.000Z');
+    const prs = Array.from({ length: 40 }, (_, i) => event({ kind: 'pr-merged', key: 'pr', ts: new Date(admitted - 30 * 86_400_000 + i * 86_400_000).toISOString(), ref: `mazer#${i}` }));
+    const reading = (ts: string, n: number): WorkEvent => event({ ts, source: 'session-signal', kind: 'sleep', key: 'sleep-polling', detail: `${n} in 7d (mazer)`, ref: `signals:${ts}:mazer`, n });
+    // Nov 20 overlaps Nov 25 (5 days apart): dropped, so the baseline holds 6 + 5 + 4, never 6 + 5 + 9 + 4
+    const log = [...prs, reading('2026-11-11T08:00:00.000Z', 6), reading('2026-11-18T08:00:00.000Z', 5), reading('2026-11-20T08:00:00.000Z', 9), reading('2026-11-25T08:00:00.000Z', 4)];
+    const j = judgeLoop(log, { key: 'sleep-polling', admittedAt: '2026-12-01' }, NOW);
+    expect(j.baseline).toMatchObject({ count: 15, signalHits: 15 });
+    expect(judgeLoop(log, { key: 'sleep-polling', admittedAt: '2026-12-01' }, NOW, { sources: ['pr-gate'] }).baseline.count).toBe(0);
+    const report = buildWorkPatternsReport(log.map((e) => JSON.stringify(e)).join('\n'), { now: new Date('2026-11-26T00:00:00.000Z'), days: 30 });
+    expect(report.patterns[0]).toMatchObject({ key: 'sleep-polling', count: 15, rows: 3 });
   });
 
   it('judges every change-admitted event, oldest first, deterministically from now', () => {

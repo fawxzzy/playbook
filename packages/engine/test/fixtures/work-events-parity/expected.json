@@ -1,0 +1,1111 @@
+{
+  "clusters": [
+    {
+      "id": "all-30d",
+      "patterns": [
+        {
+          "key": "missing-playbook-note",
+          "count": 5,
+          "rows": 5,
+          "sourceCount": 3,
+          "sources": [
+            "ci-cause",
+            "memory-feedback",
+            "pr-gate"
+          ],
+          "repos": [
+            "mazer"
+          ],
+          "firstDay": "2026-11-27",
+          "lastDay": "2026-12-11"
+        },
+        {
+          "key": "layout-safe-area-cls",
+          "count": 4,
+          "rows": 4,
+          "sourceCount": 2,
+          "sources": [
+            "pr-gate",
+            "review-finding"
+          ],
+          "repos": [
+            "web"
+          ],
+          "firstDay": "2026-12-18",
+          "lastDay": "2026-12-24"
+        },
+        {
+          "key": "stale-generated-export",
+          "count": 3,
+          "rows": 3,
+          "sourceCount": 2,
+          "sources": [
+            "ci-cause",
+            "pr-gate"
+          ],
+          "repos": [
+            "mazer",
+            "web"
+          ],
+          "firstDay": "2026-12-04",
+          "lastDay": "2026-12-12"
+        },
+        {
+          "key": "shell-quoting-windows",
+          "count": 2,
+          "rows": 2,
+          "sourceCount": 2,
+          "sources": [
+            "closeout-lesson",
+            "kit-doc"
+          ],
+          "repos": [
+            "global"
+          ],
+          "firstDay": "2026-12-10",
+          "lastDay": "2026-12-14"
+        },
+        {
+          "key": "sleep-polling",
+          "count": 4,
+          "rows": 3,
+          "sourceCount": 1,
+          "sources": [
+            "session-signal"
+          ],
+          "repos": [
+            "mazer",
+            "web"
+          ],
+          "firstDay": "2026-12-02",
+          "lastDay": "2026-12-23"
+        },
+        {
+          "key": "tool-denied",
+          "count": 4,
+          "rows": 3,
+          "sourceCount": 1,
+          "sources": [
+            "session-signal"
+          ],
+          "repos": [
+            "fitness",
+            "web"
+          ],
+          "firstDay": "2026-12-02",
+          "lastDay": "2026-12-23"
+        },
+        {
+          "key": "repeat-failing-command",
+          "count": 3,
+          "rows": 1,
+          "sourceCount": 1,
+          "sources": [
+            "session-signal"
+          ],
+          "repos": [
+            "mazer"
+          ],
+          "firstDay": "2026-12-16",
+          "lastDay": "2026-12-16"
+        },
+        {
+          "key": "source-pin-test",
+          "count": 3,
+          "rows": 3,
+          "sourceCount": 1,
+          "sources": [
+            "pr-gate"
+          ],
+          "repos": [
+            "mazer",
+            "web"
+          ],
+          "firstDay": "2026-11-28",
+          "lastDay": "2026-12-16"
+        },
+        {
+          "key": "crlf-line-endings",
+          "count": 1,
+          "rows": 1,
+          "sourceCount": 1,
+          "sources": [
+            "ledger"
+          ],
+          "repos": [
+            "global"
+          ],
+          "firstDay": "2026-12-04",
+          "lastDay": "2026-12-04"
+        },
+        {
+          "key": "pr",
+          "count": 1,
+          "rows": 1,
+          "sourceCount": 1,
+          "sources": [
+            "github"
+          ],
+          "repos": [
+            "web"
+          ],
+          "firstDay": "2026-12-24",
+          "lastDay": "2026-12-24"
+        },
+        {
+          "key": "user-repeat-correction",
+          "count": 1,
+          "rows": 1,
+          "sourceCount": 1,
+          "sources": [
+            "session-signal"
+          ],
+          "repos": [
+            "mazer"
+          ],
+          "firstDay": "2026-12-02",
+          "lastDay": "2026-12-02"
+        }
+      ]
+    },
+    {
+      "id": "all-60d",
+      "patterns": [
+        {
+          "key": "missing-playbook-note",
+          "count": 19,
+          "rows": 19,
+          "sourceCount": 3,
+          "sources": [
+            "ci-cause",
+            "memory-feedback",
+            "pr-gate"
+          ],
+          "repos": [
+            "mazer"
+          ],
+          "firstDay": "2026-11-02",
+          "lastDay": "2026-12-11"
+        },
+        {
+          "key": "stale-generated-export",
+          "count": 7,
+          "rows": 7,
+          "sourceCount": 2,
+          "sources": [
+            "ci-cause",
+            "pr-gate"
+          ],
+          "repos": [
+            "mazer",
+            "web"
+          ],
+          "firstDay": "2026-11-07",
+          "lastDay": "2026-12-12"
+        },
+        {
+          "key": "layout-safe-area-cls",
+          "count": 4,
+          "rows": 4,
+          "sourceCount": 2,
+          "sources": [
+            "pr-gate",
+            "review-finding"
+          ],
+          "repos": [
+            "web"
+          ],
+          "firstDay": "2026-12-18",
+          "lastDay": "2026-12-24"
+        },
+        {
+          "key": "shell-quoting-windows",
+          "count": 2,
+          "rows": 2,
+          "sourceCount": 2,
+          "sources": [
+            "closeout-lesson",
+            "kit-doc"
+          ],
+          "repos": [
+            "global"
+          ],
+          "firstDay": "2026-12-10",
+          "lastDay": "2026-12-14"
+        },
+        {
+          "key": "sleep-polling",
+          "count": 27,
+          "rows": 8,
+          "sourceCount": 1,
+          "sources": [
+            "session-signal"
+          ],
+          "repos": [
+            "mazer",
+            "web"
+          ],
+          "firstDay": "2026-11-11",
+          "lastDay": "2026-12-23"
+        },
+        {
+          "key": "tool-denied",
+          "count": 9,
+          "rows": 7,
+          "sourceCount": 1,
+          "sources": [
+            "session-signal"
+          ],
+          "repos": [
+            "fitness",
+            "web"
+          ],
+          "firstDay": "2026-11-11",
+          "lastDay": "2026-12-23"
+        },
+        {
+          "key": "repeat-failing-command",
+          "count": 5,
+          "rows": 2,
+          "sourceCount": 1,
+          "sources": [
+            "session-signal"
+          ],
+          "repos": [
+            "mazer"
+          ],
+          "firstDay": "2026-11-18",
+          "lastDay": "2026-12-16"
+        },
+        {
+          "key": "crlf-line-endings",
+          "count": 3,
+          "rows": 3,
+          "sourceCount": 1,
+          "sources": [
+            "ledger"
+          ],
+          "repos": [
+            "global"
+          ],
+          "firstDay": "2026-11-09",
+          "lastDay": "2026-12-04"
+        },
+        {
+          "key": "source-pin-test",
+          "count": 3,
+          "rows": 3,
+          "sourceCount": 1,
+          "sources": [
+            "pr-gate"
+          ],
+          "repos": [
+            "mazer",
+            "web"
+          ],
+          "firstDay": "2026-11-28",
+          "lastDay": "2026-12-16"
+        },
+        {
+          "key": "user-repeat-correction",
+          "count": 3,
+          "rows": 2,
+          "sourceCount": 1,
+          "sources": [
+            "session-signal"
+          ],
+          "repos": [
+            "mazer"
+          ],
+          "firstDay": "2026-11-11",
+          "lastDay": "2026-12-02"
+        },
+        {
+          "key": "pr",
+          "count": 1,
+          "rows": 1,
+          "sourceCount": 1,
+          "sources": [
+            "github"
+          ],
+          "repos": [
+            "web"
+          ],
+          "firstDay": "2026-12-24",
+          "lastDay": "2026-12-24"
+        }
+      ]
+    },
+    {
+      "id": "mazer-60d",
+      "patterns": [
+        {
+          "key": "missing-playbook-note",
+          "count": 19,
+          "rows": 19,
+          "sourceCount": 3,
+          "sources": [
+            "ci-cause",
+            "memory-feedback",
+            "pr-gate"
+          ],
+          "repos": [
+            "mazer"
+          ],
+          "firstDay": "2026-11-02",
+          "lastDay": "2026-12-11"
+        },
+        {
+          "key": "sleep-polling",
+          "count": 21,
+          "rows": 5,
+          "sourceCount": 1,
+          "sources": [
+            "session-signal"
+          ],
+          "repos": [
+            "mazer"
+          ],
+          "firstDay": "2026-11-11",
+          "lastDay": "2026-12-23"
+        },
+        {
+          "key": "repeat-failing-command",
+          "count": 5,
+          "rows": 2,
+          "sourceCount": 1,
+          "sources": [
+            "session-signal"
+          ],
+          "repos": [
+            "mazer"
+          ],
+          "firstDay": "2026-11-18",
+          "lastDay": "2026-12-16"
+        },
+        {
+          "key": "stale-generated-export",
+          "count": 3,
+          "rows": 3,
+          "sourceCount": 1,
+          "sources": [
+            "pr-gate"
+          ],
+          "repos": [
+            "mazer"
+          ],
+          "firstDay": "2026-11-07",
+          "lastDay": "2026-12-04"
+        },
+        {
+          "key": "user-repeat-correction",
+          "count": 3,
+          "rows": 2,
+          "sourceCount": 1,
+          "sources": [
+            "session-signal"
+          ],
+          "repos": [
+            "mazer"
+          ],
+          "firstDay": "2026-11-11",
+          "lastDay": "2026-12-02"
+        },
+        {
+          "key": "source-pin-test",
+          "count": 2,
+          "rows": 2,
+          "sourceCount": 1,
+          "sources": [
+            "pr-gate"
+          ],
+          "repos": [
+            "mazer"
+          ],
+          "firstDay": "2026-11-28",
+          "lastDay": "2026-12-16"
+        }
+      ]
+    },
+    {
+      "id": "web-60d",
+      "patterns": [
+        {
+          "key": "layout-safe-area-cls",
+          "count": 4,
+          "rows": 4,
+          "sourceCount": 2,
+          "sources": [
+            "pr-gate",
+            "review-finding"
+          ],
+          "repos": [
+            "web"
+          ],
+          "firstDay": "2026-12-18",
+          "lastDay": "2026-12-24"
+        },
+        {
+          "key": "stale-generated-export",
+          "count": 4,
+          "rows": 4,
+          "sourceCount": 2,
+          "sources": [
+            "ci-cause",
+            "pr-gate"
+          ],
+          "repos": [
+            "web"
+          ],
+          "firstDay": "2026-11-14",
+          "lastDay": "2026-12-12"
+        },
+        {
+          "key": "sleep-polling",
+          "count": 6,
+          "rows": 3,
+          "sourceCount": 1,
+          "sources": [
+            "session-signal"
+          ],
+          "repos": [
+            "web"
+          ],
+          "firstDay": "2026-11-11",
+          "lastDay": "2026-12-09"
+        },
+        {
+          "key": "tool-denied",
+          "count": 2,
+          "rows": 2,
+          "sourceCount": 1,
+          "sources": [
+            "session-signal"
+          ],
+          "repos": [
+            "web"
+          ],
+          "firstDay": "2026-11-25",
+          "lastDay": "2026-12-23"
+        },
+        {
+          "key": "pr",
+          "count": 1,
+          "rows": 1,
+          "sourceCount": 1,
+          "sources": [
+            "github"
+          ],
+          "repos": [
+            "web"
+          ],
+          "firstDay": "2026-12-24",
+          "lastDay": "2026-12-24"
+        },
+        {
+          "key": "source-pin-test",
+          "count": 1,
+          "rows": 1,
+          "sourceCount": 1,
+          "sources": [
+            "pr-gate"
+          ],
+          "repos": [
+            "web"
+          ],
+          "firstDay": "2026-12-08",
+          "lastDay": "2026-12-08"
+        }
+      ]
+    },
+    {
+      "id": "bookkeeping-10d",
+      "patterns": [
+        {
+          "key": "layout-safe-area-cls",
+          "count": 4,
+          "rows": 4,
+          "sourceCount": 2,
+          "sources": [
+            "pr-gate",
+            "review-finding"
+          ],
+          "repos": [
+            "web"
+          ],
+          "firstDay": "2026-12-18",
+          "lastDay": "2026-12-24"
+        },
+        {
+          "key": "sleep-polling",
+          "count": 2,
+          "rows": 1,
+          "sourceCount": 1,
+          "sources": [
+            "session-signal"
+          ],
+          "repos": [
+            "mazer"
+          ],
+          "firstDay": "2026-12-23",
+          "lastDay": "2026-12-23"
+        },
+        {
+          "key": "pr",
+          "count": 1,
+          "rows": 1,
+          "sourceCount": 1,
+          "sources": [
+            "github"
+          ],
+          "repos": [
+            "web"
+          ],
+          "firstDay": "2026-12-24",
+          "lastDay": "2026-12-24"
+        },
+        {
+          "key": "tool-denied",
+          "count": 1,
+          "rows": 1,
+          "sourceCount": 1,
+          "sources": [
+            "session-signal"
+          ],
+          "repos": [
+            "web"
+          ],
+          "firstDay": "2026-12-23",
+          "lastDay": "2026-12-23"
+        }
+      ]
+    },
+    {
+      "id": "overlap-14d",
+      "patterns": [
+        {
+          "key": "missing-playbook-note",
+          "count": 8,
+          "rows": 8,
+          "sourceCount": 3,
+          "sources": [
+            "ci-cause",
+            "memory-feedback",
+            "pr-gate"
+          ],
+          "repos": [
+            "mazer"
+          ],
+          "firstDay": "2026-11-08",
+          "lastDay": "2026-11-20"
+        },
+        {
+          "key": "sleep-polling",
+          "count": 22,
+          "rows": 4,
+          "sourceCount": 1,
+          "sources": [
+            "session-signal"
+          ],
+          "repos": [
+            "mazer",
+            "web"
+          ],
+          "firstDay": "2026-11-11",
+          "lastDay": "2026-11-20"
+        },
+        {
+          "key": "user-repeat-correction",
+          "count": 6,
+          "rows": 2,
+          "sourceCount": 1,
+          "sources": [
+            "session-signal"
+          ],
+          "repos": [
+            "mazer"
+          ],
+          "firstDay": "2026-11-11",
+          "lastDay": "2026-11-20"
+        },
+        {
+          "key": "stale-generated-export",
+          "count": 2,
+          "rows": 2,
+          "sourceCount": 1,
+          "sources": [
+            "pr-gate"
+          ],
+          "repos": [
+            "mazer",
+            "web"
+          ],
+          "firstDay": "2026-11-07",
+          "lastDay": "2026-11-14"
+        },
+        {
+          "key": "crlf-line-endings",
+          "count": 1,
+          "rows": 1,
+          "sourceCount": 1,
+          "sources": [
+            "ledger"
+          ],
+          "repos": [
+            "global"
+          ],
+          "firstDay": "2026-11-09",
+          "lastDay": "2026-11-09"
+        },
+        {
+          "key": "tool-denied",
+          "count": 1,
+          "rows": 1,
+          "sourceCount": 1,
+          "sources": [
+            "session-signal"
+          ],
+          "repos": [
+            "fitness"
+          ],
+          "firstDay": "2026-11-11",
+          "lastDay": "2026-11-11"
+        }
+      ]
+    }
+  ],
+  "judgements": [
+    {
+      "id": "note-mazer",
+      "now": "2026-12-27T00:00:00.000Z",
+      "key": "missing-playbook-note",
+      "repos": [
+        "mazer"
+      ],
+      "verdict": "renew",
+      "reason": "dropped",
+      "baseline": {
+        "count": 15,
+        "prs": 30,
+        "rate": 0.5,
+        "signalHits": 0,
+        "coveredPrs": 21,
+        "coveredDays": 21
+      },
+      "after": {
+        "count": 2,
+        "prs": 14,
+        "rate": 0.1429,
+        "signalHits": 0,
+        "coveredPrs": 14,
+        "coveredDays": 14
+      },
+      "drop": 0.7143
+    },
+    {
+      "id": "stale-all",
+      "now": "2026-12-27T00:00:00.000Z",
+      "key": "stale-generated-export",
+      "repos": [
+        "*"
+      ],
+      "verdict": "expire",
+      "reason": "not-dropped",
+      "baseline": {
+        "count": 4,
+        "prs": 42,
+        "rate": 0.0952,
+        "signalHits": 0,
+        "coveredPrs": 29,
+        "coveredDays": 21
+      },
+      "after": {
+        "count": 3,
+        "prs": 20,
+        "rate": 0.15,
+        "signalHits": 0,
+        "coveredPrs": 21,
+        "coveredDays": 14
+      },
+      "drop": -0.575
+    },
+    {
+      "id": "sleep-all",
+      "now": "2026-12-27T00:00:00.000Z",
+      "key": "sleep-polling",
+      "repos": [
+        "*"
+      ],
+      "verdict": "renew",
+      "reason": "dropped",
+      "baseline": {
+        "count": 23,
+        "prs": 42,
+        "rate": 0.7931,
+        "signalHits": 23,
+        "coveredPrs": 29,
+        "coveredDays": 21
+      },
+      "after": {
+        "count": 2,
+        "prs": 20,
+        "rate": 0.0952,
+        "signalHits": 2,
+        "coveredPrs": 21,
+        "coveredDays": 14
+      },
+      "drop": 0.8799
+    },
+    {
+      "id": "denied-fitness",
+      "now": "2026-12-27T00:00:00.000Z",
+      "key": "tool-denied",
+      "repos": [
+        "fitness"
+      ],
+      "verdict": "expire",
+      "reason": "too-few-prs",
+      "baseline": {
+        "count": 4,
+        "prs": 2,
+        "rate": 4,
+        "signalHits": 4,
+        "coveredPrs": 1,
+        "coveredDays": 21
+      },
+      "after": {
+        "count": 3,
+        "prs": 1,
+        "rate": 1.5,
+        "signalHits": 3,
+        "coveredPrs": 2,
+        "coveredDays": 14
+      },
+      "drop": 0.625
+    },
+    {
+      "id": "corrections-mazer",
+      "now": "2026-12-27T00:00:00.000Z",
+      "key": "user-repeat-correction",
+      "repos": [
+        "mazer"
+      ],
+      "verdict": "expire",
+      "reason": "too-few-covered-prs",
+      "baseline": {
+        "count": 2,
+        "prs": 14,
+        "rate": 0.2857,
+        "signalHits": 2,
+        "coveredPrs": 7,
+        "coveredDays": 7
+      },
+      "after": {
+        "count": 0,
+        "prs": 14,
+        "rate": 0,
+        "signalHits": 0,
+        "coveredPrs": 14,
+        "coveredDays": 14
+      },
+      "drop": 1
+    },
+    {
+      "id": "never-seen",
+      "now": "2026-12-27T00:00:00.000Z",
+      "key": "never-seen-class",
+      "repos": [
+        "mazer"
+      ],
+      "verdict": "expire",
+      "reason": "no-baseline",
+      "baseline": {
+        "count": 0,
+        "prs": 30,
+        "rate": 0,
+        "signalHits": 0,
+        "coveredPrs": 21,
+        "coveredDays": 21
+      },
+      "after": {
+        "count": 0,
+        "prs": 14,
+        "rate": 0,
+        "signalHits": 0,
+        "coveredPrs": 14,
+        "coveredDays": 14
+      },
+      "drop": null
+    },
+    {
+      "id": "crlf-ledger-only",
+      "now": "2026-12-27T00:00:00.000Z",
+      "key": "crlf-line-endings",
+      "repos": [
+        "*"
+      ],
+      "verdict": "expire",
+      "reason": "no-baseline",
+      "baseline": {
+        "count": 0,
+        "prs": 42,
+        "rate": 0,
+        "signalHits": 0,
+        "coveredPrs": 29,
+        "coveredDays": 21
+      },
+      "after": {
+        "count": 0,
+        "prs": 20,
+        "rate": 0,
+        "signalHits": 0,
+        "coveredPrs": 21,
+        "coveredDays": 14
+      },
+      "drop": null
+    },
+    {
+      "id": "pin-all",
+      "now": "2026-12-27T00:00:00.000Z",
+      "key": "source-pin-test",
+      "repos": [
+        "*"
+      ],
+      "verdict": "pending",
+      "reason": "window-open",
+      "baseline": {
+        "count": 3,
+        "prs": 42,
+        "rate": 0.0714,
+        "signalHits": 0,
+        "coveredPrs": 39,
+        "coveredDays": 28
+      },
+      "after": {
+        "count": 0,
+        "prs": 10,
+        "rate": 0,
+        "signalHits": 0,
+        "coveredPrs": 10,
+        "coveredDays": 7
+      },
+      "drop": 1
+    },
+    {
+      "id": "note-mazer",
+      "now": "2027-01-10T00:00:00.000Z",
+      "key": "missing-playbook-note",
+      "repos": [
+        "mazer"
+      ],
+      "verdict": "renew",
+      "reason": "dropped",
+      "baseline": {
+        "count": 15,
+        "prs": 30,
+        "rate": 0.5,
+        "signalHits": 0,
+        "coveredPrs": 21,
+        "coveredDays": 21
+      },
+      "after": {
+        "count": 2,
+        "prs": 14,
+        "rate": 0.1429,
+        "signalHits": 0,
+        "coveredPrs": 14,
+        "coveredDays": 14
+      },
+      "drop": 0.7143
+    },
+    {
+      "id": "stale-all",
+      "now": "2027-01-10T00:00:00.000Z",
+      "key": "stale-generated-export",
+      "repos": [
+        "*"
+      ],
+      "verdict": "expire",
+      "reason": "not-dropped",
+      "baseline": {
+        "count": 4,
+        "prs": 42,
+        "rate": 0.0952,
+        "signalHits": 0,
+        "coveredPrs": 29,
+        "coveredDays": 21
+      },
+      "after": {
+        "count": 3,
+        "prs": 20,
+        "rate": 0.15,
+        "signalHits": 0,
+        "coveredPrs": 21,
+        "coveredDays": 14
+      },
+      "drop": -0.575
+    },
+    {
+      "id": "sleep-all",
+      "now": "2027-01-10T00:00:00.000Z",
+      "key": "sleep-polling",
+      "repos": [
+        "*"
+      ],
+      "verdict": "renew",
+      "reason": "dropped",
+      "baseline": {
+        "count": 23,
+        "prs": 42,
+        "rate": 0.7931,
+        "signalHits": 23,
+        "coveredPrs": 29,
+        "coveredDays": 21
+      },
+      "after": {
+        "count": 2,
+        "prs": 20,
+        "rate": 0.0952,
+        "signalHits": 2,
+        "coveredPrs": 21,
+        "coveredDays": 14
+      },
+      "drop": 0.8799
+    },
+    {
+      "id": "denied-fitness",
+      "now": "2027-01-10T00:00:00.000Z",
+      "key": "tool-denied",
+      "repos": [
+        "fitness"
+      ],
+      "verdict": "expire",
+      "reason": "too-few-prs",
+      "baseline": {
+        "count": 4,
+        "prs": 2,
+        "rate": 4,
+        "signalHits": 4,
+        "coveredPrs": 1,
+        "coveredDays": 21
+      },
+      "after": {
+        "count": 3,
+        "prs": 1,
+        "rate": 1.5,
+        "signalHits": 3,
+        "coveredPrs": 2,
+        "coveredDays": 14
+      },
+      "drop": 0.625
+    },
+    {
+      "id": "corrections-mazer",
+      "now": "2027-01-10T00:00:00.000Z",
+      "key": "user-repeat-correction",
+      "repos": [
+        "mazer"
+      ],
+      "verdict": "expire",
+      "reason": "too-few-covered-prs",
+      "baseline": {
+        "count": 2,
+        "prs": 14,
+        "rate": 0.2857,
+        "signalHits": 2,
+        "coveredPrs": 7,
+        "coveredDays": 7
+      },
+      "after": {
+        "count": 0,
+        "prs": 14,
+        "rate": 0,
+        "signalHits": 0,
+        "coveredPrs": 14,
+        "coveredDays": 14
+      },
+      "drop": 1
+    },
+    {
+      "id": "never-seen",
+      "now": "2027-01-10T00:00:00.000Z",
+      "key": "never-seen-class",
+      "repos": [
+        "mazer"
+      ],
+      "verdict": "expire",
+      "reason": "no-baseline",
+      "baseline": {
+        "count": 0,
+        "prs": 30,
+        "rate": 0,
+        "signalHits": 0,
+        "coveredPrs": 21,
+        "coveredDays": 21
+      },
+      "after": {
+        "count": 0,
+        "prs": 14,
+        "rate": 0,
+        "signalHits": 0,
+        "coveredPrs": 14,
+        "coveredDays": 14
+      },
+      "drop": null
+    },
+    {
+      "id": "crlf-ledger-only",
+      "now": "2027-01-10T00:00:00.000Z",
+      "key": "crlf-line-endings",
+      "repos": [
+        "*"
+      ],
+      "verdict": "expire",
+      "reason": "no-baseline",
+      "baseline": {
+        "count": 0,
+        "prs": 42,
+        "rate": 0,
+        "signalHits": 0,
+        "coveredPrs": 29,
+        "coveredDays": 21
+      },
+      "after": {
+        "count": 0,
+        "prs": 20,
+        "rate": 0,
+        "signalHits": 0,
+        "coveredPrs": 21,
+        "coveredDays": 14
+      },
+      "drop": null
+    },
+    {
+      "id": "pin-all",
+      "now": "2027-01-10T00:00:00.000Z",
+      "key": "source-pin-test",
+      "repos": [
+        "*"
+      ],
+      "verdict": "renew",
+      "reason": "dropped",
+      "baseline": {
+        "count": 3,
+        "prs": 42,
+        "rate": 0.0714,
+        "signalHits": 0,
+        "coveredPrs": 39,
+        "coveredDays": 28
+      },
+      "after": {
+        "count": 0,
+        "prs": 10,
+        "rate": 0,
+        "signalHits": 0,
+        "coveredPrs": 10,
+        "coveredDays": 7
+      },
+      "drop": 1
+    }
+  ]
+}

@@ -10,9 +10,9 @@ Lifecycle note:
 
 ## Bare `patterns` (work-event engine)
 
-`pnpm playbook patterns [--events .playbook/work-events.jsonl] [--days 60] [--repo <id>] [--now <iso>] [--limit 10] [--judge] [--json]`
+`pnpm playbook patterns [--events .playbook/work-events.jsonl] [--days 60] [--repo <id>] [--now <iso>] [--limit 10] [--judge [--judge-sources a,b]] [--json]`
 
-With no subcommand, `patterns` reads a `work-event.v1` JSONL log, clusters failure classes by `key` (ranked by distinct sources, then count) and, with `--judge`, renews or expires each `change-admitted` row from its per-PR rate (14 days after vs 30 days before; renew at a 30% drop). Malformed lines are skipped and counted. See `docs/PATTERN_ENGINE.md`. `patterns --help` lists the subcommands below.
+With no subcommand, `patterns` reads a `work-event.v1` JSONL log, clusters failure classes by `key` (ranked by distinct sources, then count) and, with `--judge`, renews or expires each `change-admitted` row from its rate per merged PR (14 days after vs 30 days before; renew at a 30% drop; at least 8 merged PRs, from `pr-merged` rows, on each side; `--judge-sources` limits which sources count as hits). Rows may carry a weight `n`; overlapping `session-signal` readings are counted once. The Claude-side `work-events-lib` gives identical output on the shared parity fixture (`node scripts/work-events-parity.mjs`). Malformed lines are skipped and counted. See `docs/PATTERN_ENGINE.md`. `patterns --help` lists the subcommands below.
 
 ## Subcommands
 

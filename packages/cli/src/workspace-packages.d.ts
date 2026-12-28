@@ -462,10 +462,11 @@ declare module "@zachariahredfield/playbook-engine" {
   export type CsiaFailureMode = any;
   export type CsiaFrameworkArtifact = any;
   // Pattern engine over work events (engine src/patterns/workEvents.ts); kept structural like the rest of this file.
-  export type WorkPattern = { key: string; count: number; sourceCount: number; sources: string[]; repos: string[]; kinds: string[]; firstSeen: string; lastSeen: string; examples: string[]; perPr: number | null; perDay: number };
-  export type LoopJudgement = { key: string; admittedAt: string; ref: string; verdict: 'renew' | 'expire' | 'pending'; reason: string; basis: 'per-pr' | 'per-day'; baseline: { from: string; to: string; count: number; prs: number; rate: number }; after: { from: string; to: string; count: number; prs: number; rate: number }; drop: number | null };
+  export type WorkPattern = { key: string; count: number; rows: number; sourceCount: number; sources: string[]; repos: string[]; kinds: string[]; firstSeen: string; lastSeen: string; examples: string[]; perPr: number | null; perDay: number };
+  export type JudgeWindow = { from: string; to: string; count: number; prs: number; rate: number; signalHits: number; coveredPrs: number; coveredDays: number };
+  export type LoopJudgement = { key: string; repos: string[]; admittedAt: string; ref: string; verdict: 'renew' | 'expire' | 'pending'; reason: string; baseline: JudgeWindow; after: JudgeWindow; drop: number | null };
   export type WorkPatternsReport = { schemaVersion: '1.0'; command: 'patterns'; mode: 'work-events'; now: string; nowSource: 'option' | 'latest-event' | 'empty-log'; window: { from: string; to: string; days: number }; repo: string | null; events: { lines: number; valid: number; invalid: number; invalidLines: number[]; inWindow: number }; prs: number; patterns: WorkPattern[]; judgements?: LoopJudgement[] };
-  export const buildWorkPatternsReport: (text: string, options?: { now?: Date; days?: number; repo?: string | null; judge?: boolean; limit?: number }) => WorkPatternsReport;
+  export const buildWorkPatternsReport: (text: string, options?: { now?: Date; days?: number; repo?: string | null; judge?: boolean; limit?: number; judgeSources?: readonly string[] | null }) => WorkPatternsReport;
   export const queryPatternReviewQueue: (...args: any[]) => any;
   export const queryPromotedPatterns: (...args: any[]) => any;
   export const readPromotedPatternsWithSources: (...args: any[]) => any;
