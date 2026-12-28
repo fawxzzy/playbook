@@ -50,7 +50,8 @@ const readJson = (repoRoot: string, relativePath: string): JsonRead => {
   }
 
   try {
-    return { kind: 'ok', value: JSON.parse(fs.readFileSync(filePath, 'utf8')) as unknown };
+    // A leading UTF-8 BOM (Windows editors, PowerShell 5.1) made a valid file read as 'invalid'.
+    return { kind: 'ok', value: JSON.parse(fs.readFileSync(filePath, 'utf8').replace(/^﻿/, '')) as unknown };
   } catch {
     return { kind: 'invalid' };
   }

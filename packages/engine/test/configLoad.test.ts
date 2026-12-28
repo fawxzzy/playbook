@@ -4,6 +4,8 @@ import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { loadConfig } from '../src/config/load.js';
 import { defaultConfig } from '../src/config/schema.js';
+import { loadPlugins } from '../src/plugins/loadPlugins.js';
+import { parseJsonText, stripBom } from '../src/util/jsonText.js';
 
 const roots: string[] = [];
 const repoWithConfig = (config: unknown): string => {
@@ -77,5 +79,40 @@ describe('loadConfig verify section shape', () => {
     const { issues } = loadConfig(repoWithConfig({ verify: { policy: { rules: [] }, rules: { migrationsAppendOnly: [] }, local: { enabled: false } } }));
 
     expect(issues ?? []).toEqual([]);
+  });
+});
+
+// Windows editors and PowerShell 5.1 (Out-File, Set-Content -Encoding utf8) save JSON with a leading UTF-8 BOM;
+// JSON.parse rejects it, so `playbook verify` crashed with "Unexpected token" on a valid config.
+describe('config loaders tolerate a leading UTF-8 BOM', () => {
+  const repoWithBomConfig = (config: unknown): string => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'playbook-config-bom-'));
+    roots.push(root);
+    fs.writeFileSync(path.join(root, 'playbook.config.json'), `\uFEFF${JSON.stringify(config, null, 2)}\r\n`, 'utf8');
+    return root;
+  };
+
+  it('loadConfig reads a BOM-prefixed playbook.config.json', () => {
+    const root = repoWithBomConfig({ verify: { rules: { requireNotesOnChanges: [] } } });
+    expect(fs.readFileSync(path.join(root, 'playbook.config.json'))[0]).toBe(0xef);
+
+    const { config, issues } = loadConfig(root);
+
+    expect(issues ?? []).toEqual([]);
+    expect(config.verify.rules.requireNotesOnChanges).toEqual([]);
+  });
+
+  it('loadPlugins reads a BOM-prefixed playbook.config.json', () => {
+    const result = loadPlugins(repoWithBomConfig({ plugins: [] }));
+
+    expect(result).toEqual({ configured: [], plugins: [], notices: [] });
+  });
+
+  it('strips exactly one leading BOM and leaves every other parse error intact', () => {
+    expect(stripBom('\uFEFF{}')).toBe('{}');
+    expect(stripBom('{"a":"\uFEFF"}')).toBe('{"a":"\uFEFF"}');
+    expect(parseJsonText('\uFEFF{"a":1}')).toEqual({ a: 1 });
+    expect(() => parseJsonText('\uFEFF\uFEFF{}')).toThrow();
+    expect(() => parseJsonText('{not json')).toThrow();
   });
 });

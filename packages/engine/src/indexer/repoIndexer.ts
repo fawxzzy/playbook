@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { loadConfig } from '../config/load.js';
+import { readJsonFile } from '../util/jsonText.js';
 import { getCoreRules } from '../rules/coreRules.js';
 import { loadRuleRegistry } from '../plugins/unifiedPluginRegistry.js';
 import { scanWorkspaceDeps } from '../diagrams/scanWorkspaceDeps.js';
@@ -130,7 +131,7 @@ const detectArchitecture = (projectRoot: string): string => {
     return defaultArchitecture;
   }
 
-  const parsed = JSON.parse(fs.readFileSync(configPath, 'utf8')) as { architecture?: string };
+  const parsed = readJsonFile(configPath) as { architecture?: string };
   if (typeof parsed.architecture === 'string' && parsed.architecture.trim().length > 0) {
     return parsed.architecture.trim();
   }
