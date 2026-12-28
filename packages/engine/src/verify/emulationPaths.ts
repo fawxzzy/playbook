@@ -13,7 +13,7 @@ export const isRepoRelative = (value: string): boolean => {
   if (value.includes('\0')) return false;
   if (path.isAbsolute(value) || path.win32.isAbsolute(value) || path.posix.isAbsolute(value)) return false;
   if (/^[A-Za-z]:/.test(value)) return false;
-  return !value.split(/[\/]+/).includes('..');
+  return !value.split(/[\\/]+/).includes('..');
 };
 
 const isInside = (root: string, candidate: string): boolean => {

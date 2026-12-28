@@ -327,3 +327,12 @@ describe('emulation receipt wiring', () => {
     expect(resolveInsideRepo(root, '..\\x')).toEqual({ ok: false, code: 'path-outside-repo' });
   });
 });
+
+describe('isRepoRelative separators', () => {
+  it('treats a backslash as a separator on every platform so a backslash traversal is rejected', () => {
+    expect(isRepoRelative('scripts\\..\\..\\secret.json')).toBe(false);
+    expect(isRepoRelative('..\\x')).toBe(false);
+    expect(isRepoRelative('a/../b')).toBe(false);
+    expect(isRepoRelative('scripts/playthrough.mjs')).toBe(true);
+  });
+});
