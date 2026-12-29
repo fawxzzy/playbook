@@ -1,0 +1,75 @@
+{
+  "schema": "playbook.open-work-vendor.v1",
+  "source": "~/.claude (installed side is the source of truth)",
+  "files": [
+    {
+      "path": "hooks/open-work-gate.cjs",
+      "role": "stop-hook",
+      "sha256": "cee3f769c8d98c3d1e383a9129448d7f226fb29026558f51d8b263673675900c",
+      "bytes": 2788
+    },
+    {
+      "path": "hooks/open-work-start.cjs",
+      "role": "session-start-hook",
+      "sha256": "42115607146196b09d99f979735aab8ec3fa23b2c37e0a3646567b3f5ce20614",
+      "bytes": 1899
+    },
+    {
+      "path": "scripts/open-work-lib.cjs",
+      "role": "script",
+      "sha256": "28674a52065d890bbfb467b96b420fb94c208723e148e494f5b4c65e79f3188b",
+      "bytes": 19292
+    },
+    {
+      "path": "scripts/open-work.mjs",
+      "role": "cli",
+      "sha256": "26b89e73f9a4bdc3ef3048aa4da5a66ee432460b49a667229ad9dbeecaeccde1",
+      "bytes": 5474
+    },
+    {
+      "path": "scripts/tests/open-work.test.mjs",
+      "role": "test",
+      "sha256": "d97ca4c1727a4b2695de2bf46bff65e1a147385a02c98f9318437d988adf821e",
+      "bytes": 14837,
+      "note": "install-side test: needs hooks/stop-wrap.cjs and the real ~/.claude layout"
+    },
+    {
+      "path": "skills/open-work/SKILL.md",
+      "role": "skill",
+      "sha256": "57485519bf9d5d9086b3d482b2384c8ae002f6cb021a689d68dcf01a0c02c0e3",
+      "bytes": 3009
+    },
+    {
+      "path": "skills/open-work-wake/tsconfig.json",
+      "role": "wake",
+      "sha256": "4087cf0ba92fde503ed0e7c56f37bcb26ad0c085873f10219d0336c0f19b5a8f",
+      "bytes": 56
+    },
+    {
+      "path": "skills/open-work-wake/.claude-plugin/plugin.json",
+      "role": "wake",
+      "sha256": "ea6c1e40ee6ed091c9c107eb80a751587dbc1d24be460463559434256c6ceb33",
+      "bytes": 240
+    },
+    {
+      "path": "skills/open-work-wake/hooks/hooks.json",
+      "role": "wake",
+      "sha256": "4d1ba12c0ddc6dde4bf85a8d5ec00235720ea6a440b7c3e6200ec890c0776d4d",
+      "bytes": 32
+    },
+    {
+      "path": "skills/open-work-wake/hooks/register.ts",
+      "role": "wake",
+      "sha256": "712267e7d7a655033bb60bc88d1592b7090fa4c39f8a3ebfe6ee2418efcb5d2c",
+      "bytes": 16070,
+      "machineLocal": true
+    },
+    {
+      "path": "skills/open-work-wake/hooks/register.test.ts",
+      "role": "wake-test",
+      "sha256": "9b88c55a396e9fbe0c54a00e8521a3104e3de981547b93548280a57bd71cace3",
+      "bytes": 19021,
+      "machineLocal": true
+    }
+  ]
+}
