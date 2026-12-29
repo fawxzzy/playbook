@@ -2,6 +2,12 @@
 
 Rule (2026-12-28): a note records value or a decision only: WHAT changed, WHY (the problem or evidence behind it) and the boundary or decision taken. Do not add maturity-ladder or progress-percentage notes (for example "doctrine pairing now at 100%"), and do not restate a capability's status; the 2026-12-28 value audit found the earlier series of those carried no value information. If you cannot name the problem a change solved, it does not need a note.
 
+## 2026-12-28 - requireCoreReuse: a new variant must reuse the core with config
+
+- WHAT: opt-in verify rule `requireCoreReuse` and the vendorable script `scripts/core-reuse-check.mjs` (config key `coreReuse`; docs in `docs/REFERENCE/verify-rules.md`). Checks only files added or renamed in versus the base: a configured path or identifier pattern, or token similarity (Jaccard, default 0.6) to a declared core file or function, is a finding unless a justification with reason, owner and an unexpired date covers the file.
+- WHY: Mazer Daily mode was specified as the same game as Endless with only Daily values changed. The lane added a second generator (`dailyMazeCore`, `dailyMazeToGameMaze`), a second screen and its own board sizing; tiles, edge-to-edge board, build-in and label all differed and it took three corrections. The pattern is a new mode copying core code instead of passing config into it; nothing could see it.
+- Decision: the check is diff-based and heuristic on purpose (names plus token overlap), so a justification path exists and expires; the rule and the script share one implementation file (engine copy is byte-identical, drift test). Opt-in, so no consumer changes until it adds `coreReuse`. The Mazer incident is also recorded as a propose-only learning candidate; promotion stays the owner's decision.
+
 ## 2026-12-28 - One engine: parity with the Claude-side work-events lib
 
 - WHAT: the engine (`packages/engine/src/patterns/workEvents.ts`) adopted the Claude-side lib's method (weights `n`, overlapping-reading dedupe, bookkeeping kinds, merged-PR judge with an 8-PR minimum and covered-day denominators); shared fixture `packages/engine/test/fixtures/work-events-parity/`; CI test `workEventsParity.test.ts`; local Claude-side check `node scripts/work-events-parity.mjs`.

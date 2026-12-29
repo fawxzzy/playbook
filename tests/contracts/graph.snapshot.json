@@ -5,16 +5,16 @@
     "schemaVersion": "1.1",
     "kind": "playbook-repo-graph",
     "stats": {
-      "nodeCount": 12,
-      "edgeCount": 21,
+      "nodeCount": 13,
+      "edgeCount": 23,
       "nodeKinds": {
         "module": 1,
         "repository": 1,
-        "rule": 10
+        "rule": 11
       },
       "edgeKinds": {
-        "contains": 11,
-        "governed_by": 10
+        "contains": 12,
+        "governed_by": 11
       }
     },
     "nodeKinds": [

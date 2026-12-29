@@ -60,6 +60,7 @@ describe('runRules', () => {
       'generatedFilesInSync',
       'requireTestRegistration',
       'requireEmulationHarness',
+      'requireCoreReuse',
       'requireAgentEntry',
       'requireNotesFileWhenGovernanceExists'
     ]);

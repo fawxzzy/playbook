@@ -69,6 +69,7 @@ describe('single engine plugin-loading path (PB-V05-PACKAGE-BOUNDARIES-001)', ()
       'generatedFilesInSync',
       'requireTestRegistration',
       'requireEmulationHarness',
+      'requireCoreReuse',
       'requireAgentEntry',
       'verify.rule.tests.required',
       'protected-doc.governance',

@@ -46,6 +46,10 @@
         },
         {
           "kind": "contains",
+          "target": "rule:requireCoreReuse"
+        },
+        {
+          "kind": "contains",
           "target": "rule:requireEmulationHarness"
         },
         {
