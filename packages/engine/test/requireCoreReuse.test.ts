@@ -123,7 +123,8 @@ describe('requireCoreReuse', () => {
 
   it('treats a missing or null enabled as a config problem too: only an absent coreReuse key is "not opted in"', () => {
     const { dir } = makeRepo();
-    const { enabled: _enabled, ...withoutEnabled } = fixture.coreReuseConfig();
+    const withoutEnabled: Record<string, unknown> = { ...fixture.coreReuseConfig() };
+    delete withoutEnabled.enabled;
     for (const raw of [withoutEnabled, { ...fixture.coreReuseConfig(), enabled: null }, null]) {
       const result = requireCoreReuse(dir, raw);
       expect(result.failures).toHaveLength(1);
