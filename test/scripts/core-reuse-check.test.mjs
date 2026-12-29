@@ -258,6 +258,7 @@ test('config validation reports every problem; regexes are checked at load', () 
   assert.ok(problems.length >= 4, problems.join(' | '));
   assert.deepEqual(normalizeCoreReuseConfig(undefined).problems, []);
   assert.equal(normalizeCoreReuseConfig({ enabled: false }).enabled, false);
+  for (const enabled of ['true', 1]) assert.match(normalizeCoreReuseConfig({ enabled }).problems[0], /enabled must be true or false/);
 });
 
 test('helpers: globs, tokens, jaccard', () => {

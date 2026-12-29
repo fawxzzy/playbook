@@ -104,10 +104,18 @@ describe('requireCoreReuse', () => {
     expect(notObject.failures[0]?.message).toContain('config-invalid');
   });
 
-  it('reports an unresolvable base as a warning, never a silent pass', () => {
+  it('fails closed on an unresolvable base, never a silent pass', () => {
     const { dir } = makeRepo();
     const result = requireCoreReuse(dir, fixture.coreReuseConfig({ base: 'origin/missing' }));
-    expect(result.failures).toEqual([]);
-    expect(result.warnings[0]?.message).toContain('core-reuse-skipped');
+    expect(result.warnings).toEqual([]);
+    expect(result.failures[0]?.message).toContain('core-reuse-base-unresolvable');
+  });
+
+  it('treats a non-boolean enabled value as a config problem, not as off', () => {
+    const { dir } = makeRepo();
+    for (const enabled of ['true', 1, 'yes']) {
+      const result = requireCoreReuse(dir, { ...fixture.coreReuseConfig(), enabled });
+      expect(result.failures[0]?.message).toContain('config-invalid: coreReuse.enabled');
+    }
   });
 });

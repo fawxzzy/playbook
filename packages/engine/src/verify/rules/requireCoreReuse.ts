@@ -56,11 +56,12 @@ export const requireCoreReuse = (
       });
     }
   } catch (error) {
-    // An opted-in repo whose base cannot be resolved is reported, never passed silently.
-    warnings.push({
+    // An opted-in repo whose base cannot be resolved fails closed (a shallow CI checkout must not pass silently).
+    failures.push({
       id: 'requireCoreReuse',
-      message: `core-reuse-skipped: ${error instanceof Error ? error.message : String(error)}`,
-      evidence: 'playbook.config.json#coreReuse.base'
+      message: `core-reuse-base-unresolvable: ${error instanceof Error ? error.message : String(error)}`,
+      evidence: 'playbook.config.json#coreReuse.base',
+      fix: 'Fetch the base ref (git fetch origin, or fetch-depth: 0 in CI), pass verify a base sha, or set coreReuse.base.'
     });
   }
   return { failures, warnings };

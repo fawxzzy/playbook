@@ -147,6 +147,9 @@ export const normalizeCoreReuseConfig = (raw) => {
   if (!isObject(raw)) {
     return { enabled: false, config: null, problems: ['coreReuse must be an object.'] };
   }
+  if (raw.enabled !== undefined && typeof raw.enabled !== 'boolean') {
+    return { enabled: false, config: null, problems: ['coreReuse.enabled must be true or false (a string or number would switch the gate off silently).'] };
+  }
   if (raw.enabled !== true) return { enabled: false, config: null, problems };
 
   const base = raw.base === undefined ? DEFAULT_CORE_REUSE_BASE : raw.base;
