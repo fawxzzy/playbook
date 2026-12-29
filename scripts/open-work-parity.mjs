@@ -46,7 +46,7 @@ export const readManifest = (vendorDir = VENDOR_DIR) => {
   const file = path.join(vendorDir, MANIFEST_FILE);
   let parsed;
   try {
-    parsed = JSON.parse(fs.readFileSync(file, 'utf8').replace(/^﻿/, ''));
+    parsed = JSON.parse(fs.readFileSync(file, 'utf8').replace(/^\uFEFF/, ''));
   } catch (error) {
     throw new Error(`open-work-parity: cannot read ${file}: ${error instanceof Error ? error.message : String(error)}`);
   }
