@@ -78,6 +78,7 @@ export type PlaybookConfig = {
    * Run by the verify rule requireCoreReuse and by scripts/core-reuse-check.mjs (same implementation). See docs/REFERENCE/verify-rules.md.
    */
   coreReuse?: {
+    /** Required: an explicit true or false. A missing or non-boolean value fails verify as config-invalid; it never switches the rule off. */
     enabled: boolean;
     /** Git ref the diff is taken against. Default origin/main. */
     base?: string;
@@ -87,7 +88,8 @@ export type PlaybookConfig = {
     /** Globs never checked. Default: tests, specs, .d.ts. */
     ignore?: string[];
     patterns?: Array<{ id: string; pathRegex?: string; identRegex?: string; flags?: string; message: string; core?: string }>;
-    similarity?: { minTokenJaccard?: number };
+    /** minTokenJaccard (default 0.6): shared normalized words. minShapeJaccard (default 0.85): code shape with every name, string and number ignored. */
+    similarity?: { minTokenJaccard?: number; minShapeJaccard?: number };
     /** Repo-relative JSON file of { file, reason, owner, expires } entries. Default docs/core-reuse-justifications.json. */
     justifications?: string;
   };

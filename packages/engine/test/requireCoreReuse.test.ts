@@ -15,6 +15,8 @@ const fixture = (await import(pathToFileURL(fixturePath).href)) as {
   incidentFiles: Record<string, string>;
   configOnlyFiles: Record<string, string>;
   gameScreenWithDailyMode: string;
+  renamedCopyFiles: Record<string, string>;
+  unrelatedFiles: Record<string, string>;
   coreReuseConfig: (overrides?: Record<string, unknown>) => Record<string, unknown>;
 };
 
@@ -117,5 +119,59 @@ describe('requireCoreReuse', () => {
       const result = requireCoreReuse(dir, { ...fixture.coreReuseConfig(), enabled });
       expect(result.failures[0]?.message).toContain('config-invalid: coreReuse.enabled');
     }
+  });
+
+  it('treats a missing or null enabled as a config problem too: only an absent coreReuse key is "not opted in"', () => {
+    const { dir } = makeRepo();
+    const withoutEnabled: Record<string, unknown> = { ...fixture.coreReuseConfig() };
+    delete withoutEnabled.enabled;
+    for (const raw of [withoutEnabled, { ...fixture.coreReuseConfig(), enabled: null }, null]) {
+      const result = requireCoreReuse(dir, raw);
+      expect(result.failures).toHaveLength(1);
+      expect(result.failures[0]?.message).toContain('config-invalid');
+    }
+    expect(requireCoreReuse(dir, undefined)).toEqual({ failures: [], warnings: [] });
+  });
+
+  it('fails closed on a shallow checkout with no history shared with the base, and the message says how to fix it', () => {
+    const origin = makeRepo();
+    git(origin.dir, 'checkout', '-q', 'main');
+    fs.writeFileSync(path.join(origin.dir, 'src/game/boardSize.ts'), `${fixture.coreFiles['src/game/boardSize.ts']}// main moved on
+`);
+    git(origin.dir, 'commit', '-q', '-am', 'main moves');
+    git(origin.dir, 'checkout', '-q', 'feature');
+    write(origin.dir, fixture.configOnlyFiles);
+    git(origin.dir, 'add', '-A');
+    git(origin.dir, 'commit', '-q', '-m', 'feature');
+    const clone = fs.mkdtempSync(path.join(os.tmpdir(), 'playbook-require-core-reuse-clone-'));
+    execFileSync('git', ['clone', '-q', '--depth', '1', '--no-single-branch', '--branch', 'feature', pathToFileURL(origin.dir).href, clone], { stdio: 'ignore' });
+
+    const result = requireCoreReuse(clone, fixture.coreReuseConfig({ base: 'origin/main' }));
+    expect(result.warnings).toEqual([]);
+    expect(result.failures).toHaveLength(1);
+    expect(result.failures[0]?.message).toContain('core-reuse-base-unresolvable');
+    expect(result.failures[0]?.message).toContain('shallow clone');
+    expect(result.failures[0]?.fix).toContain('fetch-depth: 0');
+    expect(result.failures[0]?.message).toContain(result.failures[0]?.fix ?? 'missing');
+
+    git(clone, 'fetch', '-q', '--unshallow', 'origin');
+    git(clone, 'fetch', '-q', 'origin', '+refs/heads/main:refs/remotes/origin/main');
+    expect(requireCoreReuse(clone, fixture.coreReuseConfig({ base: 'origin/main' }))).toEqual({ failures: [], warnings: [] });
+  });
+
+  it('flags a copy whose identifiers were all renamed (shape signal) but not unrelated code', () => {
+    const { dir, baseSha } = makeRepo();
+    write(dir, fixture.renamedCopyFiles);
+    git(dir, 'add', '-A');
+    git(dir, 'commit', '-q', '-m', 'renamed copy');
+    const flagged = requireCoreReuse(dir, fixture.coreReuseConfig({ patterns: [] }), baseSha);
+    expect(flagged.failures.map((failure) => failure.message.split(':')[0])).toEqual(['similar-shape-to-core']);
+    expect(flagged.failures[0]?.evidence).toContain('src/daily/lattice.ts ~ src/maze/generator.ts');
+
+    const clean = makeRepo();
+    write(clean.dir, { ...fixture.unrelatedFiles, ...fixture.configOnlyFiles });
+    git(clean.dir, 'add', '-A');
+    git(clean.dir, 'commit', '-q', '-m', 'unrelated');
+    expect(requireCoreReuse(clean.dir, fixture.coreReuseConfig({ patterns: [] }), clean.baseSha)).toEqual({ failures: [], warnings: [] });
   });
 });
