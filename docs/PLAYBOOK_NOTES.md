@@ -2,6 +2,12 @@
 
 Rule (2026-12-28): a note records value or a decision only: WHAT changed, WHY (the problem or evidence behind it) and the boundary or decision taken. Do not add maturity-ladder or progress-percentage notes (for example "doctrine pairing now at 100%"), and do not restate a capability's status; the 2026-12-28 value audit found the earlier series of those carried no value information. If you cannot name the problem a change solved, it does not need a note.
 
+## 2026-12-29 - Open work: a turn may not end with work left and nothing to wake the session
+
+- WHAT: the anti-stall rule shipped as a vendorable package, `integrations/claude-open-work/` (Stop gate, SessionStart carry-over, record CLI, skill, wake module, tests) with `MANIFEST.json` (sha256 per file), `scripts/open-work-parity.mjs` and `test/scripts/open-work-parity.test.mjs`; rule page `docs/OPEN_WORK.md`. The installed copy under `~/.claude` stays the source of truth; CI holds the vendored copy to the manifest and runs the vendored hooks against replays of three real stalls.
+- WHY: on 2026-12-29 the Playbook, Job and Mazer sessions each ended a turn "waiting" with items left and nothing running or scheduled to wake them (Playbook: "all re-pins merged, no action needed" with six items open; Job: asked for approval of a queue that needed none; Mazer: waited on two dead background shells). The reply-text gate passed all three because it judged wording, not what was left.
+- Decision: the gate reads the session's own "Done means" record, never the reply text; it allows a stop only for a running helper (30 minutes for a shell, 90 for an agent), a wake within 30 minutes, items parked for the person, or after two blocks (then the wake module resumes the idle session). It fails open on any error and has a kill switch, so it can lose a stop but never break one. Not a verify rule: it lives in a Claude session, not in a repo diff, so nothing in `playbook verify` changes.
+
 ## 2026-12-28 - requireCoreReuse: a new variant must reuse the core with config
 
 - WHAT: opt-in verify rule `requireCoreReuse` and the vendorable script `scripts/core-reuse-check.mjs` (config key `coreReuse`; docs in `docs/REFERENCE/verify-rules.md`). Checks only files added or renamed in versus the base: a configured path or identifier pattern, or token similarity (Jaccard, default 0.6) to a declared core file or function, is a finding unless a justification with reason, owner and an unexpired date covers the file.

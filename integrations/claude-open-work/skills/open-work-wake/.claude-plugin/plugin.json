@@ -1,0 +1,5 @@
+{
+  "name": "open-work-wake",
+  "version": "0.1.0",
+  "description": "Wakes an idle session that still has open items in its open-work record, with one resume prompt, never when nothing is open, only parked for Zac, or an agent is busy."
+}
