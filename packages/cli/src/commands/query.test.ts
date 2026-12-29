@@ -812,6 +812,12 @@ describe('runQuery', () => {
           remediationType: 'agent-entry'
         },
         {
+          ruleId: 'requireCoreReuse',
+          area: 'quality',
+          owners: ['testing'],
+          remediationType: 'core-reuse'
+        },
+        {
           ruleId: 'requireEmulationHarness',
           area: 'quality',
           owners: ['testing'],

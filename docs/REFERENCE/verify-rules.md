@@ -158,6 +158,51 @@ Evidence: docs/emulation-harness.json#devices
 Fix: Add a device with category "ipad".
 ```
 
+## `requireCoreReuse`
+
+Opt-in rule that stops a new mode, screen or variant from being built as a second copy of the real core. Incident: Mazer Daily mode was specified as "the same game as Endless with only Daily values tweaked"; the lane added a second maze generator (`dailyMazeCore`, `dailyMazeToGameMaze`), a second screen and its own board sizing, so the tiles, board size, build-in and label differed from the real game. The fix is reuse with config only.
+
+It is configured with the top-level `coreReuse` key of `playbook.config.json` (not under `verify.rules`) and runs only when `coreReuse.enabled` is `true`:
+
+```json
+{
+  "coreReuse": {
+    "enabled": true,
+    "base": "origin/main",
+    "cores": [
+      { "id": "maze-generator", "paths": ["src/maze/**"], "description": "the one maze generator" },
+      { "id": "game-screen", "paths": ["src/game/**"], "description": "the one game screen and board sizing" }
+    ],
+    "watch": ["src/**"],
+    "patterns": [
+      { "id": "second-generator", "identRegex": "MazeCore|ToGameMaze", "message": "a second maze generator", "core": "maze-generator" },
+      { "id": "second-screen", "pathRegex": "(^|/)screens?/.*daily", "message": "a second game screen", "core": "game-screen" }
+    ],
+    "similarity": { "minTokenJaccard": 0.6 },
+    "justifications": "docs/core-reuse-justifications.json"
+  }
+}
+```
+
+- `cores`: each `{ id, paths: [globs], description }` names the real implementation. Files inside core paths are never checked.
+- `watch` (default `["**"]`): globs where new variant code may appear. `ignore` (default tests, specs, `.d.ts`) lists globs never checked.
+- `patterns`: `{ id, pathRegex?, identRegex?, flags?, message, core? }`. A path regex is tested against the file path, an identifier regex against the top-level names the file declares (functions, classes, consts, types, `export { }` lists); with both, both must match. Regexes are case-insensitive unless `flags` says otherwise.
+- `similarity.minTokenJaccard` (default 0.6): comments are dropped, strings and numbers collapse to one marker each, identifiers split into lowercase words; a whole added file, or one of its top-level functions, at least this similar to a core file (or core function) is a finding. Files and functions under 20 distinct tokens are never compared.
+- `justifications` (default `docs/core-reuse-justifications.json`): a JSON array (or `{ "entries": [] }`) of `{ file, reason, owner, expires: "YYYY-MM-DD" }`; `file` is a path or glob. An entry with a reason, an owner and an expiry not yet past suppresses that file (the expiry day still counts). An expired entry (`justification-expired`), an entry missing reason, owner or a valid date (`justification-invalid`) or an unreadable file (`justifications-unreadable`) is a finding and the original findings return.
+- `base` (default `origin/main`; verify uses its own diff base when it has one): only files added versus the merge-base, renamed into place, or untracked are checked, never the whole tree. An unresolvable base is a warning (`core-reuse-skipped`) in verify and exit 2 in the script.
+
+Finding codes (start of the message): `pattern-match`, `similar-to-core`, `justification-expired`, `justification-invalid`, `justifications-unreadable` and `config-invalid` (an enabled or present-but-wrong `coreReuse` block fails closed rather than switching the rule off). Each names the core it duplicates and the fix: reuse that core with config only, or add a justification.
+
+The same logic runs as a standalone script that a consumer can vendor unchanged (node 20, no install): `node scripts/core-reuse-check.mjs [--root <dir>] [--config <file>] [--base <ref>] [--now YYYY-MM-DD] [--json]`. Exit 0 clean (or not enabled), 3 findings, 2 config, base or usage error. In this repo `packages/engine/src/verify/coreReuseCheck.ts` is a byte-identical copy of the script, so the rule and the script cannot disagree; run `node scripts/core-reuse-check.mjs --sync-engine` after editing the script.
+
+Example failure output:
+
+```text
+[requireCoreReuse] pattern-match: src/daily/dailyMazeCore.ts declares dailyMazeToGameMaze: a second maze generator (pattern second-generator; core maze-generator).
+Evidence: src/daily/dailyMazeCore.ts
+Fix: Reuse maze-generator with config only (pass the variant's values into the existing core), or add a justification { file, reason, owner, expires } to the justifications file.
+```
+
 ## `requireAgentEntry`
 
 Opt-in rule that keeps the generated Playbook block in the repo's agent instructions file current. Each entry has an optional `file` (repo-relative, default `AGENTS.md`) and an optional `command` (the Playbook command the block names, default `npx playbook`). The block sits between `<!-- PLAYBOOK:AGENT_ENTRY_START -->` and `<!-- PLAYBOOK:AGENT_ENTRY_END -->` and is rendered only from `playbook.config.json` and the emulation manifests it names; verify re-renders it and compares. `playbook join --write` adds the entry and writes the block (see [`docs/AGENT_ENTRY.md`](../AGENT_ENTRY.md) and [`docs/commands/join.md`](../commands/join.md)).

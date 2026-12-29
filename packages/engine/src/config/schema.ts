@@ -73,6 +73,24 @@ export type PlaybookConfig = {
     /** Repo-relative folder globs for test folders, mapped to modules by folder name or mirrored path. */
     testRoots?: string[];
   };
+  /**
+   * Opt-in: finds a new variant that copied a declared core instead of reusing it with config only. Absent by default.
+   * Run by the verify rule requireCoreReuse and by scripts/core-reuse-check.mjs (same implementation). See docs/REFERENCE/verify-rules.md.
+   */
+  coreReuse?: {
+    enabled: boolean;
+    /** Git ref the diff is taken against. Default origin/main. */
+    base?: string;
+    cores: Array<{ id: string; paths: string[]; description?: string }>;
+    /** Globs where new variant code may appear. Default: everything outside the core paths. */
+    watch?: string[];
+    /** Globs never checked. Default: tests, specs, .d.ts. */
+    ignore?: string[];
+    patterns?: Array<{ id: string; pathRegex?: string; identRegex?: string; flags?: string; message: string; core?: string }>;
+    similarity?: { minTokenJaccard?: number };
+    /** Repo-relative JSON file of { file, reason, owner, expires } entries. Default docs/core-reuse-justifications.json. */
+    justifications?: string;
+  };
   memory: {
     pressurePolicy: {
       budgetBytes: number;

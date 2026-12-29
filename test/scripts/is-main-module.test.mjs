@@ -62,6 +62,8 @@ test('no script compares process.argv[1] with its own path directly', () => {
     });
   const offenders = listScripts(scriptsDir)
     .filter((file) => path.basename(file) !== 'is-main-module.mjs')
+    // core-reuse-check.mjs is vendored alone into other repos, so it carries the same real-path comparison inline.
+    .filter((file) => path.basename(file) !== 'core-reuse-check.mjs')
     .filter((file) => {
       const source = fs.readFileSync(file, 'utf8');
       return source.includes('process.argv[1]') && !/from '(?:\.\.?\/)+is-main-module\.mjs'/.test(source);

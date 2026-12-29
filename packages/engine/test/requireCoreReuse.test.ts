@@ -1,0 +1,113 @@
+import { execFileSync } from 'node:child_process';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { describe, expect, it } from 'vitest';
+import { defaultConfig, type PlaybookConfig } from '../src/config/schema.js';
+import { getCoreRules } from '../src/rules/coreRules.js';
+import { requireCoreReuse } from '../src/verify/rules/requireCoreReuse.js';
+
+// The replay fixture of the Mazer Daily incident is shared with the script test (test/scripts/core-reuse-check.test.mjs).
+const fixturePath = path.resolve(__dirname, '../../../test/fixtures/core-reuse/mazer-daily-incident.mjs');
+const fixture = (await import(pathToFileURL(fixturePath).href)) as {
+  coreFiles: Record<string, string>;
+  incidentFiles: Record<string, string>;
+  configOnlyFiles: Record<string, string>;
+  gameScreenWithDailyMode: string;
+  coreReuseConfig: (overrides?: Record<string, unknown>) => Record<string, unknown>;
+};
+
+const git = (cwd: string, ...args: string[]): string =>
+  execFileSync('git', ['-c', 'user.email=t@example.com', '-c', 'user.name=t', '-c', 'core.autocrlf=false', ...args], { cwd, encoding: 'utf8' });
+
+const write = (dir: string, files: Record<string, string>): void => {
+  for (const [rel, content] of Object.entries(files)) {
+    fs.mkdirSync(path.dirname(path.join(dir, rel)), { recursive: true });
+    fs.writeFileSync(path.join(dir, rel), content);
+  }
+};
+
+const makeRepo = (): { dir: string; baseSha: string } => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'playbook-require-core-reuse-'));
+  git(dir, 'init', '-q', '-b', 'main');
+  write(dir, fixture.coreFiles);
+  git(dir, 'add', '-A');
+  git(dir, 'commit', '-q', '-m', 'core');
+  const baseSha = git(dir, 'rev-parse', 'HEAD').trim();
+  git(dir, 'checkout', '-q', '-b', 'feature');
+  return { dir, baseSha };
+};
+
+const ruleOf = (coreReuse: unknown) => {
+  const config = { ...defaultConfig, ...(coreReuse === undefined ? {} : { coreReuse }) } as PlaybookConfig;
+  const rule = getCoreRules(config).find((candidate) => candidate.id === 'requireCoreReuse');
+  if (!rule) throw new Error('requireCoreReuse is not registered');
+  return rule;
+};
+
+describe('requireCoreReuse', () => {
+  it('replays the Mazer Daily incident: a second generator and a second screen are failures that name the core', () => {
+    const { dir, baseSha } = makeRepo();
+    write(dir, fixture.incidentFiles);
+    git(dir, 'add', '-A');
+    git(dir, 'commit', '-q', '-m', 'daily');
+
+    const result = ruleOf(fixture.coreReuseConfig()).check({ repoRoot: dir, changedFiles: [], baseSha });
+    expect(result.failures.length).toBeGreaterThanOrEqual(3);
+    for (const failure of result.failures) {
+      expect(failure.id).toBe('requireCoreReuse');
+      expect(failure.fix).toMatch(/with config only/);
+    }
+    const messages = result.failures.map((failure) => failure.message).join('\n');
+    expect(messages).toContain('pattern-match');
+    expect(messages).toContain('similar-to-core');
+    expect(messages).toContain('maze-generator');
+    expect(result.failures.map((failure) => failure.evidence)).toContain('src/screens/DailyScreen.tsx');
+  });
+
+  it('passes the config-only Daily (existing screen edited, values added, no new core code)', () => {
+    const { dir, baseSha } = makeRepo();
+    write(dir, { ...fixture.configOnlyFiles, 'src/game/GameScreen.tsx': fixture.gameScreenWithDailyMode });
+    git(dir, 'add', '-A');
+    git(dir, 'commit', '-q', '-m', 'daily config');
+    expect(ruleOf(fixture.coreReuseConfig()).check({ repoRoot: dir, changedFiles: [], baseSha })).toEqual({ failures: [], warnings: [] });
+  });
+
+  it('suppresses a justified file until it expires', () => {
+    const { dir, baseSha } = makeRepo();
+    write(dir, {
+      ...fixture.incidentFiles,
+      'docs/core-reuse-justifications.json': JSON.stringify([{ file: 'src/**', reason: 'port until the core takes a seed', owner: 'zac', expires: '2999-01-01' }])
+    });
+    git(dir, 'add', '-A');
+    git(dir, 'commit', '-q', '-m', 'daily');
+    expect(requireCoreReuse(dir, fixture.coreReuseConfig(), baseSha).failures).toEqual([]);
+
+    write(dir, { 'docs/core-reuse-justifications.json': JSON.stringify([{ file: 'src/**', reason: 'port', owner: 'zac', expires: '2000-01-01' }]) });
+    const expired = requireCoreReuse(dir, fixture.coreReuseConfig(), baseSha, '2026-12-29');
+    expect(expired.failures.some((failure) => failure.message.startsWith('justification-expired'))).toBe(true);
+  });
+
+  it('is opt-in: no coreReuse block, or enabled false, runs nothing and makes no git call', () => {
+    const nowhere = path.join(os.tmpdir(), 'playbook-core-reuse-not-a-repo');
+    expect(ruleOf(undefined).check({ repoRoot: nowhere, changedFiles: [], baseSha: 'x' })).toEqual({ failures: [] });
+    expect(ruleOf({ ...fixture.coreReuseConfig(), enabled: false }).check({ repoRoot: nowhere, changedFiles: [], baseSha: 'x' })).toEqual({ failures: [], warnings: [] });
+  });
+
+  it('fails closed on a malformed config instead of switching off silently', () => {
+    const { dir, baseSha } = makeRepo();
+    const bad = ruleOf({ ...fixture.coreReuseConfig(), cores: [] }).check({ repoRoot: dir, changedFiles: [], baseSha });
+    expect(bad.failures.map((failure) => failure.message)).toEqual([expect.stringContaining('config-invalid: coreReuse.cores')]);
+
+    const notObject = ruleOf('yes').check({ repoRoot: dir, changedFiles: [], baseSha });
+    expect(notObject.failures[0]?.message).toContain('config-invalid');
+  });
+
+  it('reports an unresolvable base as a warning, never a silent pass', () => {
+    const { dir } = makeRepo();
+    const result = requireCoreReuse(dir, fixture.coreReuseConfig({ base: 'origin/missing' }));
+    expect(result.failures).toEqual([]);
+    expect(result.warnings[0]?.message).toContain('core-reuse-skipped');
+  });
+});

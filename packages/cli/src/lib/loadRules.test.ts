@@ -21,6 +21,7 @@ describe('rule loaders', () => {
       'generatedFilesInSync',
       'requireTestRegistration',
       'requireEmulationHarness',
+      'requireCoreReuse',
       'requireAgentEntry'
     ]));
     expect(new Set(ids).size).toBe(ids.length);

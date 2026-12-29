@@ -90,6 +90,16 @@ const RULE_REGISTRY: Record<string, RuleMetadata> = {
       remediationType: 'emulation-harness'
     }
   },
+  requireCoreReuse: {
+    id: 'requireCoreReuse',
+    purpose: 'Keep a new mode or variant from copying the real core: a file added outside the declared core paths must not match a configured second-copy pattern or be token-similar to a core file, unless a justification (reason, owner, expiry) covers it.',
+    fix: ['Reuse the named core with config only, or add a justification entry { file, reason, owner, expires } to the justifications file.'],
+    ownership: {
+      area: 'quality',
+      owners: ['testing'],
+      remediationType: 'core-reuse'
+    }
+  },
   requireAgentEntry: {
     id: 'requireAgentEntry',
     purpose: 'Keep the generated Playbook block in the agent instructions file (AGENTS.md by default) equal to a fresh render of playbook.config.json, so every agent reads current commands and rules.',
