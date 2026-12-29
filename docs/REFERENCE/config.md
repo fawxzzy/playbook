@@ -88,7 +88,7 @@ If `playbook.config.json` is missing, Playbook loads defaults and emits a warnin
     "cores": [{ "id": "core-id", "paths": ["glob of the real core"], "description": "what it is" }],
     "watch": ["glob where new variant code may appear"],
     "patterns": [{ "id": "pattern-id", "pathRegex": "optional", "identRegex": "optional", "message": "why this is a second copy" }],
-    "similarity": { "minTokenJaccard": 0.6 },
+    "similarity": { "minTokenJaccard": 0.6, "minShapeJaccard": 0.85 },
     "justifications": "docs/core-reuse-justifications.json"
   },
   "memory": {
@@ -103,7 +103,7 @@ If `playbook.config.json` is missing, Playbook loads defaults and emits a warnin
 }
 ```
 
-Every key is optional: the loader merges your file over the built-in defaults section by section, so an omitted key keeps its default. The default `verify.policy.rules` is `["protected-doc.governance"]`; `verify.local` and `memory.pressurePolicy` default to the values shown in the schema above; `verify.rules.migrationsAppendOnly`, `verify.rules.generatedFilesInSync`, `verify.rules.requireTestRegistration` and `verify.rules.requireAgentEntry` default to `[]` (each rule is off until you add an entry; see `docs/REFERENCE/verify-rules.md`); the top-level `coreReuse` block is absent by default and the `requireCoreReuse` rule runs only when `coreReuse.enabled` is `true` (see `docs/REFERENCE/verify-rules.md`); the remaining defaults match the minimal example below.
+Every key is optional: the loader merges your file over the built-in defaults section by section, so an omitted key keeps its default. The default `verify.policy.rules` is `["protected-doc.governance"]`; `verify.local` and `memory.pressurePolicy` default to the values shown in the schema above; `verify.rules.migrationsAppendOnly`, `verify.rules.generatedFilesInSync`, `verify.rules.requireTestRegistration` and `verify.rules.requireAgentEntry` default to `[]` (each rule is off until you add an entry; see `docs/REFERENCE/verify-rules.md`); the top-level `coreReuse` block is absent by default and the `requireCoreReuse` rule runs only when `coreReuse.enabled` is `true` (when the block is present, `enabled` must be the boolean `true` or `false`; anything else, or no `enabled`, is a config error rather than "off") (see `docs/REFERENCE/verify-rules.md`); the remaining defaults match the minimal example below.
 
 Globs in `playbook.config.json` are matched against repo-relative POSIX paths: a leading `./` or `/` is dropped and every backslash is a path separator, so `src\*.ts` means `src/*.ts`. A backslash never escapes a glob character here; the `\*` / `\?` literal escapes exist only in `.playbookignore` (see `docs/commands/ignore.md`).
 

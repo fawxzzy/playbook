@@ -161,7 +161,102 @@ export const GameScreen = (config: GameConfig) => {
 };
 `;
 
-export const coreReuseConfig = (overrides = {}) => ({
+// The same generator copied with EVERY identifier renamed (no shared word with the core). The token-set similarity is
+// about 0.27 here, so only the shape signal (identifiers, strings and numbers collapsed) can see the copy.
+export const renamedCopyFiles = {
+  'src/daily/lattice.ts': `// Builds boards.
+export type Quark = { col: number; row: number; edges: [boolean, boolean, boolean, boolean]; seen: boolean };
+export type Lattice = { cols: number; rows: number; slots: Quark[] };
+
+const FLIP = [2, 3, 0, 1];
+const DELTA = [[0, -1], [1, 0], [0, 1], [-1, 0]];
+
+export const buildBlank = (cols: number, rows: number): Lattice => {
+  const slots: Quark[] = [];
+  for (let row = 0; row < rows; row += 1) {
+    for (let col = 0; col < cols; col += 1) {
+      slots.push({ col, row, edges: [true, true, true, true], seen: false });
+    }
+  }
+  return { cols, rows, slots };
+};
+
+export const choosePath = (lat: Lattice, unit: Quark, rng: () => number): number | null => {
+  const cands: number[] = [];
+  for (let dir = 0; dir < 4; dir += 1) {
+    const cx = unit.col + DELTA[dir][0];
+    const cy = unit.row + DELTA[dir][1];
+    if (cx < 0 || cy < 0 || cx >= lat.cols || cy >= lat.rows) continue;
+    if (!lat.slots[cy * lat.cols + cx].seen) cands.push(dir);
+  }
+  if (cands.length === 0) return null;
+  return cands[Math.floor(rng() * cands.length)];
+};
+
+export const weaveRoutes = (lat: Lattice, rng: () => number): Lattice => {
+  const trail: Quark[] = [lat.slots[0]];
+  lat.slots[0].seen = true;
+  while (trail.length > 0) {
+    const here = trail[trail.length - 1];
+    const dir = choosePath(lat, here, rng);
+    if (dir === null) {
+      trail.pop();
+      continue;
+    }
+    const there = lat.slots[(here.row + DELTA[dir][1]) * lat.cols + here.col + DELTA[dir][0]];
+    here.edges[dir] = false;
+    there.edges[FLIP[dir]] = false;
+    there.seen = true;
+    trail.push(there);
+  }
+  return lat;
+};
+
+export const makeLattice = (cols: number, rows: number, rng: () => number): Lattice =>
+  weaveRoutes(buildBlank(cols, rows), rng);
+`
+};
+
+// Real new code that is NOT a copy of any core: different structure and different words. Must never be flagged.
+export const unrelatedFiles = {
+  'src/daily/streak.ts': `export type StreakDay = { date: string; won: boolean; seconds: number };
+
+export const longestStreak = (days: StreakDay[]): number => {
+  let best = 0;
+  let run = 0;
+  for (const day of days) {
+    if (day.won) {
+      run += 1;
+      best = Math.max(best, run);
+    } else {
+      run = 0;
+    }
+  }
+  return best;
+};
+
+export const averageSeconds = (days: StreakDay[]): number => {
+  const wins = days.filter((day) => day.won);
+  if (wins.length === 0) return 0;
+  return wins.reduce((sum, day) => sum + day.seconds, 0) / wins.length;
+};
+
+export const summarize = (days: StreakDay[]): string => {
+  const streak = longestStreak(days);
+  const average = Math.round(averageSeconds(days));
+  switch (true) {
+    case streak >= 30:
+      return 'Legend: ' + streak + ' days, ' + average + 's average';
+    case streak >= 7:
+      return 'Regular: ' + streak + ' days, ' + average + 's average';
+    default:
+      return 'Keep going: ' + streak + ' days';
+  }
+};
+`
+};
+
+export const coreReuseConfig =(overrides = {}) => ({
   enabled: true,
   base: 'main',
   cores: [

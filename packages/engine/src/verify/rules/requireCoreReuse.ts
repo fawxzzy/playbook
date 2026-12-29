@@ -1,5 +1,5 @@
 import type { ReportFailure, ReportWarning } from '../../report/types.js';
-import { checkCoreReuse as checkCoreReuseUntyped, normalizeCoreReuseConfig } from '../coreReuseCheck.js';
+import { BASE_FIX_HINT, checkCoreReuse as checkCoreReuseUntyped, normalizeCoreReuseConfig } from '../coreReuseCheck.js';
 
 type CoreReuseFinding = { code: string; file: string; coreFile?: string; message: string; fix: string };
 // coreReuseCheck.ts is a byte-identical copy of the dependency-free script and is not type-checked (@ts-nocheck), so the call is typed here.
@@ -56,12 +56,15 @@ export const requireCoreReuse = (
       });
     }
   } catch (error) {
-    // An opted-in repo whose base cannot be resolved fails closed (a shallow CI checkout must not pass silently).
+    // An opted-in repo whose base cannot be resolved (missing ref, or a shallow CI checkout with no shared history) fails
+    // closed with the same message the script prints at exit 2: it must never pass silently and never only warn.
+    const code = (error as { code?: unknown } | null)?.code;
+    const baseProblem = code === 'base-unresolvable' || code === 'base-history-missing';
     failures.push({
       id: 'requireCoreReuse',
-      message: `core-reuse-base-unresolvable: ${error instanceof Error ? error.message : String(error)}`,
+      message: `${baseProblem ? 'core-reuse-base-unresolvable' : 'core-reuse-error'}: ${error instanceof Error ? error.message : String(error)}`,
       evidence: 'playbook.config.json#coreReuse.base',
-      fix: 'Fetch the base ref (git fetch origin, or fetch-depth: 0 in CI), pass verify a base sha, or set coreReuse.base.'
+      fix: baseProblem ? BASE_FIX_HINT : 'Run node scripts/core-reuse-check.mjs for the full error, or fix the git state it names.'
     });
   }
   return { failures, warnings };

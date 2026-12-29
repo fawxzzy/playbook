@@ -18,12 +18,13 @@
 //     "cores": [{ "id": "maze-generator", "paths": ["src/maze/**"], "description": "the one maze generator" }],
 //     "watch": ["src/**"],
 //     "patterns": [{ "id": "second-generator", "identRegex": "MazeCore|ToGameMaze", "message": "..." }],
-//     "similarity": { "minTokenJaccard": 0.6 },
+//     "similarity": { "minTokenJaccard": 0.6, "minShapeJaccard": 0.85 },
 //     "justifications": "docs/core-reuse-justifications.json" }
 // Only files ADDED (or renamed into place) versus the base are checked, never the whole tree. A file outside every
 // core path, inside a watch path, is a finding when (a) a pattern matches its path or a top-level identifier it
 // declares, or (b) its normalized token set (or one of its top-level functions) is at least `minTokenJaccard` similar
-// to a core file. A justification entry { file, reason, owner, expires } suppresses a file until `expires`.
+// to a core file, or (c) its shape (the code with every identifier, string and number collapsed, in 8-token shingles) is at
+// least `minShapeJaccard` similar to a core file or function: a copy whose identifiers were ALL renamed. A justification entry { file, reason, owner, expires } suppresses a file until `expires`.
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -32,12 +33,17 @@ export const CORE_REUSE_SCHEMA = 'core-reuse-check.v1';
 export const DEFAULT_CORE_REUSE_BASE = 'origin/main';
 export const DEFAULT_CORE_REUSE_JUSTIFICATIONS = 'docs/core-reuse-justifications.json';
 export const DEFAULT_MIN_TOKEN_JACCARD = 0.6;
+/** Second signal: shingled token SHAPE (identifiers, strings and numbers collapsed). Catches a copy whose names were all changed. */
+export const DEFAULT_MIN_SHAPE_JACCARD = 0.85;
+/** A file or function with fewer shape shingles than this is never shape-compared (small boilerplate shares its shape by design). */
+export const MIN_SHAPE_SHINGLES = 80;
 /** A file or function with fewer unique tokens than this is never compared for similarity (too small to mean anything). */
 export const MIN_SIMILARITY_TOKENS = 20;
 export const DEFAULT_IGNORE = ['**/*.test.*', '**/*.spec.*', '**/__tests__/**', '**/__mocks__/**', '**/*.d.ts'];
 export const CORE_REUSE_FINDING_CODES = [
   'pattern-match',
   'similar-to-core',
+  'similar-shape-to-core',
   'justification-expired',
   'justification-invalid',
   'justifications-unreadable'
@@ -143,12 +149,21 @@ const matchesAny = (file, globs) => globs.some((glob) => matchesGlob(file, glob)
 /** Validates a raw `coreReuse` value. `problems` is non-empty when enabled but unusable (the caller fails loudly). */
 export const normalizeCoreReuseConfig = (raw) => {
   const problems = [];
-  if (raw === undefined || raw === null) return { enabled: false, config: null, problems };
+  // Only an absent key means "not opted in". Anything else that does not say a clear true or false is a config error, never a silent off.
+  if (raw === undefined) return { enabled: false, config: null, problems };
   if (!isObject(raw)) {
-    return { enabled: false, config: null, problems: ['coreReuse must be an object.'] };
+    return { enabled: false, config: null, problems: ['coreReuse must be an object (remove the key to leave the rule off).'] };
   }
-  if (raw.enabled !== undefined && typeof raw.enabled !== 'boolean') {
-    return { enabled: false, config: null, problems: ['coreReuse.enabled must be true or false (a string or number would switch the gate off silently).'] };
+  if (typeof raw.enabled !== 'boolean') {
+    return {
+      enabled: false,
+      config: null,
+      problems: [
+        raw.enabled === undefined
+          ? 'coreReuse.enabled is missing: set it to true or false (a block without it would switch the gate off silently).'
+          : 'coreReuse.enabled must be the boolean true or false (a string or number would switch the gate off silently).'
+      ]
+    };
   }
   if (raw.enabled !== true) return { enabled: false, config: null, problems };
 
@@ -218,13 +233,18 @@ export const normalizeCoreReuseConfig = (raw) => {
   }
 
   let minTokenJaccard = DEFAULT_MIN_TOKEN_JACCARD;
+  let minShapeJaccard = DEFAULT_MIN_SHAPE_JACCARD;
   if (raw.similarity !== undefined) {
-    const value = isObject(raw.similarity) ? raw.similarity.minTokenJaccard : undefined;
-    if (value !== undefined) {
-      if (typeof value !== 'number' || !(value > 0 && value <= 1)) problems.push('coreReuse.similarity.minTokenJaccard must be a number above 0 and at most 1.');
-      else minTokenJaccard = value;
-    } else if (!isObject(raw.similarity)) {
-      problems.push('coreReuse.similarity must be an object like { "minTokenJaccard": 0.6 }.');
+    if (!isObject(raw.similarity)) {
+      problems.push('coreReuse.similarity must be an object like { "minTokenJaccard": 0.6, "minShapeJaccard": 0.85 }.');
+    } else {
+      for (const key of ['minTokenJaccard', 'minShapeJaccard']) {
+        const value = raw.similarity[key];
+        if (value === undefined) continue;
+        if (typeof value !== 'number' || !(value > 0 && value <= 1)) problems.push(`coreReuse.similarity.${key} must be a number above 0 and at most 1.`);
+        else if (key === 'minTokenJaccard') minTokenJaccard = value;
+        else minShapeJaccard = value;
+      }
     }
   }
 
@@ -234,7 +254,7 @@ export const normalizeCoreReuseConfig = (raw) => {
     else justifications = toPosix(raw.justifications);
   }
 
-  const config = { base, cores, watch, ignore, patterns, minTokenJaccard, justifications };
+  const config = { base, cores, watch, ignore, patterns, minTokenJaccard, minShapeJaccard, justifications };
   return { enabled: true, config, problems };
 };
 
@@ -252,11 +272,29 @@ const tryGit = (cwd, args) => {
   }
 };
 
-/** Resolves the diff point: the merge-base of `base` and HEAD (or `base` itself). Null when `base` is not a commit. */
+/** What every base problem tells the user to do, in one sentence (script exit 2 and the verify failure share it). */
+export const BASE_FIX_HINT =
+  'Fetch full history (git fetch --unshallow origin, or fetch-depth: 0 in CI), or set coreReuse.base (--base) to a ref that exists in this checkout.';
+
+const baseError = (code, message) => {
+  const error = new Error(`${message} ${BASE_FIX_HINT}`);
+  error.code = code;
+  error.fix = BASE_FIX_HINT;
+  return error;
+};
+
+/**
+ * Resolves the diff point: the merge-base of `base` (a ref or a sha) and HEAD. Fails closed, never a silent pass:
+ * throws code base-unresolvable when `base` is not a commit here, and base-history-missing when the checkout is shallow
+ * and the base shares no fetched history with HEAD (a diff against the wrong point would hide or invent added files).
+ */
 export const resolveDiffPoint = (cwd, base) => {
   const sha = tryGit(cwd, ['rev-parse', '--verify', '--quiet', `${base}^{commit}`]);
-  if (!sha) return null;
+  if (!sha) throw baseError('base-unresolvable', `Cannot resolve base "${base}" to a commit.`);
   const mergeBase = tryGit(cwd, ['merge-base', sha, 'HEAD']);
+  if (!mergeBase && tryGit(cwd, ['rev-parse', '--is-shallow-repository']) === 'true') {
+    throw baseError('base-history-missing', `This is a shallow clone and base "${base}" shares no fetched history with HEAD.`);
+  }
   return { baseSha: sha, diffSha: mergeBase || sha };
 };
 
@@ -317,11 +355,11 @@ const splitWords = (identifier) =>
     .filter(Boolean);
 
 /**
- * Normalized token set: comments dropped, string literals and numbers collapsed to one marker each, identifiers and
- * keywords split into lowercase words. Renaming `generateMaze` to `dailyMazeCore` keeps most words.
+ * One lexer for both similarity signals. Comments are dropped; the result is a list of [kind, value] pairs, kind s
+ * (string literal), n (number), i (identifier or keyword, value = its text) or p (one punctuation character).
  */
-export const tokenSet = (text, ext = '.ts') => {
-  const tokens = new Set();
+const lex = (text, ext) => {
+  const out = [];
   const hashComments = HASH_COMMENT_EXTENSIONS.has(ext);
   let i = 0;
   while (i < text.length) {
@@ -335,7 +373,7 @@ export const tokenSet = (text, ext = '.ts') => {
     } else if (c === '#' && hashComments) {
       while (i < text.length && text[i] !== '\n') i += 1;
     } else if (c === '"' || c === "'" || c === '`') {
-      tokens.add('<str>');
+      out.push(['s', '']);
       i += 1;
       while (i < text.length && text[i] !== c) {
         if (text[i] === '\\') i += 1;
@@ -344,18 +382,57 @@ export const tokenSet = (text, ext = '.ts') => {
       }
       i += 1;
     } else if (/[0-9]/.test(c)) {
-      tokens.add('<num>');
+      out.push(['n', '']);
       while (i < text.length && /[0-9a-zA-Z_.]/.test(text[i])) i += 1;
     } else if (/[A-Za-z_$]/.test(c)) {
       let j = i + 1;
       while (j < text.length && /[A-Za-z0-9_$]/.test(text[j])) j += 1;
-      for (const word of splitWords(text.slice(i, j))) tokens.add(word);
+      out.push(['i', text.slice(i, j)]);
       i = j;
     } else {
+      if (!/\s/.test(c)) out.push(['p', c]);
       i += 1;
     }
   }
+  return out;
+};
+
+/**
+ * Normalized token set: comments dropped, string literals and numbers collapsed to one marker each, identifiers and
+ * keywords split into lowercase words. Renaming `generateMaze` to `dailyMazeCore` keeps most words.
+ */
+export const tokenSet = (text, ext = '.ts') => {
+  const tokens = new Set();
+  for (const [kind, value] of lex(text, ext)) {
+    if (kind === 's') tokens.add('<str>');
+    else if (kind === 'n') tokens.add('<num>');
+    else if (kind === 'i') for (const word of splitWords(value)) tokens.add(word);
+  }
   return tokens;
+};
+
+const SHAPE_KEYWORDS = new Set(
+  (
+    'abstract as async await break case catch class const continue def default defer del delete do elif else enum except export extends ' +
+    'false finally fn for from func function go if impl implements import in instanceof interface is lambda let loop match mut new nil none ' +
+    'null of package pass private protected pub public raise readonly return self static struct super switch this throw true try type typeof ' +
+    'undefined use var void while with yield'
+  ).split(' ')
+);
+
+/** Number of consecutive shape tokens in one shingle. */
+export const SHAPE_SHINGLE = 8;
+
+/**
+ * Shape fingerprint, the second similarity signal: the set of SHAPE_SHINGLE-token windows of the code with every
+ * identifier collapsed to one marker (keywords and punctuation stay) and every string and number collapsed too. A copy
+ * whose identifiers were ALL renamed keeps its shape, so it scores high here even when its token set shares no word.
+ */
+export const shapeSet = (text, ext = '.ts') => {
+  const sequence = lex(text, ext).map(([kind, value]) => (kind === 's' ? 'S' : kind === 'n' ? 'N' : kind === 'i' ? (SHAPE_KEYWORDS.has(value) ? value : 'I') : value));
+  const shingles = new Set();
+  for (let i = 0; i + SHAPE_SHINGLE <= sequence.length; i += 1) shingles.add(sequence.slice(i, i + SHAPE_SHINGLE).join(' '));
+  return shingles;
 };
 
 const DECL_LINE = /^(?:export\s+)?(?:default\s+)?(?:async\s+)?(?:pub(?:\([a-z]+\))?\s+)?(function\*?|class|const|let|var|def|func|fn|type|interface|enum|struct|impl)\b\s*([A-Za-z_$][\w$]*)?/;
@@ -427,12 +504,7 @@ const fixText = (coreIds, extra) =>
  */
 export const checkCoreReuse = ({ cwd, config, baseSha = null, now = null }) => {
   const asOf = isoDate(now) ?? new Date().toISOString().slice(0, 10);
-  const diff = baseSha ? { baseSha, diffSha: tryGit(cwd, ['merge-base', baseSha, 'HEAD']) || baseSha } : resolveDiffPoint(cwd, config.base);
-  if (!diff) {
-    const error = new Error(`Cannot resolve base "${config.base}" to a commit. Fetch it (git fetch origin) or set coreReuse.base.`);
-    error.code = 'base-unresolvable';
-    throw error;
-  }
+  const diff = resolveDiffPoint(cwd, baseSha || config.base);
 
   const added = listAddedFiles(cwd, diff.diffSha);
   const allCorePaths = config.cores.flatMap((core) => core.paths);
@@ -453,6 +525,13 @@ export const checkCoreReuse = ({ cwd, config, baseSha = null, now = null }) => {
     });
   }
 
+  // Both similarity signals of a file: its token set / shape set, and the same for each top-level function.
+  const fingerprint = (code) => ({
+    tokens: tokenSet(code.text, code.ext),
+    shapes: shapeSet(code.text, code.ext),
+    chunks: topLevelChunks(code.text).map((chunk) => ({ name: chunk.name, tokens: tokenSet(chunk.text, code.ext), shapes: shapeSet(chunk.text, code.ext) }))
+  });
+
   // Core files are tokenized lazily, once, and only when a candidate needs a similarity comparison.
   let coreIndex = null;
   const loadCoreIndex = () => {
@@ -464,11 +543,7 @@ export const checkCoreReuse = ({ cwd, config, baseSha = null, now = null }) => {
         if (!matchesAny(file, core.paths) || matchesAny(file, config.ignore)) continue;
         const code = readCode(cwd, file);
         if (!code) continue;
-        const tokens = tokenSet(code.text, code.ext);
-        const chunks = topLevelChunks(code.text)
-          .map((chunk) => ({ name: chunk.name, tokens: tokenSet(chunk.text, code.ext) }))
-          .filter((chunk) => chunk.tokens.size >= MIN_SIMILARITY_TOKENS);
-        coreIndex.push({ core: core.id, file, tokens, chunks });
+        coreIndex.push({ core: core.id, file, ...fingerprint(code) });
       }
     }
     return coreIndex;
@@ -500,21 +575,23 @@ export const checkCoreReuse = ({ cwd, config, baseSha = null, now = null }) => {
     }
 
     if (code) {
-      const fileTokens = tokenSet(code.text, code.ext);
-      const chunks = topLevelChunks(code.text)
-        .map((chunk) => ({ name: chunk.name, tokens: tokenSet(chunk.text, code.ext) }))
-        .filter((chunk) => chunk.tokens.size >= MIN_SIMILARITY_TOKENS);
-      if (fileTokens.size >= MIN_SIMILARITY_TOKENS || chunks.length > 0) {
+      const mine = fingerprint(code);
+      // One comparison per signal. `signal` picks the set; `minSize` keeps tiny files and functions out of the comparison.
+      const bestPerCore = (signal, minSize) => {
+        const files = mine[signal].size >= minSize ? mine[signal] : null;
+        const chunks = mine.chunks.filter((chunk) => chunk[signal].size >= minSize);
         const best = new Map();
+        if (!files && chunks.length === 0) return best;
         for (const core of loadCoreIndex()) {
           if (core.file === file) continue;
           const attempts = [];
-          if (fileTokens.size >= MIN_SIMILARITY_TOKENS && core.tokens.size >= MIN_SIMILARITY_TOKENS) {
-            attempts.push({ score: jaccard(fileTokens, core.tokens), symbol: null, coreFile: core.file });
+          if (files && core[signal].size >= minSize) {
+            attempts.push({ score: jaccard(files, core[signal]), symbol: null, coreFile: core.file });
           }
           for (const chunk of chunks) {
             for (const coreChunk of core.chunks) {
-              attempts.push({ score: jaccard(chunk.tokens, coreChunk.tokens), symbol: chunk.name, coreFile: `${core.file}${coreChunk.name ? `#${coreChunk.name}` : ''}` });
+              if (coreChunk[signal].size < minSize) continue;
+              attempts.push({ score: jaccard(chunk[signal], coreChunk[signal]), symbol: chunk.name, coreFile: `${core.file}${coreChunk.name ? `#${coreChunk.name}` : ''}` });
             }
           }
           for (const attempt of attempts) {
@@ -522,19 +599,40 @@ export const checkCoreReuse = ({ cwd, config, baseSha = null, now = null }) => {
             if (!current || attempt.score > current.score || (attempt.score === current.score && attempt.coreFile < current.coreFile)) best.set(core.core, attempt);
           }
         }
-        for (const [coreId, hit] of [...best.entries()].sort((a, b) => (a[0] < b[0] ? -1 : 1))) {
-          if (hit.score < config.minTokenJaccard) continue;
-          raw.push({
-            code: 'similar-to-core',
-            file,
-            core: coreId,
-            coreFile: hit.coreFile,
-            symbol: hit.symbol,
-            score: round3(hit.score),
-            message: `${file}${hit.symbol ? ` (${hit.symbol})` : ''} is ${round3(hit.score)} token-similar to ${hit.coreFile} (core ${coreId}; threshold ${config.minTokenJaccard}): it looks like a copy of the core, not a reuse.`,
-            fix: fixText([coreId])
-          });
-        }
+        return best;
+      };
+      const byCore = (best) => [...best.entries()].sort((x, y) => (x[0] < y[0] ? -1 : 1));
+
+      const flaggedByTokens = new Set();
+      for (const [coreId, hit] of byCore(bestPerCore('tokens', MIN_SIMILARITY_TOKENS))) {
+        if (hit.score < config.minTokenJaccard) continue;
+        flaggedByTokens.add(coreId);
+        raw.push({
+          code: 'similar-to-core',
+          file,
+          core: coreId,
+          coreFile: hit.coreFile,
+          symbol: hit.symbol,
+          score: round3(hit.score),
+          message: `${file}${hit.symbol ? ` (${hit.symbol})` : ''} is ${round3(hit.score)} token-similar to ${hit.coreFile} (core ${coreId}; threshold ${config.minTokenJaccard}): it looks like a copy of the core, not a reuse.`,
+          fix: fixText([coreId])
+        });
+      }
+
+      // Second signal: the same code with every name changed has no shared words, but it keeps its shape.
+      const shapeThreshold = config.minShapeJaccard ?? DEFAULT_MIN_SHAPE_JACCARD;
+      for (const [coreId, hit] of byCore(bestPerCore('shapes', MIN_SHAPE_SHINGLES))) {
+        if (hit.score < shapeThreshold || flaggedByTokens.has(coreId)) continue;
+        raw.push({
+          code: 'similar-shape-to-core',
+          file,
+          core: coreId,
+          coreFile: hit.coreFile,
+          symbol: hit.symbol,
+          score: round3(hit.score),
+          message: `${file}${hit.symbol ? ` (${hit.symbol})` : ''} has ${round3(hit.score)} the same code shape as ${hit.coreFile} with every identifier, string and number ignored (core ${coreId}; threshold ${shapeThreshold}): it looks like a renamed copy of the core, not a reuse.`,
+          fix: fixText([coreId])
+        });
       }
     }
 

@@ -4,7 +4,7 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import {
   CORE_REUSE_SCHEMA,
   checkCoreReuse,
@@ -13,9 +13,10 @@ import {
   matchesGlob,
   normalizeCoreReuseConfig,
   runCli,
+  shapeSet,
   tokenSet
 } from '../../scripts/core-reuse-check.mjs';
-import { configOnlyFiles, coreFiles, coreReuseConfig, gameScreenWithDailyMode, incidentFiles } from '../fixtures/core-reuse/mazer-daily-incident.mjs';
+import { configOnlyFiles, coreFiles, coreReuseConfig, gameScreenWithDailyMode, incidentFiles, renamedCopyFiles, unrelatedFiles } from '../fixtures/core-reuse/mazer-daily-incident.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const scriptPath = path.join(root, 'scripts', 'core-reuse-check.mjs');
@@ -130,7 +131,9 @@ test('similarity alone flags a renamed copy; a high threshold or tiny files do n
   commitAll(dir);
   const flagged = check(dir, { patterns: [] });
   assert.deepEqual([...new Set(flagged.findings.map((f) => f.code))], ['similar-to-core']);
-  assert.equal(check(dir, { patterns: [], similarity: { minTokenJaccard: 1 } }).ok, true);
+  // With the token bar out of reach the shape signal still sees the copy (it ignores names), and says so by its own code.
+  assert.deepEqual([...new Set(check(dir, { patterns: [], similarity: { minTokenJaccard: 1 } }).findings.map((f) => f.code))], ['similar-shape-to-core']);
+  assert.equal(check(dir, { patterns: [], similarity: { minTokenJaccard: 1, minShapeJaccard: 1 } }).ok, false, 'an exact copy has shape 1, which meets even the strictest bar');
 
   const tiny = makeRepo(coreReuseConfig({ patterns: [] }));
   write(tiny, { 'src/daily/tiny.ts': 'export const a = 1;\n' });
@@ -258,7 +261,7 @@ test('config validation reports every problem; regexes are checked at load', () 
   assert.ok(problems.length >= 4, problems.join(' | '));
   assert.deepEqual(normalizeCoreReuseConfig(undefined).problems, []);
   assert.equal(normalizeCoreReuseConfig({ enabled: false }).enabled, false);
-  for (const enabled of ['true', 1]) assert.match(normalizeCoreReuseConfig({ enabled }).problems[0], /enabled must be true or false/);
+  for (const enabled of ['true', 1]) assert.match(normalizeCoreReuseConfig({ enabled }).problems[0], /enabled must be the boolean true or false/);
 });
 
 test('helpers: globs, tokens, jaccard', () => {
@@ -278,4 +281,116 @@ test('helpers: globs, tokens, jaccard', () => {
 test('the engine copy is byte-identical to the script (one implementation); run --sync-engine to refresh it', () => {
   const normalize = (file) => fs.readFileSync(path.join(root, file), 'utf8').replace(/\r\n/g, '\n');
   assert.equal(normalize('packages/engine/src/verify/coreReuseCheck.ts'), normalize('scripts/core-reuse-check.mjs'));
+});
+
+// ---------------------------------------------------------------------------------------------------------------
+// #113 follow-ups (reviewer P2 findings)
+
+test('follow-up 1: a non-boolean, missing or null coreReuse.enabled is a config error (exit 2), never a silent off', () => {
+  for (const enabled of ['true', 'yes', 1, 0, null, {}, []]) {
+    const { enabled: on, problems } = normalizeCoreReuseConfig({ enabled, cores: [{ id: 'a', paths: ['src/**'] }] });
+    assert.equal(on, false);
+    assert.match(problems.join(' '), /coreReuse\.enabled must be the boolean/, `enabled=${JSON.stringify(enabled)}`);
+  }
+  assert.match(normalizeCoreReuseConfig({ cores: [] }).problems.join(' '), /coreReuse\.enabled is missing/);
+  assert.match(normalizeCoreReuseConfig(null).problems.join(' '), /must be an object/);
+  assert.deepEqual(normalizeCoreReuseConfig(undefined), { enabled: false, config: null, problems: [] }, 'an absent key is the only way to be not opted in');
+  assert.deepEqual(normalizeCoreReuseConfig({ enabled: false }).problems, []);
+
+  for (const bad of [{ enabled: 'true' }, { enabled: 1 }, { cores: coreReuseConfig().cores }]) {
+    const dir = makeRepo(coreReuseConfig({ ...bad, ...('enabled' in bad ? {} : { enabled: undefined }) }));
+    write(dir, incidentFiles);
+    commitAll(dir);
+    const result = run(dir);
+    assert.equal(result.code, 2, JSON.stringify(bad));
+    assert.match(result.stderr, /coreReuse\.enabled/);
+  }
+});
+
+/** A shallow clone of a repo whose `main` moved after `feature` branched: base resolves but shares no fetched history with HEAD. */
+const makeShallowClone = (extra = {}) => {
+  const origin = makeRepo(coreReuseConfig({ base: 'origin/main' }));
+  git(origin, 'checkout', '-q', 'main');
+  fs.writeFileSync(path.join(origin, 'src/game/boardSize.ts'), `${coreFiles['src/game/boardSize.ts']}// moved on\n`);
+  git(origin, 'commit', '-q', '-am', 'main moves');
+  git(origin, 'checkout', '-q', 'feature');
+  write(origin, { ...configOnlyFiles, ...extra });
+  commitAll(origin);
+  const clone = fs.mkdtempSync(path.join(os.tmpdir(), 'playbook-core-reuse-clone-'));
+  execFileSync('git', ['clone', '-q', '--depth', '1', '--no-single-branch', '--branch', 'feature', pathToFileURL(origin).href, clone], { stdio: 'ignore' });
+  return { origin, clone };
+};
+
+test('follow-up 2: an unresolvable base and a shallow checkout both fail closed with ONE message that says how to fix it', () => {
+  const hint = /Fetch full history \(git fetch --unshallow origin, or fetch-depth: 0 in CI\), or set coreReuse\.base/;
+
+  const missing = run(makeRepo(coreReuseConfig({ base: 'origin/does-not-exist' })));
+  assert.equal(missing.code, 2);
+  assert.match(missing.stderr, /Cannot resolve base "origin\/does-not-exist"/);
+  assert.match(missing.stderr, hint);
+
+  const { clone } = makeShallowClone();
+  const shallow = run(clone);
+  assert.equal(shallow.code, 2, `stdout ${shallow.stdout} stderr ${shallow.stderr}`);
+  assert.match(shallow.stderr, /shallow clone/);
+  assert.match(shallow.stderr, hint);
+  assert.throws(() => check(clone, { base: 'origin/main' }), (error) => error.code === 'base-history-missing' && hint.test(error.message) && hint.test(error.fix));
+  assert.throws(() => checkCoreReuse({ cwd: clone, config: normalizeCoreReuseConfig(coreReuseConfig({ base: 'origin/main' })).config, baseSha: execFileSync('git', ['rev-parse', 'origin/main'], { cwd: clone, encoding: 'utf8' }).trim() }), /shallow clone/, 'a base sha from verify is checked the same way');
+
+  // The advice works: with full history the same checkout runs and passes.
+  git(clone, 'fetch', '-q', '--unshallow', 'origin');
+  git(clone, 'fetch', '-q', 'origin', '+refs/heads/main:refs/remotes/origin/main');
+  const fixed = run(clone);
+  assert.equal(fixed.code, 0, `stdout ${fixed.stdout} stderr ${fixed.stderr}`);
+});
+
+test('follow-up 3: a copy with EVERY identifier renamed is flagged by the shape signal; unrelated code and the config-only Daily still pass', () => {
+  const core = coreFiles['src/maze/generator.ts'];
+  const renamed = renamedCopyFiles['src/daily/lattice.ts'];
+  assert.ok(jaccard(tokenSet(core), tokenSet(renamed)) < 0.4, 'fixture premise: the token-set signal alone misses this copy');
+  assert.ok(jaccard(shapeSet(core), shapeSet(renamed)) >= 0.99, 'fixture premise: the shape is the same');
+
+  const dir = makeRepo(coreReuseConfig({ patterns: [] }));
+  write(dir, renamedCopyFiles);
+  commitAll(dir);
+  const result = check(dir, { patterns: [] });
+  assert.equal(result.ok, false);
+  assert.deepEqual(result.findings.map((f) => f.code), ['similar-shape-to-core']);
+  const [finding] = result.findings;
+  assert.equal(finding.core, 'maze-generator');
+  assert.match(finding.coreFile, /^src\/maze\/generator\.ts/);
+  assert.ok(finding.score >= 0.85);
+  assert.match(finding.message, /every identifier, string and number ignored/);
+  assert.match(finding.fix, /with config only/);
+
+  // The same file under the Daily incident config (with its patterns) is flagged too, and the CLI exits 3 with the code named.
+  const cli = run(dir, ['--json']);
+  assert.equal(cli.code, 3);
+  assert.ok(JSON.parse(cli.stdout).findings.some((f) => f.code === 'similar-shape-to-core'));
+
+  // A justification suppresses it like any other finding.
+  write(dir, { 'docs/core-reuse-justifications.json': JSON.stringify([{ file: 'src/daily/lattice.ts', reason: 'port', owner: 'zac', expires: '2027-02-01' }]) });
+  assert.equal(check(dir, { patterns: [] }).ok, true);
+
+  // False-positive guard: real new code with another structure, a tiny file, and the config-only Daily are never flagged.
+  const clean = makeRepo(coreReuseConfig({ patterns: [] }));
+  write(clean, { ...unrelatedFiles, ...configOnlyFiles, 'src/daily/tiny.ts': 'export const a = 1;\n' });
+  commitAll(clean);
+  assert.deepEqual(check(clean, { patterns: [] }).findings, []);
+
+  // A copy buried inside a larger unrelated file is still found function by function; the bar is configurable and validated.
+  const buried = makeRepo(coreReuseConfig({ patterns: [] }));
+  write(buried, { 'src/daily/mixed.ts': renamed.replace('export const makeLattice', unrelatedFiles['src/daily/streak.ts'] + 'export const makeLattice') });
+  commitAll(buried);
+  const buriedResult = check(buried, { patterns: [] });
+  assert.ok(buriedResult.findings.some((f) => f.code === 'similar-shape-to-core' && f.symbol), JSON.stringify(buriedResult.findings));
+  assert.match(normalizeCoreReuseConfig({ ...coreReuseConfig(), similarity: { minShapeJaccard: 2 } }).problems.join(' '), /minShapeJaccard must be a number above 0/);
+});
+
+test('shapeSet ignores identifiers, strings, numbers and comments; keeps keywords and punctuation', () => {
+  const a = 'export const alpha = (one: number, two: string): number => { if (one > 3) return one + 12; return two.length; };';
+  const b = '// other\nexport const zed = (q: number, r: string): number => { if (q > 99) return q + 1; return r.size; };';
+  assert.deepEqual([...shapeSet(a)], [...shapeSet(b)]);
+  assert.notDeepEqual([...shapeSet(a)], [...shapeSet(a.replace('if', 'while'))]);
+  assert.ok(shapeSet(a).size > 10);
 });
