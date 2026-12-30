@@ -5,6 +5,7 @@ import type { ReportFailure } from '../report/types.js';
 import { SUBPROCESS_MAX_BUFFER } from '../util/subprocess.js';
 import { DEFAULT_EMULATION_RECEIPT_PATH, parseEmulationReceipt, type EmulationReceiptV1 } from './emulationReceipt.js';
 import { isNonEmptyString, isObject, resolveInsideRepo } from './emulationPaths.js';
+import { emulationRerunFix, emulationRunHint } from './emulationRunHint.js';
 
 /** Stable problem codes for the receipt check; each failure message starts with one of these. */
 export const EMULATION_RECEIPT_PROBLEM_CODES = [
@@ -77,12 +78,14 @@ const staleReason = (repoRoot: string, receipt: EmulationReceiptV1, receiptPath:
 /**
  * Checks an `emulation-receipt.v1` receipt for one manifest entry. Reads files and runs read-only git commands;
  * never runs the harness. `requiredCategories` (the standard's seven plus any the manifest declares) must each
- * appear among the receipt's devices.
+ * appear among the receipt's devices. `manifest` (the parsed manifest, optional) lets a finding whose remedy is
+ * "run the playthrough again" name the repo's own command (see emulationRunHint.ts); without it the text stays generic.
  */
 export const checkEmulationReceipt = (
   repoRoot: string,
   entry: EmulationReceiptCheckEntry,
-  requiredCategories: readonly string[]
+  requiredCategories: readonly string[],
+  manifest?: unknown
 ): ReportFailure[] => {
   const failures: ReportFailure[] = [];
   const receiptPath = isNonEmptyString(entry.receipt) ? entry.receipt : DEFAULT_EMULATION_RECEIPT_PATH;
@@ -95,13 +98,16 @@ export const checkEmulationReceipt = (
     });
   };
   const rerun = 'Re-run the playthrough on this commit so it writes a fresh receipt (docs/EMULATION_HARNESS.md).';
+  const hint = manifest === undefined ? undefined : emulationRunHint(manifest, entry.manifest, entry.uiPaths ?? []);
+  /** Fix text for a finding whose remedy is "run the playthrough again": the manifest's command when it has one, else `generic`. */
+  const runFix = (lead: string, generic: string): string => emulationRerunFix(hint, lead, generic);
 
   const located = resolveInsideRepo(repoRoot, receiptPath);
   if (!located.ok) {
     if (located.code === 'path-outside-repo') {
       fail('receipt-path-invalid', 'The receipt path must be a relative path inside the repo.', '', 'Use a repo-relative "receipt" path without ".." or a drive or root prefix.');
     } else {
-      fail('receipt-missing', 'No emulation receipt at the configured path, so nothing proves the harness ran.', '', `Run the playthrough so it writes ${receiptPath}. ${rerun}`);
+      fail('receipt-missing', 'No emulation receipt at the configured path, so nothing proves the harness ran.', '', runFix('', `Run the playthrough so it writes ${receiptPath}. ${rerun}`));
     }
     return failures;
   }
@@ -111,7 +117,7 @@ export const checkEmulationReceipt = (
     if (!fs.statSync(located.absolute).isFile()) throw new Error('not a file');
     parsedJson = JSON.parse(fs.readFileSync(located.absolute, 'utf8').replace(/^\uFEFF/, ''));
   } catch {
-    fail('receipt-invalid-json', 'The receipt is not a readable JSON file.', '', `Let the playthrough rewrite ${receiptPath}; do not edit it by hand.`);
+    fail('receipt-invalid-json', 'The receipt is not a readable JSON file.', '', runFix('Do not edit the receipt by hand.', `Let the playthrough rewrite ${receiptPath}; do not edit it by hand.`));
     return failures;
   }
 
@@ -124,11 +130,11 @@ export const checkEmulationReceipt = (
   }
 
   if (posix(receipt.manifest) !== posix(entry.manifest)) {
-    fail('receipt-manifest-mismatch', `The receipt was produced from "${receipt.manifest}" but the rule checks "${entry.manifest}".`, 'manifest', rerun);
+    fail('receipt-manifest-mismatch', `The receipt was produced from "${receipt.manifest}" but the rule checks "${entry.manifest}".`, 'manifest', runFix(`The playthrough must write a receipt for "${entry.manifest}".`, rerun));
   }
 
   const stale = staleReason(repoRoot, receipt, receiptPath, entry.uiPaths ?? []);
-  if (stale) fail('receipt-stale', `The receipt is stale: ${stale}`, 'appSha', rerun);
+  if (stale) fail('receipt-stale', `The receipt is stale: ${stale}`, 'appSha', runFix('', rerun));
 
   for (const category of requiredCategories) {
     const inCategory = receipt.devices.filter((device) => device.category === category);
@@ -138,7 +144,7 @@ export const checkEmulationReceipt = (
   }
   receipt.devices.forEach((device, index) => {
     if (!device.passed) {
-      fail('receipt-device-failed', `Device "${device.name}" (${device.category}) did not pass.`, `devices[${index}]`, 'Fix the failure on that device and re-run the playthrough.');
+      fail('receipt-device-failed', `Device "${device.name}" (${device.category}) did not pass.`, `devices[${index}]`, runFix('Fix the failure on that device.', 'Fix the failure on that device and re-run the playthrough.'));
     }
   });
   const webkit = receipt.devices.filter((device) => device.category === 'safari-webkit');
@@ -147,13 +153,13 @@ export const checkEmulationReceipt = (
   }
 
   if (receipt.cls.value > receipt.cls.budget || !receipt.cls.passed) {
-    fail('receipt-cls-over-budget', `Layout shift ${receipt.cls.value} is over the budget ${receipt.cls.budget} (or was recorded as failed).`, 'cls', 'Remove the layout shift (reserve space for late content) and re-run the playthrough.');
+    fail('receipt-cls-over-budget', `Layout shift ${receipt.cls.value} is over the budget ${receipt.cls.budget} (or was recorded as failed).`, 'cls', runFix('Remove the layout shift (reserve space for late content).', 'Remove the layout shift (reserve space for late content) and re-run the playthrough.'));
   }
   if (receipt.consoleErrors > 0) {
-    fail('receipt-console-errors', `The playthrough logged ${receipt.consoleErrors} console error(s).`, 'consoleErrors', 'Fix the console errors and unhandled rejections and re-run the playthrough.');
+    fail('receipt-console-errors', `The playthrough logged ${receipt.consoleErrors} console error(s).`, 'consoleErrors', runFix('Fix the console errors and unhandled rejections.', 'Fix the console errors and unhandled rejections and re-run the playthrough.'));
   }
   if (receipt.exitStatus !== 0) {
-    fail('receipt-exit-status', `The playthrough exited with status ${receipt.exitStatus}.`, 'exitStatus', 'Make the playthrough pass (exit 0) before relying on the receipt.');
+    fail('receipt-exit-status', `The playthrough exited with status ${receipt.exitStatus}.`, 'exitStatus', runFix('Make the playthrough pass (exit 0) before relying on the receipt.', 'Make the playthrough pass (exit 0) before relying on the receipt.'));
   }
 
   receipt.screenshots.forEach((shot, index) => {
@@ -163,7 +169,7 @@ export const checkEmulationReceipt = (
       if (resolved.code === 'path-outside-repo') {
         fail('receipt-path-invalid', `${field}.path points outside the repo: ${shot.path}`, `${field}.path`, 'Screenshots must be repo-relative paths without ".." or a drive or root prefix.');
       } else {
-        fail('receipt-screenshot-missing', `Listed screenshot does not exist: ${shot.path}`, `${field}.path`, `Restore ${shot.path} (or keep it as a CI artifact in the same workspace) and re-run the playthrough.`);
+        fail('receipt-screenshot-missing', `Listed screenshot does not exist: ${shot.path}`, `${field}.path`, runFix(`Restore ${shot.path} (or keep it as a CI artifact in the same workspace).`, `Restore ${shot.path} (or keep it as a CI artifact in the same workspace) and re-run the playthrough.`));
       }
       return;
     }
@@ -171,11 +177,11 @@ export const checkEmulationReceipt = (
     try {
       digest = createHash('sha256').update(fs.readFileSync(resolved.absolute)).digest('hex');
     } catch {
-      fail('receipt-screenshot-missing', `Listed screenshot cannot be read: ${shot.path}`, `${field}.path`, `Restore ${shot.path} and re-run the playthrough.`);
+      fail('receipt-screenshot-missing', `Listed screenshot cannot be read: ${shot.path}`, `${field}.path`, runFix(`Restore ${shot.path}.`, `Restore ${shot.path} and re-run the playthrough.`));
       return;
     }
     if (digest !== shot.sha256) {
-      fail('receipt-screenshot-hash-mismatch', `Screenshot ${shot.path} does not match its recorded sha256.`, `${field}.sha256`, 'The image changed after the receipt was written; re-run the playthrough.');
+      fail('receipt-screenshot-hash-mismatch', `Screenshot ${shot.path} does not match its recorded sha256.`, `${field}.sha256`, runFix('The image changed after the receipt was written.', 'The image changed after the receipt was written; re-run the playthrough.'));
     }
   });
 

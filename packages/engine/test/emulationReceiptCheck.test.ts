@@ -336,3 +336,110 @@ describe('isRepoRelative separators', () => {
     expect(isRepoRelative('scripts/playthrough.mjs')).toBe(true);
   });
 });
+
+describe('receipt findings name the manifest playthrough command', () => {
+  const MAZER_COMMAND = 'node scripts/test-harness/run.mjs --preset default --scenario all';
+  const GENERIC = 'Re-run the playthrough on this commit so it writes a fresh receipt (docs/EMULATION_HARNESS.md).';
+  const withPlaythrough = (playthrough: Draft | null) => (root: string): void => {
+    const manifest = goodManifest() as Draft;
+    if (playthrough) manifest.playthrough = { ...manifest.playthrough, ...playthrough };
+    write(root, MANIFEST, `${JSON.stringify(manifest, null, 2)}\n`);
+  };
+  /** One repo per receipt-* code whose remedy is "run the playthrough again"; `mutate` leaves the repo in that state. */
+  const RERUN_CODES: Array<{ code: string; build: () => string }> = [
+    { code: 'receipt-missing', build: () => { const { root } = makeRepo(); fs.rmSync(path.join(root, RECEIPT)); return root; } },
+    { code: 'receipt-invalid-json', build: () => { const { root } = makeRepo(); write(root, RECEIPT, '{ not json'); return root; } },
+    { code: 'receipt-manifest-mismatch', build: () => makeRepo((receipt) => { receipt.manifest = 'other/manifest.json'; }).root },
+    {
+      code: 'receipt-stale',
+      build: () => {
+        const { root } = makeRepo();
+        write(root, 'src/app.ts', '// changed UI\n');
+        git(root, 'add', 'src/app.ts');
+        git(root, 'commit', '-q', '-m', 'ui change');
+        return root;
+      }
+    },
+    { code: 'receipt-device-failed', build: () => makeRepo((receipt) => { receipt.devices[0].passed = false; }).root },
+    { code: 'receipt-cls-over-budget', build: () => makeRepo((receipt) => { receipt.cls = { value: 0.5, budget: 0.1, passed: false }; }).root },
+    { code: 'receipt-console-errors', build: () => makeRepo((receipt) => { receipt.consoleErrors = 2; }).root },
+    { code: 'receipt-exit-status', build: () => makeRepo((receipt) => { receipt.exitStatus = 1; }).root },
+    { code: 'receipt-screenshot-missing', build: () => { const { root } = makeRepo(); fs.rmSync(path.join(root, SHOT)); return root; } },
+    { code: 'receipt-screenshot-hash-mismatch', build: () => { const { root } = makeRepo(); write(root, SHOT, 'changed'); return root; } }
+  ];
+  /** Codes whose remedy is something else (a config, shape or harness-matrix change): the text must not gain a command. */
+  const OTHER_CODES: Array<{ code: string; build: () => string }> = [
+    { code: 'receipt-path-invalid', build: () => makeRepo().root },
+    { code: 'receipt-invalid', build: () => makeRepo((receipt) => { delete receipt.cls; }).root },
+    { code: 'receipt-device-category-missing', build: () => makeRepo((receipt) => { receipt.devices = receipt.devices.filter((d: Draft) => d.category !== 'ipad'); }).root },
+    { code: 'receipt-device-engine-mismatch', build: () => makeRepo((receipt) => { receipt.devices.find((d: Draft) => d.category === 'safari-webkit').engine = 'chromium'; }).root }
+  ];
+  const findOf = (root: string, code: string) => {
+    const rule = code === 'receipt-path-invalid' ? { ...entry, receipt: '../outside.json' } : entry;
+    const found = run(root, rule).find((failure) => failure.message.startsWith(`${code}:`));
+    expect(found, `${code} should fire`).toBeDefined();
+    return found!;
+  };
+
+  it('every re-run code ends its Fix on the Mazer-shaped playthrough.command and gives the order advice', () => {
+    for (const { code, build } of RERUN_CODES) {
+      const root = build();
+      withPlaythrough({ command: MAZER_COMMAND })(root);
+      const fix = findOf(root, code).fix!;
+      expect(fix, code).toContain('Run in THIS worktree, after your last commit under src and before verify:');
+      expect(fix, code).toContain('A later commit under src makes the receipt stale again.');
+      expect(fix.endsWith(MAZER_COMMAND), code).toBe(true);
+    }
+  });
+
+  it('a script-only manifest (the template shape) gets `node <script>`', () => {
+    for (const { code, build } of RERUN_CODES) {
+      const root = build();
+      withPlaythrough(null)(root);
+      expect(findOf(root, code).fix!.endsWith('node scripts/playthrough.mjs'), code).toBe(true);
+    }
+  });
+
+  it('a manifest with neither field keeps today\'s generic text', () => {
+    const root = RERUN_CODES[0]!.build();
+    const manifest = goodManifest() as Draft;
+    delete manifest.playthrough.script;
+    write(root, MANIFEST, `${JSON.stringify(manifest, null, 2)}\n`);
+    expect(findOf(root, 'receipt-missing').fix).toBe(`Run the playthrough so it writes ${RECEIPT}. ${GENERIC}`);
+  });
+
+  it('an oversized or multi-line command is not printed; the generic text points at the manifest', () => {
+    for (const command of ['node a.mjs\nnode b.mjs', `node ${'x'.repeat(400)}`]) {
+      const root = RERUN_CODES[0]!.build();
+      withPlaythrough({ command })(root);
+      const fix = findOf(root, 'receipt-missing').fix!;
+      expect(fix).toBe(`Run the playthrough so it writes ${RECEIPT}. ${GENERIC} (See playthrough in ${MANIFEST}.)`);
+    }
+  });
+
+  it('codes whose remedy is not "run it again" never gain the command', () => {
+    for (const { code, build } of OTHER_CODES) {
+      const root = build();
+      withPlaythrough({ command: MAZER_COMMAND })(root);
+      expect(findOf(root, code).fix, code).not.toContain(MAZER_COMMAND);
+    }
+  });
+
+  it('the hint changes only Fix text: codes, ids, messages and evidence match a manifest with no command', () => {
+    for (const { build } of RERUN_CODES) {
+      const root = build();
+      const before = run(root);
+      withPlaythrough({ command: MAZER_COMMAND })(root);
+      const after = run(root);
+      const strip = (failures: typeof before) => failures.map(({ fix: _fix, ...rest }) => rest);
+      expect(strip(after)).toEqual(strip(before));
+    }
+  });
+
+  it('checkEmulationReceipt called without a manifest keeps the generic text (API compatible)', () => {
+    const { root } = makeRepo();
+    fs.rmSync(path.join(root, RECEIPT));
+    const [failure] = checkEmulationReceipt(root, entry, EMULATION_DEVICE_CATEGORIES);
+    expect(failure!.fix).toBe(`Run the playthrough so it writes ${RECEIPT}. ${GENERIC}`);
+  });
+});

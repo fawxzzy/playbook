@@ -39,6 +39,7 @@ Path is the repo's choice (the example uses `docs/emulation-harness.json`); the 
 | `mockServer.writesLive` | Must be `false` |
 | `devices` | List of `{ "name", "category" }` covering all seven categories |
 | `playthrough.script` | Repo path of the playthrough script; must exist |
+| `playthrough.command` | Optional. The exact one-line command that runs the playthrough with its flags (for example `node scripts/test-harness/run.mjs --preset default --scenario all`). When present, receipt findings print it. Without it they print `node <script>` for a `.js`, `.mjs` or `.cjs` script, or the script path alone for any other file |
 | `playthrough.saves` | Must include `screenshots` |
 | `playthrough.checks` | Must include `layout-shift` and `console-errors` |
 
@@ -131,6 +132,8 @@ The helper takes `appSha` from `git rev-parse HEAD` when you do not pass one, ha
 | `receipt-console-errors` | `consoleErrors` is above 0 |
 | `receipt-exit-status` | `exitStatus` is not 0 |
 | `receipt-screenshot-missing` / `receipt-screenshot-hash-mismatch` | A listed screenshot is gone, or its SHA-256 differs |
+
+**What a finding tells you to run.** Every receipt code whose remedy is "run the playthrough again" (`receipt-missing`, `receipt-invalid-json`, `receipt-manifest-mismatch`, `receipt-stale`, `receipt-device-failed`, `receipt-cls-over-budget`, `receipt-console-errors`, `receipt-exit-status`, `receipt-screenshot-missing`, `receipt-screenshot-hash-mismatch`) ends its Fix on the command from the manifest, with the order to use it: run it in the same checkout, after your last commit under `uiPaths` and before `verify`; a later commit under those paths makes the receipt stale again. The receipt is per workspace and normally not committed, so a new checkout or worktree starts without one and its first `verify` reports `receipt-missing` until you run the command. Source order: `playthrough.command` (non-empty), else `playthrough.script`; the command is printed only when it is one line, has no control characters and is at most 300 characters, otherwise the finding keeps its generic text and adds "See playthrough in <manifest>". With neither field the generic text stays. Playbook only prints the command; it never runs it. Codes whose remedy is something else (`receipt-path-invalid`, `receipt-invalid`, `receipt-device-category-missing`, `receipt-device-engine-mismatch`) keep their text.
 
 **Freshness check (deterministic, git only).** The receipt is current when `appSha` equals `HEAD`. Otherwise it is current only if `appSha` is an ancestor of `HEAD` and no file matched by `uiPaths` (default: the whole repo) changed between `appSha` and `HEAD`, ignoring the receipt file and the screenshots it lists. That lets a committed receipt pass, since a commit cannot name its own sha, and lets docs-only commits keep a receipt valid when `uiPaths` is scoped. If `appSha` is not in the checkout (rewritten history, or a shallow clone that is too short), the receipt is stale: use `fetch-depth: 0` or enough depth in CI. Uncommitted edits in the working tree are not inspected; CI runs on a clean checkout.
 
