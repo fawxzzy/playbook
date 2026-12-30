@@ -319,3 +319,12 @@ describe('findVerifyWorkflow (directory scan)', () => {
     expect(findVerifyWorkflow(makeRepo({ 'x.txt': '' }))).toBeNull();
   });
 });
+
+describe('findWorkflowVerify: file encoding', () => {
+  it('reads a workflow that starts with a byte order mark and one with CRLF line endings', () => {
+    const text = 'name: CI\non:\n  pull_request:\njobs:\n  ci:\n    steps:\n      - run: npx playbook verify\n';
+    const bom = String.fromCharCode(0xfeff);
+    expect(findWorkflowVerify(bom + text)).toMatchObject({ job: 'ci' });
+    expect(findWorkflowVerify(text.split('\n').join('\r\n'))).toMatchObject({ job: 'ci' });
+  });
+});

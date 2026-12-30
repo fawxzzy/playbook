@@ -26,7 +26,7 @@ const fail = (reason: string): never => {
 const toLines = (source: string): Line[] => {
   const out: Line[] = [];
   let started = false;
-  for (const raw of source.replace(/^﻿/, '').split(/\r?\n/)) {
+  for (const raw of source.replace(/^\uFEFF/, '').split(/\r?\n/)) {
     const tabIndent = /^ *\t/.test(raw);
     const text = raw.trim();
     if (raw === '---' || raw.startsWith('--- ')) {
