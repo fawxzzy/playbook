@@ -22,11 +22,11 @@ Exit codes: `0` on success; `1` when an action is `blocked` or `--check` finds a
 
 ## Existing CI that already runs verify
 
-`join --write` prints `skipped .github/workflows/playbook-verify.yml: <file> job "<id>" already runs verify` and does not write the workflow when another workflow under `.github/workflows/` (`*.yml` or `*.yaml`) already runs Playbook verify. Rule, in one line: the workflow triggers on `pull_request`, `pull_request_target`, `push`, `merge_group` or `workflow_call`, and one of its job steps has a `run:` command that is Playbook verify.
+`join --write` prints `skipped .github/workflows/playbook-verify.yml: <name> job "<id>" already runs verify` and does not write the workflow when another workflow under `.github/workflows/` (`*.yml` or `*.yaml`) already runs Playbook verify. `<name>` is the base file name of the covering workflow (`ci.yml`); with `--json` the action carries `covers: { file, job, step }`, where `file` is the repo-relative path (`.github/workflows/ci.yml`) and `step` is the step name or `null`. Rule, in one line: the workflow triggers on `pull_request`, `pull_request_target`, `push`, `merge_group` or `workflow_call`, and one of its job steps has a `run:` command that is Playbook verify.
 
 - Counts as verify: `playbook verify` directly or through `npx`, `pnpm`, `pnpm exec`, `yarn`, `npm exec`, `bunx`, a `.bin/playbook` path or `node <path>/playbook`; `node <path>/playbook-runtime.mjs verify`; `npm|pnpm|yarn [run] playbook:verify`. Each shell command of a multi-line `run:` is read on its own.
 - Does not count: comments, step or job names, `env` values, `echo` or `git commit` text, here-document bodies (`cat <<EOF ... EOF`, also `<<'EOF'` and `<<-EOF`), `npm run verify`, any other `playbook` subcommand (for example `join --check`), and a workflow that only runs on `schedule` or `workflow_dispatch`. The file is then generated as before.
-- Does not count, because it cannot gate: a job or step whose `if:` is a literal false (`false`, `'false'`, `"false"`, `${{ false }}`, `${{false}}`, with or without a trailing comment); a job or step with a literal `continue-on-error: true` (or `${{ true }}`); a verify command followed by `|| true`, `|| :` or `|| exit 0`. Real conditions (`always()`, `github.event_name == ...`, `vars.*`, `matrix.*`) still count. The file is then generated.
+- Does not count, because it cannot gate: a job or step whose `if:` is a literal false (`false`, `'false'`, `"false"`, `${{ false }}`, `${{false}}`, with or without a trailing comment); a job or step with a literal `continue-on-error: true` (or `${{ true }}`); a verify command followed by `|| true`, `|| :` or `|| exit 0`; a negated verify (`! playbook verify`, also after `then` or inside `bash -c`); a verify sent to the background with `&` (`playbook verify &`, `playbook verify & npm test`); a verify line that carries `--help`, `-h` or `--help=...` anywhere (it prints usage instead of checking the repo). An `&` that belongs to a redirection (`2>&1`, `>&2`, `&>file`, `<&0`) is not a background job, so `playbook verify --json 2>&1` still counts. Real conditions (`always()`, `github.event_name == ...`, `vars.*`, `matrix.*`) still count. The file is then generated.
 - A workflow file that cannot be read with the supported YAML subset (anchors, flow-style jobs and the like) is treated as not found, so the file is still generated; delete it by hand if it duplicates the repo's own verify.
 - Path and branch filters are not inspected: a workflow that runs verify only for some paths still counts.
 - `join --check` is unchanged: it gates the config entry and the agent block only, so a `skipped` workflow is accepted. It does not require any verify workflow.
@@ -42,12 +42,14 @@ Verify runs but the detector cannot see it. join still writes the file (the safe
 - A composite action or a remote reusable workflow (`uses: ./.github/actions/x`, `uses: org/repo/.github/workflows/v.yml@main`) that runs verify inside. Only `run:` lines of this repo's workflow files are read.
 - A workspace-filtered or package-qualified call: `pnpm --filter app playbook verify`, `npx -p <pkg> playbook verify`.
 - YAML outside the supported subset (anchors, aliases, tags, tab indentation), and `run:` values built from variables.
+- A negated or backgrounded verify that the script still checks: `if ! playbook verify; then exit 1; fi`, `playbook verify & wait $!`. Every negation and every background `&` is treated as cannot-gate.
 
 Verify is counted but may not gate. join then skips the file, so the repo can end up without a running verify; these are judged too costly to model and are listed instead of fixed:
 
 - A `workflow_call`-only workflow that no other workflow calls.
 - `pull_request` with `types: [closed]` only, and branch or path filters that keep the workflow from running on the PRs you care about.
 - An `if:` that is false only at run time (a literal false is handled, see above), `set +e` or a `trap` earlier in the script, and `|| <anything else>` that swallows the exit code (only `|| true`, `|| :` and `|| exit 0` are recognised).
+- A verify piped into another command (`playbook verify | tee verify.log`): without `pipefail` the step takes the last command's exit code. GitHub's default `bash -e` has no `pipefail` (`shell: bash` does); the detector does not read `shell:` or `set -o pipefail`, so every piped verify still counts.
 - A workflow that is disabled in the repository settings, and a check that the branch ruleset does not require.
 
 `join --check` looks at none of this: it never requires a verify workflow.

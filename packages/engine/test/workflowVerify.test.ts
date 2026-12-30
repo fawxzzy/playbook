@@ -251,7 +251,19 @@ describe('findWorkflowVerify: a verify that cannot gate does not count (review o
     ['trailing || true after flags', 'npx playbook verify --json || true'],
     ['wrapped in bash -c', 'bash -c "npx playbook verify || true"'],
     ['in a subshell', '(npx playbook verify || true)'],
-    ['on its own line of a block', '|\n          npm ci\n          npx playbook verify || true\n          npm test']
+    ['on its own line of a block', '|\n          npm ci\n          npx playbook verify || true\n          npm test'],
+    ['negated with !', '|\n          ! npx playbook verify'],
+    ['negated with ! in a quoted scalar', '"! npx playbook verify"'],
+    ['negated after then', '|\n          if true; then ! pnpm playbook verify; fi'],
+    ['negated inside bash -c', 'bash -c "! npx playbook verify"'],
+    ['sent to the background with a trailing &', 'npx playbook verify &'],
+    ['backgrounded, then another command', '|\n          npx playbook verify &\n          npm test'],
+    ['backgrounded on one line', 'npx playbook verify & npm test'],
+    ['--help after verify', 'npx playbook verify --help'],
+    ['-h after verify', 'pnpm playbook verify -h'],
+    ['--help before verify', 'npx playbook --help verify'],
+    ['--help through the bridge', 'node scripts/playbook-runtime.mjs verify --help'],
+    ['--help through the script alias', 'npm run playbook:verify -- --help']
   ])('%s cannot fail the step', (_label, run) => {
     expect(findWorkflowVerify(job('', '', run))).toBeNull();
   });
@@ -262,7 +274,12 @@ describe('findWorkflowVerify: a verify that cannot gate does not count (review o
     ['&& next', 'npx playbook verify && echo ok'],
     ['; true after (set -e still stops on a failure)', 'npx playbook verify; true'],
     ['verify as the fallback of another command', 'npm ci || npx playbook verify'],
-    ['a failing-capable verify next to a swallowed other command', '|\n          npm test || true\n          npx playbook verify']
+    ['a failing-capable verify next to a swallowed other command', '|\n          npm test || true\n          npx playbook verify'],
+    ['stderr merged into stdout (2>&1 is a redirection, not a background &)', 'npx playbook verify --json 2>&1'],
+    ['output redirected with &>', 'npx playbook verify &> verify.log'],
+    ['stderr redirected with >&2', 'npx playbook verify >&2'],
+    ['a backgrounded other command before verify', '|\n          npm run serve &\n          npx playbook verify'],
+    ['a help-looking word that is not a flag', 'npx playbook verify --json --out help.json']
   ])('a verify that can still fail the step counts: %s', (_label, run) => {
     expect(findWorkflowVerify(job('', '', run))).toMatchObject({ job: 'j' });
   });
@@ -401,6 +418,29 @@ describe('commandRunsPlaybookVerify', () => {
   ])('no: %s', (command) => {
     expect(commandRunsPlaybookVerify(command)).toBe(false);
   });
+
+  // Each pair differs only in the token that stops verify from gating, so the "no" side cannot pass for another reason.
+  it.each([
+    ['! negation', '! npx playbook verify', 'npx playbook verify'],
+    ['! after then', 'if true; then ! npx playbook verify; fi', 'if true; then npx playbook verify; fi'],
+    ['trailing &', 'npx playbook verify &', 'npx playbook verify'],
+    ['& before the next command', 'npx playbook verify & npm test', 'npx playbook verify && npm test'],
+    ['--help', 'npx playbook verify --help', 'npx playbook verify --json'],
+    ['-h', 'npx playbook verify -h', 'npx playbook verify -j'],
+    ['--help=all', 'npx playbook verify --help=all', 'npx playbook verify --json=all'],
+    ['--help on the script alias', 'npm run playbook:verify -- --help', 'npm run playbook:verify -- --json'],
+    ['--help on the bridge', 'node scripts/playbook-runtime.mjs verify --help', 'node scripts/playbook-runtime.mjs verify --json']
+  ])('cannot gate (%s), while the same line without it can', (_label, cannot, can) => {
+    expect(commandRunsPlaybookVerify(cannot)).toBe(false);
+    expect(commandRunsPlaybookVerify(can)).toBe(true);
+  });
+
+  it.each(['npx playbook verify 2>&1', 'npx playbook verify >&2', 'npx playbook verify &>verify.log', 'npx playbook verify <&0'])(
+    'an & inside a redirection is not a background job: %s',
+    (command) => {
+      expect(commandRunsPlaybookVerify(command)).toBe(true);
+    }
+  );
 });
 
 const toPlain = (value: unknown): unknown =>

@@ -13,11 +13,13 @@ import path from 'node:path';
  * Only parsed `run:` values count. Comments, names, env values, `uses:` steps, `echo`/`git commit` text, here-document
  * bodies, other Playbook commands (`join --check`, `index`) and a repo's own `npm run verify` never do. A verify that
  * cannot gate does not count either: a job or step with a literal-false `if:` (`false`, `${{ false }}`) or a literal
- * `continue-on-error: true`, and `playbook verify || true` (`|| :`, `|| exit 0`). YAML it cannot parse is "not found",
+ * `continue-on-error: true`, `playbook verify || true` (`|| :`, `|| exit 0`), a negated `! playbook verify`, a
+ * backgrounded `playbook verify &` and a verify line with `--help` / `-h`. YAML it cannot parse is "not found",
  * which keeps the old behavior: join generates the workflow.
  * Still counted although they may not gate (join then skips the file: the unsafe direction, judged too costly to model;
  * listed in docs/commands/join.md "Limits"): a workflow_call-only file nobody calls, `pull_request` with
- * `types: [closed]` only, branch/path filters, `if:` expressions that are false only at run time, `set +e`.
+ * `types: [closed]` only, branch/path filters, `if:` expressions that are false only at run time, `set +e`, and a
+ * piped `playbook verify | tee` without `pipefail` (the step's `shell:` is not read).
  */
 
 type YamlValue = string | null | YamlValue[] | Map<string, YamlValue>;
@@ -510,7 +512,9 @@ const shellCommands = (script: string): ShellCommand[] => {
     else {
       const two = text.slice(i, i + 2);
       const op = two === '&&' || two === '||' ? two : ch;
-      if (SEPARATORS.has(op)) {
+      // `&` inside a redirection (`2>&1`, `>&2`, `&>file`, `<&3`) is part of a word, not "run in the background".
+      const redirectAmp = op === '&' && (text[i - 1] === '>' || text[i - 1] === '<' || text[i + 1] === '>');
+      if (SEPARATORS.has(op) && !redirectAmp) {
         endCommand(op);
         i += op.length - 1;
       } else word = (word ?? '') + ch;
@@ -547,15 +551,31 @@ const skipFlags = (words: string[], from: number): number => {
   return i;
 };
 
+/** `--help` / `-h` anywhere on a verify command line prints usage and exits 0: it never checks the repo. */
+const isHelpFlag = (word: string): boolean => word === '--help' || word === '-h' || word.startsWith('--help=');
+
+/**
+ * A verify command that can fail its step. `! playbook verify` inverts the exit code (and `bash -e` never stops on a
+ * negated command) and `playbook verify --help` exits 0 without checking: both cannot gate. A backgrounded
+ * `playbook verify &` is judged by the caller from the separator.
+ */
 const commandIsVerify = (input: string[]): boolean => {
   let words = input;
-  while (words.length > 0 && (/^[A-Za-z_][A-Za-z0-9_]*=/.test(words[0]!) || PREFIXES.has(words[0]!))) words = words.slice(1);
-  if (words.length === 0) return false;
+  let negated = false;
+  while (words.length > 0 && (/^[A-Za-z_][A-Za-z0-9_]*=/.test(words[0]!) || PREFIXES.has(words[0]!))) {
+    if (words[0] === '!') negated = true;
+    words = words.slice(1);
+  }
+  if (words.length === 0 || negated) return false;
   const head = baseName(words[0]!).replace(/\.(cmd|exe)$/, '');
   if (SHELLS.has(head)) {
     const flagIndex = words.findIndex((word, index) => index > 0 && /^-[a-z]*c[a-z]*$/.test(word));
     return flagIndex > 0 && words[flagIndex + 1] !== undefined && commandRunsPlaybookVerify(words[flagIndex + 1]!);
   }
+  return !words.some(isHelpFlag) && invokesVerify(words, head);
+};
+
+const invokesVerify = (words: string[], head: string): boolean => {
   if (isPlaybookBin(words[0]!)) return verifyFollows(words, 1);
   if (head === 'npx' || head === 'pnpx' || head === 'bunx') {
     const at = skipFlags(words, 1);
@@ -585,12 +605,13 @@ const swallowsFailure = (input: string[]): boolean => {
 
 /**
  * True when a command in a `run:` script is Playbook verify that can fail the step (see the rule at the top of this file).
- * `playbook verify || true` (also `|| :`, `|| exit 0`) cannot fail it, so it does not count.
+ * `playbook verify || true` (also `|| :`, `|| exit 0`) cannot fail it, so it does not count; neither does a verify sent
+ * to the background with a trailing `&` (the step goes on without its exit code).
  */
 export const commandRunsPlaybookVerify = (script: string): boolean => {
   const commands = shellCommands(script);
   return commands.some((command, index) => {
-    if (!commandIsVerify(command.words)) return false;
+    if (command.after === '&' || !commandIsVerify(command.words)) return false;
     const next = commands[index + 1];
     return !(command.after === '||' && next !== undefined && swallowsFailure(next.words));
   });
