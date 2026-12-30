@@ -1,0 +1,32 @@
+{
+  "schema": "playbook.helper-checkpoint-vendor.v1",
+  "source": "~/.claude (installed side is the source of truth)",
+  "files": [
+    {
+      "path": "hooks/helper-checkpoint.cjs",
+      "role": "hook",
+      "sha256": "342f9d0a81b37788ef7a12ca124c090110aac94def80461839aeab94a0d18e37",
+      "bytes": 18424,
+      "note": "SubagentStart/SubagentStop, PostToolUse/PostToolUseFailure inside a helper, UserPromptSubmit, SessionStart"
+    },
+    {
+      "path": "scripts/helper-checkpoint.mjs",
+      "role": "cli",
+      "sha256": "94bd07787fd445ef6e447c070628e2e014c4ce350c7407bf21ca23fb3bf9341c",
+      "bytes": 4866
+    },
+    {
+      "path": "scripts/tests/helper-checkpoint.test.mjs",
+      "role": "test",
+      "sha256": "be26d7049cdd2a6d2b198012779bf170d16b3647a2b20b5896c6f510ed3c656e",
+      "bytes": 24279,
+      "note": "install-side test: needs settings.json and the real ~/.claude layout"
+    },
+    {
+      "path": "skills/helper-checkpoint/SKILL.md",
+      "role": "skill",
+      "sha256": "1976b095a42d799aadd59556be3807708b97465025f9a0a1f6f0805a8b498aaa",
+      "bytes": 4410
+    }
+  ]
+}
