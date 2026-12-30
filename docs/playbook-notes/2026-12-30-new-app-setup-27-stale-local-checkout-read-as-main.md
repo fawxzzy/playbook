@@ -3,7 +3,7 @@
 Source: Finance go-live, 2026-12-29 to 2026-12-30. Part of the new-app-setup set (28 lessons, gates G01 to G28).
 
 ## WHAT happened
-A read-only sweep subagent reported that Mazer main has no signedOutHandoffBoot.ts. The local checkout C:ATLASeposmazer was at HEAD 1670c8af while origin/main was 659e6e96; commit ace88677 (MAZER-ACCT-040: signed-out launch goes straight to the account host) had added src/boot/signedOutHandoffBoot.ts and src/legacy-runtime/legacySignedOutHandoff.ts. The wrong finding about the shared flow went into lane briefs until it was re-read with git show origin/main:<path>.
+A read-only sweep subagent reported that Mazer main has no signedOutHandoffBoot.ts. The local checkout C:/ATLAS/repos/mazer was at HEAD 1670c8af while origin/main was 659e6e96; commit ace88677 (MAZER-ACCT-040: signed-out launch goes straight to the account host) had added src/boot/signedOutHandoffBoot.ts and src/legacy-runtime/legacySignedOutHandoff.ts. The wrong finding about the shared flow went into lane briefs until it was re-read with git show origin/main:<path>.
 
 ## WHY (the first wrong assumption)
 First wrong assumption: the local checkout of a repo is main. It is only as new as its last fetch and checkout.
