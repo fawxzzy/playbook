@@ -8,6 +8,13 @@ Rule (2026-12-28): a note records value or a decision only: WHAT changed, WHY (t
 - WHY: the independent review of #120 found that any `mark` that exited 0 marked every due key posted (`via:PushNotification`, `delivered:true`), so `mark --event quiet --via ledger-only` hid a parked need and the delivered flag lied. #120 merged on the held head before the fix was pushed; this is the follow-up.
 - Failure Mode: a success signal keyed on the tool call, not on the event it names, closes unrelated obligations. Regression test `a mark for ONE event never satisfies another due event` (2 of 19 tests fail with the guard removed).
 
+## 2026-12-30 - an approval card must leave a trace, and no answer is not a yes
+
+- WHAT: `integrations/claude-card-log/` (hook, CLI, skill, tests, manifest) and `docs/CARD_LOG.md`; the `approval` skill gains the no-answer rule.
+- WHY: finding 1 of the 2026-12-30 review said approval cards closed before the owner answered so his words never arrived. Across 126 transcripts only 6 card results exist, all answered; the one live case (Mazer 2026-12-29, opened 23:21:42Z, clicked 23:49:15Z) was answered with an option the session had written itself. A closed or lost card, a permission prompt and an idle prompt leave no row at all, so nothing could show a lost answer or stop a session from carrying on with a default.
+- Decision: log every card at both ends in `state/cards.jsonl`; treat no answer as not-a-decision (re-ask in text, park the item); announce a card still open when he next types, then abandon it; record a click as a card answer. The early close itself is not reproducible from the logs and is reported as unproven, not as fixed.
+- Failure Mode: a hook can only log what the harness hands it, so a card that never reaches PostToolUse (session killed, harness crash) is seen only as a stale open card on the next prompt or session start in the same folder; sdk-cli sessions and `/clear` do not reload settings hooks.
+
 ## 2026-12-30 - sessions post to the owner on finish, need and an hour of quiet
 
 - WHAT: `integrations/claude-session-post/` (Stop gate, lib, CLI, skill, tests, manifest) and a quiet rule in the open-work wake module; `docs/SESSION_POST.md`. One `PushNotification` line per event: all items done, an item parked for the owner, 60 minutes idle with unfinished work. `scripts/claude-vendor-parity.mjs` is the shared parity core; the open-work and session-post parity scripts are thin wrappers.
