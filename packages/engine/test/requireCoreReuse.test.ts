@@ -78,13 +78,19 @@ describe('requireCoreReuse', () => {
 
   it('suppresses a justified file until it expires', () => {
     const { dir, baseSha } = makeRepo();
+    const within = new Date(Date.now() + 30 * 86400000).toISOString().slice(0, 10);
     write(dir, {
       ...fixture.incidentFiles,
-      'docs/core-reuse-justifications.json': JSON.stringify([{ file: 'src/**', reason: 'port until the core takes a seed', owner: 'zac', expires: '2999-01-01' }])
+      'docs/core-reuse-justifications.json': JSON.stringify([{ file: 'src/**', reason: 'port until the core takes a seed', owner: 'zac', expires: within }])
     });
     git(dir, 'add', '-A');
     git(dir, 'commit', '-q', '-m', 'daily');
     expect(requireCoreReuse(dir, fixture.coreReuseConfig(), baseSha).failures).toEqual([]);
+
+    // The 180-day horizon: an expiry far in the future (the old way to silence the rule forever) is invalid and suppresses nothing.
+    write(dir, { 'docs/core-reuse-justifications.json': JSON.stringify([{ file: 'src/**', reason: 'port', owner: 'zac', expires: '9999-12-31' }]) });
+    const forever = requireCoreReuse(dir, fixture.coreReuseConfig(), baseSha);
+    expect(forever.failures.some((failure) => failure.message.startsWith('justification-invalid'))).toBe(true);
 
     write(dir, { 'docs/core-reuse-justifications.json': JSON.stringify([{ file: 'src/**', reason: 'port', owner: 'zac', expires: '2000-01-01' }]) });
     const expired = requireCoreReuse(dir, fixture.coreReuseConfig(), baseSha, '2026-12-29');
