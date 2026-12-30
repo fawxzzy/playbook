@@ -17,3 +17,5 @@ integrations/claude-open-work/** -text
 integrations/claude-session-post/** -text
 # card-log vendored copy: same rule, bytes must match MANIFEST.json
 integrations/claude-card-log/** -text
+# helper-checkpoint vendored copy: same rule, bytes must match MANIFEST.json
+integrations/claude-helper-checkpoint/** -text
