@@ -244,6 +244,15 @@ describe('requireEmulationHarness requireReceipt', () => {
     expect(codesOf(run(root))).toEqual(['receipt-screenshot-missing']);
   });
 
+  it('receipt-screenshot-missing: a listed screenshot that cannot be read (a directory in its place)', () => {
+    const { root } = makeRepo();
+    fs.rmSync(path.join(root, SHOT));
+    fs.mkdirSync(path.join(root, SHOT), { recursive: true });
+    const failures = run(root);
+    expect(codesOf(failures)).toEqual(['receipt-screenshot-missing']);
+    expect(failures[0].message).toContain('cannot be read');
+  });
+
   it('receipt-screenshot-hash-mismatch: the image changed after the receipt was written', () => {
     const { root } = makeRepo();
     write(root, SHOT, Buffer.from('swapped image'));

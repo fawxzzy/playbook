@@ -16,12 +16,12 @@ export type EmulationRunHint =
   | { kind: 'unprintable'; manifest: string; uiPaths: string[] }
   | { kind: 'none'; manifest: string; uiPaths: string[] };
 
-/** True for C0/C1 control characters and the Unicode line and paragraph separators (anything that is not plain printable text). */
-const hasControlCharacter = (value: string): boolean =>
-  Array.from(value).some((char) => {
-    const code = char.charCodeAt(0);
-    return code <= 0x1f || (code >= 0x7f && code <= 0x9f) || code === 0x2028 || code === 0x2029;
-  });
+/** True for control (Cc), format (Cf: bidi marks, zero-width) and line or paragraph separator (Zl, Zp) characters: anything that is not plain printable text. */
+const UNPRINTABLE = /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/u;
+const hasControlCharacter = (value: string): boolean => UNPRINTABLE.test(value);
+
+/** A script path is only turned into a command when it needs no quoting: no whitespace, quotes or shell metacharacters. */
+const SAFE_SCRIPT_PATH = /^[A-Za-z0-9_@%+=:,./-]+$/;
 
 const isPrintableOneLine = (value: string): boolean => value.length <= EMULATION_RUN_COMMAND_MAX_LENGTH && !hasControlCharacter(value);
 
@@ -39,7 +39,9 @@ export const emulationRunHint = (manifest: unknown, manifestPath: string, uiPath
   if (isNonEmptyString(playthrough.command)) {
     candidate = playthrough.command;
   } else if (isNonEmptyString(playthrough.script)) {
-    candidate = playthroughRunCommand(playthrough.script.trim().replace(/\\/g, '/'));
+    const script = playthrough.script.trim().replace(/\\/g, '/');
+    if (!SAFE_SCRIPT_PATH.test(script)) return { kind: 'none', ...base };
+    candidate = playthroughRunCommand(script);
   }
   if (candidate === null) return { kind: 'none', ...base };
   return isPrintableOneLine(candidate) && candidate.trim().length > 0

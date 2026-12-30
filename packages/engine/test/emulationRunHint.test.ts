@@ -45,6 +45,22 @@ describe('emulationRunHint (command source order)', () => {
   });
 });
 
+describe('emulationRunHint (hostile text)', () => {
+  it('rejects format and separator characters in a command (bidi override, zero-width space, line and paragraph separators)', () => {
+    for (const code of [0x202e, 0x200b, 0x2028, 0x2029, 0x0085, 0x2066]) {
+      const command = `node a.mjs${String.fromCodePoint(code)}b`;
+      expect(emulationRunHint({ playthrough: { command } }, MANIFEST)).toMatchObject({ kind: 'unprintable' });
+    }
+  });
+
+  it('a script path with whitespace or shell metacharacters is not turned into a command (generic text)', () => {
+    for (const script of ['scripts/my run.MJS', 'a.mjs; rm -rf x', 'a`id`.mjs', 'a$(id).mjs', "it's.mjs", 'a&b.mjs']) {
+      expect(emulationRunHint({ playthrough: { script } }, MANIFEST)).toMatchObject({ kind: 'none' });
+    }
+    expect(emulationRerunFix(emulationRunHint({ playthrough: { script: 'scripts/my run.MJS' } }, MANIFEST), 'lead', 'generic text')).toBe('generic text');
+  });
+});
+
 describe('emulationRerunFix', () => {
   const generic = 'Re-run the playthrough on this commit so it writes a fresh receipt (docs/EMULATION_HARNESS.md).';
 
