@@ -5,14 +5,14 @@
     {
       "path": "hooks/session-post-gate.cjs",
       "role": "stop-hook",
-      "sha256": "eca04054558bb50e6647ffaa58f09512ba8d230ae8d1048e9d4ff5d6e12c46b3",
-      "bytes": 3131
+      "sha256": "a12b28865862e1b9a26c0d73a02f8fbfbf93772b1d01626d6ec4e4aa0e42985a",
+      "bytes": 3179
     },
     {
       "path": "scripts/session-post-lib.cjs",
       "role": "script",
-      "sha256": "ed15e64c7f7e4507bd6af9a322a6f1e56c1bc45f2790e5e5c412af935642e7ea",
-      "bytes": 14511
+      "sha256": "adc0cdc51a038870fcb25f61aa23570c9b857ffa024e6e0ee68a6f12d4b72f8a",
+      "bytes": 14636
     },
     {
       "path": "scripts/session-post.mjs",
@@ -23,8 +23,8 @@
     {
       "path": "scripts/tests/session-post.test.mjs",
       "role": "test",
-      "sha256": "bff7fccf7749a4c30ce22172452ee545eba986060f1b0d110290e474b0ff1170",
-      "bytes": 17141,
+      "sha256": "b04ead4da576a79efa88cae8cecd553d317a9b2ff5b245887412ff6bb5510de8",
+      "bytes": 18134,
       "note": "install-side test: needs scripts/open-work-lib.cjs, settings.json and the wake mod under the real ~/.claude layout"
     },
     {

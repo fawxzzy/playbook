@@ -7,7 +7,7 @@
 //   the wake mod (skills/open-work-wake) with the same lib (scripts/session-post-lib.cjs).
 // It blocks a final reply at most once per event key (plus one retry block when the push after the first block failed) when the current turn holds no SUCCESSFUL PushNotification (a result that says
 // "not sent"/"disabled" or is an error does not count; on this machine the real result is "Push not sent - mobile push is disabled in
-// /config.") or `session-post.mjs mark` that exited 0. No transcript to read = fail open. It only reads the open-work record; a
+// /config.") (a `session-post.mjs mark` writes its own state row and never satisfies another due key). No transcript to read = fail open. It only reads the open-work record; a
 // session with no record is not covered (the contract line creates the record).
 // Hard rules: never throws; any error = exit 0, no output (fail open). Decisions: ~/.claude/state/session-post.jsonl.
 // Switches: env SESSION_POST=off|warn, file state/session-post/_off, `session-post.mjs off`. Test hook: OPEN_WORK_HOME.
