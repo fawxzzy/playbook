@@ -137,14 +137,14 @@ test("REAL 2026-12-30 shape: a PushNotification whose result says it was not sen
   assert.equal(P.decide(stopIn("fin", noPush), rec, { ...P.empty("fin"), blocked: { [v.keys[0]]: NOW } }).why, "already-asked", "no push at all after the first block: no retry (only a FAILED push earns one)");
 });
 
-test("a post counts only on success: is_error, a push with no result, and a mark that exited non-zero do not; a mark that exited 0 does", () => {
+test("a post counts only on success: is_error, a push with no result, and a mark (of any exit) do not satisfy a due key by themselves", () => {
   tmpHome();
   const rec = finish(mkRec("fin", ["a"]));
   const dec = (...rows) => P.decide(stopIn("fin", transcript(user("go"), ...rows, say("done"))), rec, P.empty("fin"));
   assert.equal(dec(push(), res("p", "something broke", true)).action, "block", "is_error");
   assert.equal(dec(push()).action, "block", "no result in the tail");
   assert.equal(dec(markCall("m"), res("m", "Exit code 2\nusage: session-post mark --event")).action, "block", "mark exited 2");
-  assert.equal(dec(markCall("m"), res("m", "marked finish")).why, "posted-in-turn", "mark exited 0");
+  assert.equal(dec(markCall("m"), res("m", "marked finish")).action, "block", "a mark that exited 0 is not a push: its own state row is what counts (next test), the transcript line never satisfies a due key");
   assert.equal(dec(push("a"), res("a", PUSH_DISABLED), push("b"), pushOk("b")).why, "posted-in-turn", "a later successful push wins");
   assert.equal(dec(push("a"), pushOk("a"), push("b"), res("b", PUSH_DISABLED)).why, "posted-in-turn", "an earlier success still counts");
 });
@@ -240,4 +240,16 @@ test("delivered flag: a ledger-only or failed-push mark is recorded delivered:fa
   P.markPosted(sid, ["k4"], "finish", "cli");
   const by = Object.fromEntries(P.load(sid).posted.map((p) => [p.key, p.delivered]));
   assert.deepEqual(by, { k1: false, k2: false, k3: true, k4: true });
+});
+
+test("a mark for ONE event never satisfies another due event (review #120 P2): a ledger-only quiet mark leaves the parked need still due", () => {
+  tmpHome();
+  const rec = park(finish(mkRec("mk", ["a", "b"])), 1, "answer me");
+  assert.ok(P.eventsDue(rec).some((d) => d.event === "need"), "setup: a need is due");
+  P.markPosted("mk", ["quiet:x"], "quiet", "ledger-only");   // what `mark --event quiet --via ledger-only` writes
+  const t = transcript(user("go"), markCall("m", "node ~/.claude/scripts/session-post.mjs mark --event quiet --via ledger-only"), res("m", "marked quiet"), say("done"));
+  const v = P.decide(stopIn("mk", t), rec, P.load("mk") || P.empty("mk"));
+  assert.notEqual(v.why, "posted-in-turn");
+  assert.equal(v.action, "block", "the need is still unposted, so the gate asks for its push");
+  assert.ok(!v.satisfied, "no key is marked posted from a mark");
 });
