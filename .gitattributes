@@ -13,3 +13,5 @@ docs/contracts/command-truth.json text eol=lf
 
 # open-work vendored copy: bytes must match MANIFEST.json (sha256), so no line-ending conversion
 integrations/claude-open-work/** -text
+# session-post vendored copy: same rule, bytes must match MANIFEST.json
+integrations/claude-session-post/** -text

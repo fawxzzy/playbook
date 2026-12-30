@@ -1,0 +1,37 @@
+{
+  "schema": "playbook.session-post-vendor.v1",
+  "source": "~/.claude (installed side is the source of truth)",
+  "files": [
+    {
+      "path": "hooks/session-post-gate.cjs",
+      "role": "stop-hook",
+      "sha256": "eca04054558bb50e6647ffaa58f09512ba8d230ae8d1048e9d4ff5d6e12c46b3",
+      "bytes": 3131
+    },
+    {
+      "path": "scripts/session-post-lib.cjs",
+      "role": "script",
+      "sha256": "ed15e64c7f7e4507bd6af9a322a6f1e56c1bc45f2790e5e5c412af935642e7ea",
+      "bytes": 14511
+    },
+    {
+      "path": "scripts/session-post.mjs",
+      "role": "cli",
+      "sha256": "da048a652083d9f918582b0ad24b6f999363be0287a878b34243396ed2339caa",
+      "bytes": 3567
+    },
+    {
+      "path": "scripts/tests/session-post.test.mjs",
+      "role": "test",
+      "sha256": "bff7fccf7749a4c30ce22172452ee545eba986060f1b0d110290e474b0ff1170",
+      "bytes": 17141,
+      "note": "install-side test: needs scripts/open-work-lib.cjs, settings.json and the wake mod under the real ~/.claude layout"
+    },
+    {
+      "path": "skills/session-post/SKILL.md",
+      "role": "skill",
+      "sha256": "b1dcfe3e2da2aecb6b21d53f4d49a616cfef2688afffea6135181ff0d8ab1f64",
+      "bytes": 4740
+    }
+  ]
+}
