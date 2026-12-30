@@ -7,7 +7,8 @@ on:
     branches: [main]
 
 jobs:
-  verify:
+  playbook-verify:
+    name: Playbook verify
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

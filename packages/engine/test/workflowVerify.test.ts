@@ -1,0 +1,321 @@
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { commandRunsPlaybookVerify, findVerifyWorkflow, findWorkflowVerify, parseWorkflowYaml } from '../src/agentEntry/workflowVerify.js';
+
+/**
+ * The four shapes the consumers use on origin/main (2026-12-29), trimmed to the lines that matter:
+ *  - fitness  ci.yml:               job `playbook-clean-environment`, `node scripts/playbook-runtime.mjs verify` in a `run: |` block
+ *  - Web      ci.yml:               job `playbook-verify`, `run: npm run playbook:verify`; plus a job `verify` that is NOT Playbook
+ *  - mazer    verify.yml:           `run: |` block with `unset PLAYBOOK_BIN` then `npm run playbook:verify`; pull_request has paths-ignore
+ *  - ATLAS    playbook-verify.yml:  `PLAYBOOK_BIN="$PWD/..." node ops/scripts/playbook/playbook-runtime.mjs verify`
+ */
+const FITNESS = `name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Verify curated engine, planning intake, and roadmap contracts
+        run: |
+          npm run verify:engine
+          npm run verify:planning
+  playbook-clean-environment:
+    name: Playbook clean-environment validation
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Acquire Playbook runtime from the canonical official distribution
+        run: node scripts/playbook-runtime.mjs --install-official-fallback
+      - name: Validate canonical Playbook command ladder
+        run: |
+          unset PLAYBOOK_BIN
+
+          node scripts/playbook-runtime.mjs ai-context
+          node scripts/playbook-runtime.mjs index
+          node scripts/playbook-runtime.mjs verify
+          node scripts/playbook-runtime.mjs join --check
+`;
+
+const WEB = `name: CI
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+
+env:
+  EVIDENCE_SHA: \${{ github.event.pull_request.head.sha || github.sha }}
+
+jobs:
+  # \`npm run verify\` is split across parallel jobs.
+  static-checks:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Verify (all steps except e2e)
+        run: |
+          steps="$(node .github/scripts/verify-static-steps.mjs)"
+          bash -eo pipefail -c "$steps"
+  verify:
+    name: verify
+    needs: [static-checks]
+    if: \${{ always() }}
+    steps:
+      - name: Require every verify job to succeed
+        env:
+          NEEDS: \${{ toJSON(needs) }}
+        run: echo "$NEEDS" | node .github/scripts/assert-verify-jobs.mjs
+  playbook-verify:
+    name: Playbook verify
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Bridge unit tests
+        run: npm run playbook:test
+      - name: Run Playbook verify (gate)
+        run: npm run playbook:verify
+      - name: Run Playbook join check
+        run: node scripts/playbook-runtime.mjs join --check
+`;
+
+const MAZER = `name: Verify
+
+on:
+  pull_request:
+    # KEEP IN SYNC with .github/workflows/verify-board-only.yml
+    paths-ignore:
+      - "config/mazer-owner-work-registry.json"
+  push:
+    branches: [main]
+
+jobs:
+  playbook-clean-environment:
+    name: Playbook clean-environment validation
+    steps:
+      # Writes the receipt; Playbook verify below (rule requireEmulationHarness) fails without it.
+      - name: Run the emulation playthrough
+        run: node scripts/test-harness/run.mjs --preset default
+      - name: Run Playbook verify
+        run: |
+          unset PLAYBOOK_BIN
+          npm run playbook:verify
+          node scripts/playbook-runtime.mjs join --check
+`;
+
+const ATLAS = `name: Playbook Verify
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+
+jobs:
+  playbook-verify:
+    name: Playbook verify (pinned)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Acquire Playbook runtime from the canonical official distribution
+        run: node ops/scripts/playbook/playbook-runtime.mjs --install-official-fallback
+      - name: Run Playbook verify
+        # ATLAS has no root package.json, so the CLI is passed explicitly through PLAYBOOK_BIN.
+        run: |
+          PLAYBOOK_BIN="$PWD/.playbook/runtime/node_modules/.bin/playbook" node ops/scripts/playbook/playbook-runtime.mjs verify
+`;
+
+describe('findWorkflowVerify: the four real consumer shapes', () => {
+  it('fitness ci.yml: the verify job is the repo own `npm run verify`, the Playbook ladder job is found', () => {
+    expect(findWorkflowVerify(FITNESS)).toEqual({ job: 'playbook-clean-environment', step: 'Validate canonical Playbook command ladder' });
+  });
+
+  it('Web ci.yml: `npm run playbook:verify` is found; `verify` and `static-checks` jobs (not Playbook) are not', () => {
+    expect(findWorkflowVerify(WEB)).toEqual({ job: 'playbook-verify', step: 'Run Playbook verify (gate)' });
+  });
+
+  it('mazer verify.yml: `npm run playbook:verify` inside a `run: |` block, pull_request with paths-ignore still counts', () => {
+    expect(findWorkflowVerify(MAZER)).toEqual({ job: 'playbook-clean-environment', step: 'Run Playbook verify' });
+  });
+
+  it('ATLAS playbook-verify.yml: env assignment prefix plus a path to playbook-runtime.mjs', () => {
+    expect(findWorkflowVerify(ATLAS)).toEqual({ job: 'playbook-verify', step: 'Run Playbook verify' });
+  });
+});
+
+describe('findWorkflowVerify: shapes that must NOT count', () => {
+  const wrap = (steps: string, on = 'on:\n  pull_request:\n') => `name: x\n${on}jobs:\n  build:\n    steps:\n${steps}`;
+
+  it('a repo whose CI never runs Playbook verify', () => {
+    const text = wrap('      - run: npm ci\n      - run: npm test\n      - run: npm run verify\n');
+    expect(findWorkflowVerify(text)).toBeNull();
+  });
+
+  it('a commented-out verify line, in a block scalar and as a whole YAML line', () => {
+    const block = wrap('      - run: |\n          npm ci\n          # npx playbook verify\n          npm test\n');
+    const line = wrap('      - run: npm ci\n      # - run: npx playbook verify\n');
+    const trailing = wrap('      - run: npm test # npx playbook verify\n');
+    expect(findWorkflowVerify(block)).toBeNull();
+    expect(findWorkflowVerify(line)).toBeNull();
+    expect(findWorkflowVerify(trailing)).toBeNull();
+  });
+
+  it('a workflow that only mentions verify in a name, a job name, a comment or an env value', () => {
+    const text = `name: Playbook verify\n# runs playbook verify\non:\n  pull_request:\njobs:\n  playbook-verify:\n    name: Playbook verify\n    env:\n      NOTE: npx playbook verify\n    steps:\n      - name: pnpm playbook verify\n        run: echo done\n      - name: Run Playbook verify\n        uses: ./.github/actions/something\n`;
+    expect(findWorkflowVerify(text)).toBeNull();
+  });
+
+  it('a command that only prints or commits the words', () => {
+    const text = wrap('      - run: echo "run npx playbook verify"\n      - run: git commit -m "playbook verify"\n');
+    expect(findWorkflowVerify(text)).toBeNull();
+  });
+
+  it('other Playbook commands (join --check, index, status) are not verify', () => {
+    const text = wrap('      - run: npx playbook join --check\n      - run: npx playbook index\n      - run: npm run playbook:index\n');
+    expect(findWorkflowVerify(text)).toBeNull();
+  });
+
+  it('a workflow that never runs on pull requests or pushes (schedule, workflow_dispatch only)', () => {
+    const text = wrap('      - run: npx playbook verify\n', 'on:\n  schedule:\n    - cron: "0 3 * * *"\n  workflow_dispatch:\n');
+    expect(findWorkflowVerify(text)).toBeNull();
+  });
+
+  it('YAML it cannot parse (tabs, unterminated quote) is "not found", never a throw', () => {
+    expect(findWorkflowVerify('on: pull_request\njobs:\n\tbuild:\n\t\tsteps: []\n')).toBeNull();
+    expect(findWorkflowVerify('on: pull_request\njobs:\n  b:\n    steps:\n      - run: "npx playbook verify\n')).toBeNull();
+    expect(findWorkflowVerify('')).toBeNull();
+    expect(findWorkflowVerify('just a string')).toBeNull();
+  });
+});
+
+describe('findWorkflowVerify: YAML forms', () => {
+  it.each([
+    ['plain', '      - run: npx playbook verify --ci --json\n'],
+    ['double quoted', '      - run: "npx playbook verify"\n'],
+    ['single quoted', "      - run: 'npx playbook verify'\n"],
+    ['literal block', '      - run: |\n          npm ci\n          npx playbook verify\n'],
+    ['literal block, strip', '      - run: |-\n          npx playbook verify\n'],
+    ['folded block', '      - run: >\n          npx playbook\n          verify\n'],
+    ['key after other step keys', '      - name: Gate\n        if: always()\n        run: npx playbook verify\n'],
+    ['plain scalar continued on the next line', '      - run: npm ci &&\n          npx playbook verify\n'],
+    ['flow-mapping step', '      - { name: Gate, run: npx playbook verify }\n'],
+    ['crlf line endings', '      - name: Gate\r\n        run: npx playbook verify\r\n'],
+    ['steps list at the same indent as the key', '']
+  ])('finds verify in a %s run', (label, steps) => {
+    const text =
+      label === 'steps list at the same indent as the key'
+        ? 'on: [push]\njobs:\n  build:\n    steps:\n    - run: npx playbook verify\n'
+        : `on: pull_request\njobs:\n  build:\n    runs-on: x\n    steps:\n${steps}`;
+    expect(findWorkflowVerify(text)).toMatchObject({ job: 'build' });
+  });
+
+  it.each([
+    ['scalar', 'on: pull_request\n'],
+    ['flow list', 'on: [workflow_dispatch, pull_request]\n'],
+    ['block list', 'on:\n  - push\n'],
+    ['mapping', 'on:\n  push:\n    branches: [main]\n'],
+    ['quoted key', '"on":\n  merge_group:\n'],
+    ['reusable', 'on:\n  workflow_call:\n']
+  ])('accepts %s triggers', (_label, on) => {
+    expect(findWorkflowVerify(`${on}jobs:\n  a:\n    steps:\n      - run: pnpm playbook verify\n`)).toMatchObject({ job: 'a' });
+  });
+
+  it('keeps the job id (not the display name) and the first job in file order', () => {
+    const text = 'on: push\njobs:\n  z-last:\n    steps:\n      - run: npx playbook verify\n  a-first:\n    name: Pretty\n    steps:\n      - run: npx playbook verify\n';
+    expect(findWorkflowVerify(text)).toMatchObject({ job: 'z-last' });
+  });
+
+  it('a step with no name reports a null step', () => {
+    expect(findWorkflowVerify('on: push\njobs:\n  a:\n    steps:\n      - run: npx playbook verify\n')).toEqual({ job: 'a', step: null });
+  });
+});
+
+describe('commandRunsPlaybookVerify', () => {
+  it.each([
+    'playbook verify',
+    'npx playbook verify --ci --json',
+    'npx --no-install playbook verify',
+    'npx --yes @fawxzzy/playbook-cli verify',
+    'pnpm playbook verify --json',
+    'pnpm exec playbook verify',
+    'yarn playbook verify',
+    'npm exec -- playbook verify',
+    './node_modules/.bin/playbook verify',
+    'node node_modules/.bin/playbook verify',
+    'node scripts/playbook-runtime.mjs verify',
+    'node ./ops/scripts/playbook/playbook-runtime.mjs verify --json',
+    'npm run playbook:verify',
+    'npm run playbook:verify -- --ci',
+    'pnpm run playbook:verify',
+    'pnpm playbook:verify',
+    'yarn playbook:verify',
+    'PLAYBOOK_BIN="$PWD/x/playbook" node ops/playbook-runtime.mjs verify',
+    'cd app && npx playbook verify',
+    'npm ci; npx playbook verify',
+    'npm test | tee out.txt && pnpm playbook verify',
+    'if [ -f x ]; then npx playbook verify; fi',
+    'playbook.cmd verify'
+  ])('yes: %s', (command) => {
+    expect(commandRunsPlaybookVerify(command)).toBe(true);
+  });
+
+  it.each([
+    'npm run verify',
+    'npm run verify:engine',
+    'pnpm verify',
+    'node scripts/verify-static-steps.mjs',
+    'node .github/scripts/assert-verify-jobs.mjs',
+    'npx playbook join --check',
+    'npx playbook index',
+    'node scripts/playbook-runtime.mjs --install-official-fallback',
+    'node scripts/playbook-runtime.mjs join --check',
+    'npm run playbook:index',
+    'echo npx playbook verify',
+    'echo "playbook verify"',
+    'git commit -m "playbook verify"',
+    '# npx playbook verify',
+    'npx playbook verify-something',
+    'npx playbook --help',
+    'npx playbook docs audit',
+    ''
+  ])('no: %s', (command) => {
+    expect(commandRunsPlaybookVerify(command)).toBe(false);
+  });
+});
+
+const toPlain = (value: unknown): unknown =>
+  value instanceof Map ? Object.fromEntries([...value].map(([key, entry]) => [key, toPlain(entry)])) : Array.isArray(value) ? value.map(toPlain) : value;
+
+describe('parseWorkflowYaml', () => {
+  it('parses nested maps, lists, block scalars and flow collections', () => {
+    const parsed = toPlain(parseWorkflowYaml('a: 1\nb:\n  - x\n  - k: v\n    n: [1, "two", {z: 3}]\nc: |\n  line1\n\n  line2\nd: >-\n  folded\n  text\ne: \'it\'\'s\'\n'));
+    expect(parsed).toEqual({ a: '1', b: ['x', { k: 'v', n: ['1', 'two', { z: '3' }] }], c: 'line1\n\nline2\n', d: 'folded text', e: "it's" });
+  });
+});
+
+describe('findVerifyWorkflow (directory scan)', () => {
+  const makeRepo = (files: Record<string, string>): string => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'playbook-wfverify-'));
+    for (const [file, content] of Object.entries(files)) {
+      fs.mkdirSync(path.dirname(path.join(dir, file)), { recursive: true });
+      fs.writeFileSync(path.join(dir, file), content);
+    }
+    return dir;
+  };
+
+  it('returns the first workflow (by file name) that runs verify, with its repo-relative path', () => {
+    const repo = makeRepo({ '.github/workflows/b.yml': MAZER, '.github/workflows/a.yaml': ATLAS, '.github/workflows/c.txt': MAZER });
+    expect(findVerifyWorkflow(repo)).toEqual({ file: '.github/workflows/a.yaml', job: 'playbook-verify', step: 'Run Playbook verify' });
+  });
+
+  it('skips excluded paths, non-workflow files and a missing directory', () => {
+    const repo = makeRepo({ '.github/workflows/playbook-verify.yml': ATLAS, '.github/workflows/readme.md': MAZER });
+    expect(findVerifyWorkflow(repo, { exclude: ['.github/workflows/playbook-verify.yml'] })).toBeNull();
+    expect(findVerifyWorkflow(makeRepo({ 'x.txt': '' }))).toBeNull();
+  });
+});

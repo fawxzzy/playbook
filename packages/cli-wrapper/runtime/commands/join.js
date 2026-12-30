@@ -43,7 +43,7 @@ export const runJoin = (cwd, options) => {
             mode,
             current,
             playbookCommand: plan.command,
-            actions: plan.actions.map(({ path: file, action, detail, gated }) => ({ path: file, action, detail, gated })),
+            actions: plan.actions.map(({ path: file, action, detail, gated, covers }) => ({ path: file, action, detail, gated, ...(covers ? { covers } : {}) })),
             written,
             nextSteps
         };

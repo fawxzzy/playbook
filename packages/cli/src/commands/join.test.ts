@@ -25,7 +25,7 @@ type CapturedPayload = {
   ok?: boolean;
   written: string[];
   nextSteps: string[];
-  actions: Array<{ path: string; action: string; gated: boolean }>;
+  actions: Array<{ path: string; action: string; detail: string; gated: boolean; covers?: { file: string; job: string; step: string | null } }>;
   findings: Array<{ id: string }>;
 };
 
@@ -71,6 +71,9 @@ describe('playbook join', () => {
     const workflow = fs.readFileSync(path.join(repo, '.github/workflows/playbook-verify.yml'), 'utf8');
     expect(workflow).not.toContain('{{');
     expect(workflow).toContain('run: npx playbook verify --ci --json');
+    // The generated job must not reuse the id `verify`: repos commonly require a check of that name for their own gate.
+    expect(workflow).toContain('\n  playbook-verify:\n    name: Playbook verify\n');
+    expect(workflow).not.toMatch(/^ {2}verify:/m);
 
     const verify = await capture(() => runVerify(repo, { format: 'json', ci: false, quiet: false, explain: false, policy: false }));
     expect(verify.payload.ok).toBe(true);
@@ -152,6 +155,84 @@ describe('playbook join', () => {
     expect(result.exitCode).toBe(1);
     expect(result.payload.written).toEqual([]);
     expect(listFiles(repo)).toEqual(['AGENTS.md']);
+  });
+
+  describe('existing CI that already runs verify', () => {
+    const CI_WITH_VERIFY = 'name: CI\non:\n  pull_request:\n  push:\n    branches: [main]\njobs:\n  ci:\n    runs-on: ubuntu-latest\n    steps:\n      - run: npm ci\n      - name: Playbook verify\n        run: |\n          unset PLAYBOOK_BIN\n          node scripts/playbook-runtime.mjs verify\n';
+    const CI_WITHOUT_VERIFY = 'name: CI\non:\n  pull_request:\njobs:\n  ci:\n    runs-on: ubuntu-latest\n    steps:\n      - run: npm ci\n      - run: npm run verify\n      # - run: npx playbook verify\n';
+    const WORKFLOW = '.github/workflows/playbook-verify.yml';
+    const withWorkflow = (name: string, content: string): string => {
+      const repo = makeRepo();
+      fs.mkdirSync(path.join(repo, '.github', 'workflows'), { recursive: true });
+      fs.writeFileSync(path.join(repo, '.github', 'workflows', name), content);
+      return repo;
+    };
+
+    it('--write does not generate playbook-verify.yml, says why in --json, and --check accepts the state', async () => {
+      const repo = withWorkflow('ci.yml', CI_WITH_VERIFY);
+      const result = await join(repo, { write: true });
+      expect(result.exitCode).toBe(0);
+      expect(result.payload.written).toEqual(['playbook.config.json', 'AGENTS.md', 'docs/emulation-harness.json']);
+      expect(fs.existsSync(path.join(repo, WORKFLOW))).toBe(false);
+      const skipped = result.payload.actions.find((action) => action.path === WORKFLOW);
+      expect(skipped).toMatchObject({
+        action: 'skipped',
+        gated: false,
+        detail: 'ci.yml job "ci" already runs verify',
+        covers: { file: '.github/workflows/ci.yml', job: 'ci', step: 'Playbook verify' }
+      });
+      expect(result.payload.nextSteps.join('\n')).not.toContain(WORKFLOW);
+
+      const check = await join(repo, { check: true });
+      expect(check.exitCode).toBe(0);
+      expect(check.payload.current).toBe(true);
+      expect(check.payload.actions.find((action) => action.path === WORKFLOW)?.action).toBe('skipped');
+      const rerun = await join(repo, { write: true });
+      expect(rerun.payload.written).toEqual([]);
+    });
+
+    it('prints the skip and its reason in text mode', async () => {
+      const repo = withWorkflow('verify.yaml', CI_WITH_VERIFY);
+      const lines: string[] = [];
+      vi.spyOn(console, 'log').mockImplementation((...args: unknown[]) => {
+        lines.push(args.map(String).join(' '));
+      });
+      expect(runJoin(repo, { format: 'text', quiet: false, write: false, check: false })).toBe(0);
+      expect(lines).toContain(`- skipped   ${WORKFLOW}: verify.yaml job "ci" already runs verify`);
+    });
+
+    it('still generates the workflow when no workflow runs verify (comment, npm run verify and names do not count)', async () => {
+      const repo = withWorkflow('ci.yml', CI_WITHOUT_VERIFY);
+      const result = await join(repo, { write: true });
+      expect(result.payload.written).toContain(WORKFLOW);
+      expect(fs.existsSync(path.join(repo, WORKFLOW))).toBe(true);
+      expect(result.payload.actions.find((action) => action.path === WORKFLOW)).toMatchObject({ action: 'create' });
+      expect((await join(repo, { check: true })).exitCode).toBe(0);
+    });
+
+    it('does not add a second check named verify next to a repo own verify job', async () => {
+      const repo = withWorkflow('ci.yml', 'name: CI\non:\n  pull_request:\njobs:\n  verify:\n    runs-on: ubuntu-latest\n    steps:\n      - run: npm run verify\n');
+      const result = await join(repo, { write: true });
+      expect(result.payload.actions.find((action) => action.path === WORKFLOW)).toMatchObject({ action: 'create' });
+      const generated = fs.readFileSync(path.join(repo, WORKFLOW), 'utf8');
+      expect(generated).not.toMatch(/^ {2}verify:/m);
+      expect(generated).toMatch(/^ {2}playbook-verify:/m);
+    });
+
+    it('still generates the workflow when .github/workflows does not exist or only holds a workflow that never runs on PRs', async () => {
+      const none = await join(makeRepo(), { write: true });
+      expect(none.payload.written).toContain(WORKFLOW);
+      const scheduled = withWorkflow('nightly.yml', 'on:\n  schedule:\n    - cron: "0 3 * * *"\njobs:\n  n:\n    steps:\n      - run: npx playbook verify\n');
+      expect((await join(scheduled, { write: true })).payload.written).toContain(WORKFLOW);
+    });
+
+    it('an existing playbook-verify.yml still reports exists (the skip is only for another workflow)', async () => {
+      const repo = withWorkflow('playbook-verify.yml', 'name: ours\n');
+      fs.writeFileSync(path.join(repo, '.github', 'workflows', 'ci.yml'), CI_WITH_VERIFY);
+      const result = await join(repo, { write: true });
+      expect(result.payload.actions.find((action) => action.path === WORKFLOW)?.action).toBe('exists');
+      expect(fs.readFileSync(path.join(repo, WORKFLOW), 'utf8')).toBe('name: ours\n');
+    });
   });
 
   it('ships an emulation manifest stub identical to the documented template', () => {

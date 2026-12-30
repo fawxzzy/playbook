@@ -29,6 +29,8 @@ export {
 export type { AgentEntryModel, AgentEntryRuleEntry, SpliceResult } from './agentEntry/agentEntry.js';
 export { applyJoinPlan, detectPlaybookCommand, JOIN_CONFIG_FILE, JOIN_WORKFLOW_FILE, joinPlanIsCurrent, planJoin } from './agentEntry/join.js';
 export type { JoinAction, JoinActionKind, JoinPlan, JoinTemplates } from './agentEntry/join.js';
+export { commandRunsPlaybookVerify, findVerifyWorkflow, findWorkflowVerify } from './agentEntry/workflowVerify.js';
+export type { VerifyWorkflowHit, WorkflowVerifyMatch } from './agentEntry/workflowVerify.js';
 export type { VerifyReport } from './report/types.js';
 export type { AnalyzeResult, AnalyzeRecommendation, AnalyzeSeverity } from './analyze/index.js';
 
