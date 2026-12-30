@@ -139,7 +139,7 @@ export const checkEmulationReceipt = (
   for (const category of requiredCategories) {
     const inCategory = receipt.devices.filter((device) => device.category === category);
     if (inCategory.length === 0) {
-      fail('receipt-device-category-missing', `No device in the receipt covers the "${category}" category.`, 'devices', `Run the playthrough on a "${category}" device and include it in the receipt.`);
+      fail('receipt-device-category-missing', `No device in the receipt covers the "${category}" category.`, 'devices', runFix(`The manifest declares a "${category}" device, so the receipt must include it; a run limited to some devices or scenarios leaves it out.`, `Run the playthrough on a "${category}" device and include it in the receipt.`));
     }
   }
   receipt.devices.forEach((device, index) => {
@@ -149,7 +149,7 @@ export const checkEmulationReceipt = (
   });
   const webkit = receipt.devices.filter((device) => device.category === 'safari-webkit');
   if (webkit.length > 0 && !webkit.some((device) => device.passed && device.engine.toLowerCase() === 'webkit')) {
-    fail('receipt-device-engine-mismatch', 'No passed "safari-webkit" device ran on the webkit engine (Chromium does not prove Safari behaviour).', 'devices', 'Run the safari-webkit device with engine "webkit".');
+    fail('receipt-device-engine-mismatch', 'No passed "safari-webkit" device ran on the webkit engine (Chromium does not prove Safari behaviour).', 'devices', runFix('The safari-webkit device must run on the webkit engine; a partial run or a skipped WebKit launch leaves it out.', 'Run the safari-webkit device with engine "webkit".'));
   }
 
   if (receipt.cls.value > receipt.cls.budget || !receipt.cls.passed) {

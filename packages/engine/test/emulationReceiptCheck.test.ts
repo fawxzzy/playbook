@@ -365,14 +365,14 @@ describe('receipt findings name the manifest playthrough command', () => {
     { code: 'receipt-console-errors', build: () => makeRepo((receipt) => { receipt.consoleErrors = 2; }).root },
     { code: 'receipt-exit-status', build: () => makeRepo((receipt) => { receipt.exitStatus = 1; }).root },
     { code: 'receipt-screenshot-missing', build: () => { const { root } = makeRepo(); fs.rmSync(path.join(root, SHOT)); return root; } },
+    { code: 'receipt-device-category-missing', build: () => makeRepo((receipt) => { receipt.devices = receipt.devices.filter((d: Draft) => d.category !== 'ipad'); }).root },
+    { code: 'receipt-device-engine-mismatch', build: () => makeRepo((receipt) => { receipt.devices.find((d: Draft) => d.category === 'safari-webkit').engine = 'chromium'; }).root },
     { code: 'receipt-screenshot-hash-mismatch', build: () => { const { root } = makeRepo(); write(root, SHOT, 'changed'); return root; } }
   ];
-  /** Codes whose remedy is something else (a config, shape or harness-matrix change): the text must not gain a command. */
+  /** Codes whose remedy is something else (a config or receipt-shape change): the text must not gain a command. */
   const OTHER_CODES: Array<{ code: string; build: () => string }> = [
     { code: 'receipt-path-invalid', build: () => makeRepo().root },
-    { code: 'receipt-invalid', build: () => makeRepo((receipt) => { delete receipt.cls; }).root },
-    { code: 'receipt-device-category-missing', build: () => makeRepo((receipt) => { receipt.devices = receipt.devices.filter((d: Draft) => d.category !== 'ipad'); }).root },
-    { code: 'receipt-device-engine-mismatch', build: () => makeRepo((receipt) => { receipt.devices.find((d: Draft) => d.category === 'safari-webkit').engine = 'chromium'; }).root }
+    { code: 'receipt-invalid', build: () => makeRepo((receipt) => { delete receipt.cls; }).root }
   ];
   const findOf = (root: string, code: string) => {
     const rule = code === 'receipt-path-invalid' ? { ...entry, receipt: '../outside.json' } : entry;
