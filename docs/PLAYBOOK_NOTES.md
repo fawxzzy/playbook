@@ -2,6 +2,12 @@
 
 Rule (2026-12-28): a note records value or a decision only: WHAT changed, WHY (the problem or evidence behind it) and the boundary or decision taken. Do not add maturity-ladder or progress-percentage notes (for example "doctrine pairing now at 100%"), and do not restate a capability's status; the 2026-12-28 value audit found the earlier series of those carried no value information. If you cannot name the problem a change solved, it does not need a note.
 
+## 2026-12-29 - Emulation receipt findings name the command to run
+
+- WHAT: the `receipt-*` findings of `requireEmulationHarness` whose remedy is "run the playthrough again" now end on the exact command from the repo's manifest (`playthrough.command`, else `node <playthrough.script>`) and say when to run it: in this checkout, after the last commit under `uiPaths`, before verify. New optional manifest field `playthrough.command`. Code: `packages/engine/src/verify/emulationRunHint.ts`; the rule passes its parsed manifest to `checkEmulationReceipt`.
+- WHY: 16 first-verify failures in 2026-12-29 and 2026-12-30 (Mazer, Fitness and Web, including lanes that touched no UI) because the receipt is gitignored and per workspace, and the finding said "re-run the playthrough" without saying how or when. The rule only speaks at verify time, so the finding itself must carry the answer.
+- Boundary: only Fix text changed (codes, ids, messages, ordering and pass/fail identical). The command is printed only when it is one line, has no control characters and is at most 300 characters; Playbook never runs it. Not done: requiring the receipt only when the diff touches `uiPaths` (it would remove first-verify failures on non-UI lanes but weakens "nothing proves the harness ran" for lanes with indirect UI impact).
+
 ## 2026-12-29 - Open work: a turn may not end with work left and nothing to wake the session
 
 - WHAT: the anti-stall rule shipped as a vendorable package, `integrations/claude-open-work/` (Stop gate, SessionStart carry-over, record CLI, skill, wake module, tests) with `MANIFEST.json` (sha256 per file), `scripts/open-work-parity.mjs` and `test/scripts/open-work-parity.test.mjs`; rule page `docs/OPEN_WORK.md`. The installed copy under `~/.claude` stays the source of truth; CI holds the vendored copy to the manifest and runs the vendored hooks against replays of three real stalls.
