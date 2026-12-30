@@ -22,6 +22,7 @@
     { "name": "Home-screen / standalone display mode", "category": "standalone" }
   ],
   "playthrough": {
+    "command": "node scripts/emulation/playthrough.mjs",
     "script": "scripts/emulation/playthrough.mjs",
     "saves": ["screenshots"],
     "checks": ["layout-shift", "console-errors"]

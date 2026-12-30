@@ -207,7 +207,7 @@ export const requireEmulationHarness = (repoRoot: string, rules: RequireEmulatio
 
     if (rule.requireReceipt === true) {
       const categories = Array.from(new Set([...EMULATION_DEVICE_CATEGORIES, ...manifestDeviceCategories(manifest)]));
-      failures.push(...checkEmulationReceipt(repoRoot, { manifest: manifestPath, receipt: rule.receipt, uiPaths: rule.uiPaths }, categories));
+      failures.push(...checkEmulationReceipt(repoRoot, { manifest: manifestPath, receipt: rule.receipt, uiPaths: rule.uiPaths }, categories, manifest));
     }
   }
 
