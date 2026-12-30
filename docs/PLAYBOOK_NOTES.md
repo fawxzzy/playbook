@@ -2,6 +2,13 @@
 
 Rule (2026-12-28): a note records value or a decision only: WHAT changed, WHY (the problem or evidence behind it) and the boundary or decision taken. Do not add maturity-ladder or progress-percentage notes (for example "doctrine pairing now at 100%"), and do not restate a capability's status; the 2026-12-28 value audit found the earlier series of those carried no value information. If you cannot name the problem a change solved, it does not need a note.
 
+## 2026-12-30 - no quote, no claim: a pick attributed to the owner must carry his typed words
+
+- WHAT: `integrations/claude-zac-words/` (PreToolUse gate, transcript verifier, CLI, skill, tests, manifest) and `docs/ZAC_WORDS.md`; `spec-brief.mjs save` requires `--where` or a marked `--unverified`.
+- WHY: two 2026-12-29 relays put words in the owner's mouth. "Ship paused" was a coordinator-invented approval-card option, recorded as his answer; the #960 spec saved a paraphrase ("login-only") as `Spec (verbatim)` while his typed words said logins only and a different change shipped. Nothing compared the record with the transcript.
+- Decision: verify against the transcript, not the wording. A claim passes only with an inline receipt that re-reads to the same quote on the same line; a clicked card option can only be recorded as a card answer; hook injections, tool output and task notices never count as typed words. The shell gate denies for the writer commands (open-work, ledger, board-sync, decisions, spec-brief, phone-checks, work-events) and only warns on free-text file writes; it fails open and has kill switches.
+- Failure Mode: a regex over free text cannot see a claim in a form it does not list, so coverage is a list (PR bodies, memory files, `picks` docs are follow-ups, not covered). The first live run refused a patch script that merely contained the claim text; writers are now matched only where they are invoked, outside heredoc bodies.
+
 ## 2026-12-30 - sessions post to the owner on finish, need and an hour of quiet
 
 - WHAT: `integrations/claude-session-post/` (Stop gate, lib, CLI, skill, tests, manifest) and a quiet rule in the open-work wake module; `docs/SESSION_POST.md`. One `PushNotification` line per event: all items done, an item parked for the owner, 60 minutes idle with unfinished work. `scripts/claude-vendor-parity.mjs` is the shared parity core; the open-work and session-post parity scripts are thin wrappers.

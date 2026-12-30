@@ -1,0 +1,58 @@
+{
+  "schema": "playbook.zac-words-vendor.v1",
+  "source": "~/.claude (installed side is the source of truth)",
+  "files": [
+    {
+      "path": "hooks/zac-words-gate.cjs",
+      "role": "pretooluse-hook",
+      "sha256": "dfc3ccf89e78ebdb3edda08f2a5281bf0bf73df8b25be3e03f55fb1698f307bf",
+      "bytes": 5858
+    },
+    {
+      "path": "scripts/zac-words-lib.cjs",
+      "role": "script",
+      "sha256": "d2b3c20cab9d3f087bdb14968382d0bc7688aa43081fc74fdc5dca3c845dbff5",
+      "bytes": 14193
+    },
+    {
+      "path": "scripts/zac-words.mjs",
+      "role": "cli",
+      "sha256": "8a430e2d724b480944b4a72df8c800f4b7faeec2594237648d73da0b18abe983",
+      "bytes": 4916
+    },
+    {
+      "path": "scripts/spec-brief.mjs",
+      "role": "cli",
+      "sha256": "fbede03cf9a6063a2697fea454862793f4becac834e1db57d5e02ab8d39544e7",
+      "bytes": 5016,
+      "note": "changed by this rule: save needs --where or --unverified"
+    },
+    {
+      "path": "scripts/lib/spec-brief-lib.cjs",
+      "role": "script",
+      "sha256": "02b265217bd6783c249faca6267023f24aa1edc1ef753fddeb7a8fd687660d70",
+      "bytes": 9376,
+      "note": "changed by this rule: checkBrief reads the zac-words receipt"
+    },
+    {
+      "path": "scripts/tests/zac-words.test.mjs",
+      "role": "test",
+      "sha256": "fe746c2010d1812543199b13cc53c8af3059247344373f7b6c873fa1e12aa045",
+      "bytes": 17459,
+      "note": "install-side test: needs settings.json, the agent briefs and the real ~/.claude layout"
+    },
+    {
+      "path": "scripts/tests/spec-brief.test.mjs",
+      "role": "test",
+      "sha256": "6a11f8eb82d158ad1010e422dac3d2d5ee978de1035d30e4ed64495711cd9b1a",
+      "bytes": 10902,
+      "note": "install-side test: needs the real ~/.claude layout"
+    },
+    {
+      "path": "skills/zac-words/SKILL.md",
+      "role": "skill",
+      "sha256": "d09b40a1785e9c6ab43bf022232c870e223cc7059f4c49cdf03886114978d32b",
+      "bytes": 4119
+    }
+  ]
+}

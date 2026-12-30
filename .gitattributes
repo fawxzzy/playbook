@@ -15,3 +15,5 @@ docs/contracts/command-truth.json text eol=lf
 integrations/claude-open-work/** -text
 # session-post vendored copy: same rule, bytes must match MANIFEST.json
 integrations/claude-session-post/** -text
+# zac-words vendored copy: same rule, bytes must match MANIFEST.json
+integrations/claude-zac-words/** -text
