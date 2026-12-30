@@ -13,13 +13,16 @@ import {
   spliceAgentEntry,
   toPosixPath
 } from './agentEntry.js';
+import { findVerifyWorkflow, type VerifyWorkflowHit } from './workflowVerify.js';
 
 /**
  * `playbook join` planner: one step that makes a repo agent-ready. It plans (and with write applies) four files:
  * playbook.config.json defaults with the requireAgentEntry rule on, the generated AGENTS.md block, an emulation
  * manifest stub and a CI workflow that runs the playthrough (when present) and verify. It never overwrites
  * content it does not own: AGENTS.md is edited only between the markers, an existing workflow or manifest is
- * left alone, and an existing config is only extended when it is in canonical JSON form.
+ * left alone, and an existing config is only extended when it is in canonical JSON form. The workflow is not
+ * generated (action `skipped`) when another workflow under .github/workflows already runs Playbook verify, so a
+ * second job for the same purpose never lands next to the repo's own required check (see workflowVerify.ts).
  */
 
 export type JoinTemplates = {
@@ -33,7 +36,7 @@ export type JoinTemplates = {
   manifest: string;
 };
 
-export type JoinActionKind = 'create' | 'update' | 'unchanged' | 'exists' | 'manual' | 'blocked';
+export type JoinActionKind = 'create' | 'update' | 'unchanged' | 'exists' | 'skipped' | 'manual' | 'blocked';
 
 export type JoinAction = {
   path: string;
@@ -43,6 +46,8 @@ export type JoinAction = {
   gated: boolean;
   /** Full file content to write, present for create and update. */
   content?: string;
+  /** For `skipped`: the existing workflow job that already runs Playbook verify. */
+  covers?: VerifyWorkflowHit;
 };
 
 export type JoinPlan = {
@@ -187,8 +192,17 @@ export const planJoin = (repoRoot: string, templates: JoinTemplates, options: { 
     actions.push({ path: DEFAULT_EMULATION_MANIFEST, action: 'create', detail: 'emulation harness manifest stub (not enforced until listed in requireEmulationHarness)', gated: false, content: templates.manifest });
   }
 
+  const covering = fs.existsSync(path.join(repoRoot, JOIN_WORKFLOW_FILE)) ? null : findVerifyWorkflow(repoRoot, { exclude: [JOIN_WORKFLOW_FILE] });
   if (fs.existsSync(path.join(repoRoot, JOIN_WORKFLOW_FILE))) {
     actions.push({ path: JOIN_WORKFLOW_FILE, action: 'exists', detail: 'left as is; compare it with the join template if CI does not run verify', gated: false });
+  } else if (covering) {
+    actions.push({
+      path: JOIN_WORKFLOW_FILE,
+      action: 'skipped',
+      detail: `${path.posix.basename(covering.file)} job "${covering.job}" already runs verify`,
+      gated: false,
+      covers: covering
+    });
   } else {
     const workflow = templates.workflow
       .split('{{PLAYBOOK}}').join(command)
