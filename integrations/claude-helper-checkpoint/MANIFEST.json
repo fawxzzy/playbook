@@ -18,7 +18,7 @@
     {
       "path": "scripts/tests/helper-checkpoint.test.mjs",
       "role": "test",
-      "sha256": "be26d7049cdd2a6d2b198012779bf170d16b3647a2b20b5896c6f510ed3c656e",
+      "sha256": "dcb9563bec19a7a2ad30e44cb4e72e5f755e6c86cbd0a3c90029d82876b402bb",
       "bytes": 24279,
       "note": "install-side test: needs settings.json and the real ~/.claude layout"
     },

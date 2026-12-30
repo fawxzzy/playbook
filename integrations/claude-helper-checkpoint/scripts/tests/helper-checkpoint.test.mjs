@@ -306,7 +306,7 @@ const REDACT_CASES = [
   [["deploy --token", " ", "abc123secret99"], "abc123secret99"],
   [["deploy --api-key", "=", "abc123secret99"], "abc123secret99"],
   [["password", "=", '"my secret pass"'], "secret pass"],
-  [["curl -H 'Authorization:", " token ", "ghabc123456xyz'"], "ghabc123456xyz"],
+  [["curl -H 'Authorization:", " token ", "ghabababab1212'"], "ghabababab1212"],
   [['curl -H "Authorization:', " Basic ", 'dXNlcjpwYXNz"'], "dXNlcjpwYXNz"],
   [["git clone https://user", ":", "p4ssw0rdZ@github.com/x/y"], "p4ssw0rdZ"],
   [["PASSWORD", "=", "UPPERcase99"], "UPPERcase99"],
