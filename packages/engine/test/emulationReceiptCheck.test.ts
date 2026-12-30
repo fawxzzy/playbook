@@ -431,7 +431,7 @@ describe('receipt findings name the manifest playthrough command', () => {
       const before = run(root);
       withPlaythrough({ command: MAZER_COMMAND })(root);
       const after = run(root);
-      const strip = (failures: typeof before) => failures.map(({ fix: _fix, ...rest }) => rest);
+      const strip = (failures: typeof before) => failures.map((failure) => ({ ...failure, fix: undefined }));
       expect(strip(after)).toEqual(strip(before));
     }
   });
