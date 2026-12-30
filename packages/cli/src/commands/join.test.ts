@@ -210,6 +210,21 @@ describe('playbook join', () => {
       expect((await join(repo, { check: true })).exitCode).toBe(0);
     });
 
+    it.each([
+      ['a job switched off with `if: false`', 'jobs:\n  ci:\n    if: false\n    runs-on: ubuntu-latest\n    steps:\n      - run: npx playbook verify\n'],
+      ['a step switched off with `if: ${{ false }}`', 'jobs:\n  ci:\n    runs-on: ubuntu-latest\n    steps:\n      - if: ${{ false }}\n        run: npx playbook verify\n'],
+      ['a verify that ends in `|| true`', 'jobs:\n  ci:\n    runs-on: ubuntu-latest\n    steps:\n      - run: npx playbook verify || true\n'],
+      ['a step with `continue-on-error: true`', 'jobs:\n  ci:\n    runs-on: ubuntu-latest\n    steps:\n      - continue-on-error: true\n        run: npx playbook verify\n'],
+      ['a here-document that only contains the words', 'jobs:\n  ci:\n    runs-on: ubuntu-latest\n    steps:\n      - run: |\n          cat <<EOF > notes.txt\n          npx playbook verify\n          EOF\n']
+    ])('still generates the workflow for %s (text and --json say create, not skipped)', async (_label, jobs) => {
+      const repo = withWorkflow('ci.yml', `on:\n  pull_request:\n${jobs}`);
+      const result = await join(repo, { write: true });
+      expect(result.payload.written).toContain(WORKFLOW);
+      expect(result.payload.actions.find((action) => action.path === WORKFLOW)).toMatchObject({ action: 'create' });
+      expect(result.payload.actions.some((action) => action.action === 'skipped')).toBe(false);
+      expect(fs.existsSync(path.join(repo, WORKFLOW))).toBe(true);
+    });
+
     it('does not add a second check named verify next to a repo own verify job', async () => {
       const repo = withWorkflow('ci.yml', 'name: CI\non:\n  pull_request:\njobs:\n  verify:\n    runs-on: ubuntu-latest\n    steps:\n      - run: npm run verify\n');
       const result = await join(repo, { write: true });

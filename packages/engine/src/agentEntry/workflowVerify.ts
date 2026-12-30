@@ -10,9 +10,14 @@ import path from 'node:path';
  *   - `playbook verify`, also through `npx`, `pnpm`, `pnpm exec`, `yarn`, `npm exec`, `bunx`, a `.bin/` path or `node <path>/playbook`
  *   - `node <path>/playbook-runtime.mjs verify` (the pinned-runtime bridge the consumer repos vendor)
  *   - the script alias `npm|pnpm|yarn run playbook:verify`
- * Only parsed `run:` values count. Comments, names, env values, `uses:` steps, `echo`/`git commit` text, other Playbook
- * commands (`join --check`, `index`) and a repo's own `npm run verify` never do. YAML it cannot parse is "not found",
+ * Only parsed `run:` values count. Comments, names, env values, `uses:` steps, `echo`/`git commit` text, here-document
+ * bodies, other Playbook commands (`join --check`, `index`) and a repo's own `npm run verify` never do. A verify that
+ * cannot gate does not count either: a job or step with a literal-false `if:` (`false`, `${{ false }}`) or a literal
+ * `continue-on-error: true`, and `playbook verify || true` (`|| :`, `|| exit 0`). YAML it cannot parse is "not found",
  * which keeps the old behavior: join generates the workflow.
+ * Still counted although they may not gate (join then skips the file: the unsafe direction, judged too costly to model;
+ * listed in docs/commands/join.md "Limits"): a workflow_call-only file nobody calls, `pull_request` with
+ * `types: [closed]` only, branch/path filters, `if:` expressions that are false only at run time, `set +e`.
  */
 
 type YamlValue = string | null | YamlValue[] | Map<string, YamlValue>;
@@ -426,19 +431,56 @@ export const parseWorkflowYaml = (source: string): YamlValue => new YamlReader(t
 
 const SEPARATORS = new Set(['&&', '||', ';', '|', '&', '(', ')']);
 
-/** Quote-aware split of a shell script into commands, each a list of words (quotes removed, comments dropped). */
-const shellCommands = (script: string): string[][] => {
-  const text = script.replace(/\\\r?\n/g, ' ');
-  const commands: string[][] = [];
+/** The `<<[-]WORD` here-document opener on a line (quotes around WORD allowed), ignoring `<<` inside quotes and `<<<`. */
+const heredocOpener = (line: string): { delimiter: string; stripTabs: boolean } | null => {
+  let quote = '';
+  for (let i = 0; i < line.length; i += 1) {
+    const ch = line[i]!;
+    if (quote) {
+      if (quote === '"' && ch === '\\') i += 1;
+      else if (ch === quote) quote = '';
+    } else if (ch === '"' || ch === "'") quote = ch;
+    else if (ch === '\\') i += 1;
+    else if (ch === '#' && (i === 0 || /\s/.test(line[i - 1]!))) return null;
+    else if (ch === '<' && line[i + 1] === '<' && line[i + 2] !== '<' && line[i - 1] !== '<') {
+      const match = /^<<(-?)\s*(?:'([^'\s]+)'|"([^"\s]+)"|\\?([A-Za-z_][\w.-]*))/.exec(line.slice(i));
+      return match ? { delimiter: (match[2] ?? match[3] ?? match[4])!, stripTabs: match[1] === '-' } : null;
+    }
+  }
+  return null;
+};
+
+/** Drops here-document bodies (`cat <<EOF ... EOF`): their lines are data, never commands. An unterminated body runs to the end, as in bash. */
+const withoutHeredocBodies = (text: string): string => {
+  const out: string[] = [];
+  const lines = text.split('\n');
+  for (let i = 0; i < lines.length; i += 1) {
+    out.push(lines[i]!);
+    const opener = heredocOpener(lines[i]!);
+    if (!opener) continue;
+    for (i += 1; i < lines.length; i += 1) {
+      const candidate = lines[i]!.replace(/\r$/, '');
+      if ((opener.stripTabs ? candidate.replace(/^\t+/, '') : candidate) === opener.delimiter) break;
+    }
+  }
+  return out.join('\n');
+};
+
+type ShellCommand = { words: string[]; after: string };
+
+/** Quote-aware split of a shell script into commands: words (quotes removed, comments dropped) and the separator that follows. */
+const shellCommands = (script: string): ShellCommand[] => {
+  const text = withoutHeredocBodies(script.replace(/\\\r?\n/g, ' '));
+  const commands: ShellCommand[] = [];
   let words: string[] = [];
   let word: string | null = null;
   const endWord = (): void => {
     if (word !== null) words.push(word);
     word = null;
   };
-  const endCommand = (): void => {
+  const endCommand = (after = '\n'): void => {
     endWord();
-    if (words.length > 0) commands.push(words);
+    if (words.length > 0) commands.push({ words, after });
     words = [];
   };
   for (let i = 0; i < text.length; i += 1) {
@@ -469,7 +511,7 @@ const shellCommands = (script: string): string[][] => {
       const two = text.slice(i, i + 2);
       const op = two === '&&' || two === '||' ? two : ch;
       if (SEPARATORS.has(op)) {
-        endCommand();
+        endCommand(op);
         i += op.length - 1;
       } else word = (word ?? '') + ch;
     }
@@ -512,7 +554,7 @@ const commandIsVerify = (input: string[]): boolean => {
   const head = baseName(words[0]!).replace(/\.(cmd|exe)$/, '');
   if (SHELLS.has(head)) {
     const flagIndex = words.findIndex((word, index) => index > 0 && /^-[a-z]*c[a-z]*$/.test(word));
-    return flagIndex > 0 && words[flagIndex + 1] !== undefined && shellCommands(words[flagIndex + 1]!).some(commandIsVerify);
+    return flagIndex > 0 && words[flagIndex + 1] !== undefined && commandRunsPlaybookVerify(words[flagIndex + 1]!);
   }
   if (isPlaybookBin(words[0]!)) return verifyFollows(words, 1);
   if (head === 'npx' || head === 'pnpx' || head === 'bunx') {
@@ -533,8 +575,26 @@ const commandIsVerify = (input: string[]): boolean => {
   return false;
 };
 
-/** True when any command in a `run:` script is Playbook verify (see the rule at the top of this file). */
-export const commandRunsPlaybookVerify = (script: string): boolean => shellCommands(script).some(commandIsVerify);
+/** `true`, `:` and `exit 0`: what follows `||` to throw a failing exit code away. */
+const swallowsFailure = (input: string[]): boolean => {
+  let words = input;
+  while (words.length > 0 && PREFIXES.has(words[0]!)) words = words.slice(1);
+  const [head, arg] = words;
+  return head === 'true' || head === ':' || (head === 'exit' && words.length === 2 && arg === '0');
+};
+
+/**
+ * True when a command in a `run:` script is Playbook verify that can fail the step (see the rule at the top of this file).
+ * `playbook verify || true` (also `|| :`, `|| exit 0`) cannot fail it, so it does not count.
+ */
+export const commandRunsPlaybookVerify = (script: string): boolean => {
+  const commands = shellCommands(script);
+  return commands.some((command, index) => {
+    if (!commandIsVerify(command.words)) return false;
+    const next = commands[index + 1];
+    return !(command.after === '||' && next !== undefined && swallowsFailure(next.words));
+  });
+};
 
 // ---- workflow analysis -----------------------------------------------------------------------------------------
 
@@ -547,7 +607,19 @@ const workflowEvents = (on: YamlValue | undefined): string[] => {
   return [];
 };
 
-export type WorkflowVerifyMatch = { job: string; step: string | null };
+/** `${{ x }}` -> `x`; anything else is returned trimmed. Comments are already cut by the YAML reader. */
+const expressionBody = (value: string): string => /^\$\{\{([\s\S]*)\}\}$/.exec(value.trim())?.[1]?.trim() ?? value.trim();
+
+/** A literal `false` (`false`, `'false'`, `${{ false }}`, `${{false}}`): the job or step never runs. Real expressions (vars, matrix, event_name) are not literals. */
+const isLiteralFalse = (value: YamlValue | undefined): boolean => typeof value === 'string' && expressionBody(value) === 'false';
+
+/** A literal `true` for `continue-on-error`: a failing step does not fail the job. `${{ matrix.x }}` and the like are not literals. */
+const isLiteralTrue = (value: YamlValue | undefined): boolean => typeof value === 'string' && expressionBody(value) === 'true';
+
+/** A job or step that can never run (literal-false `if:`) or can never fail its job (literal `continue-on-error: true`). */
+const isSwitchedOff = (node: Map<string, YamlValue>): boolean => isLiteralFalse(node.get('if')) || isLiteralTrue(node.get('continue-on-error'));
+
+export type WorkflowVerifyMatch ={ job: string; step: string | null };
 export type VerifyWorkflowHit = WorkflowVerifyMatch & { file: string };
 
 /** The first job step (file order) that runs Playbook verify in a workflow that triggers on PRs or pushes; null otherwise. */
@@ -562,10 +634,11 @@ export const findWorkflowVerify = (text: string): WorkflowVerifyMatch | null => 
   const jobs = doc.get('jobs');
   if (!(jobs instanceof Map)) return null;
   for (const [job, definition] of jobs) {
-    const steps = definition instanceof Map ? definition.get('steps') : null;
+    if (!(definition instanceof Map) || isSwitchedOff(definition)) continue;
+    const steps = definition.get('steps');
     if (!Array.isArray(steps)) continue;
     for (const step of steps) {
-      if (!(step instanceof Map)) continue;
+      if (!(step instanceof Map) || isSwitchedOff(step)) continue;
       const run = step.get('run');
       if (typeof run === 'string' && commandRunsPlaybookVerify(run)) {
         const name = step.get('name');

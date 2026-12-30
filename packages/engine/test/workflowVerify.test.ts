@@ -193,6 +193,121 @@ describe('findWorkflowVerify: shapes that must NOT count', () => {
   });
 });
 
+describe('findWorkflowVerify: a verify that cannot gate does not count (review of #117)', () => {
+  const HEAD = 'on: [pull_request]\njobs:\n  j:\n';
+  const job = (jobKeys: string, stepKeys: string, run = 'npx playbook verify') =>
+    `${HEAD}${jobKeys}    runs-on: ubuntu-latest\n    steps:\n      - name: Gate\n${stepKeys}        run: ${run}\n`;
+
+  it('control: the same workflow without any switch counts', () => {
+    expect(findWorkflowVerify(job('', ''))).toEqual({ job: 'j', step: 'Gate' });
+  });
+
+  it.each([
+    ['false', 'false'],
+    ['${{ false }}', '${{ false }}'],
+    ['${{false}}', '${{false}}'],
+    ['single quoted', "'false'"],
+    ['double quoted', '"false"'],
+    ['quoted expression', '"${{ false }}"'],
+    ['false with a trailing comment', 'false # keep this off for now'],
+    ['${{ false }} with a trailing comment', '${{ false }}   # off']
+  ])('a job with `if: %s` is switched off', (_label, condition) => {
+    expect(findWorkflowVerify(job(`    if: ${condition}\n`, ''))).toBeNull();
+  });
+
+  it.each([
+    ['false', 'false'],
+    ['${{ false }}', '${{ false }}'],
+    ['${{false}}', '${{false}}'],
+    ['single quoted', "'false'"],
+    ['double quoted', '"false"'],
+    ['false with a trailing comment', 'false # off']
+  ])('a step with `if: %s` is switched off', (_label, condition) => {
+    expect(findWorkflowVerify(job('', `        if: ${condition}\n`))).toBeNull();
+  });
+
+  it('a switched-off step does not hide a live verify step after it, nor a live job after a dead one', () => {
+    const text = `${HEAD}    steps:\n      - if: false\n        run: npx playbook verify\n      - name: live\n        run: pnpm playbook verify\n  k:\n    if: \${{ false }}\n    steps:\n      - run: npx playbook verify\n`;
+    expect(findWorkflowVerify(text)).toEqual({ job: 'j', step: 'live' });
+  });
+
+  it.each([
+    ['always()', 'always()'],
+    ['a github expression', "github.event_name == 'pull_request'"],
+    ['a wrapped expression', "${{ github.event_name == 'pull_request' }}"],
+    ['a repository variable', '${{ vars.RUN_VERIFY }}'],
+    ['a matrix value', "${{ matrix.os == 'ubuntu-latest' }}"],
+    ['true', 'true'],
+    ['not-false text', '${{ false || github.ref == \'refs/heads/main\' }}']
+  ])('a real condition (%s) still counts, on the job and on the step', (_label, condition) => {
+    expect(findWorkflowVerify(job(`    if: ${condition}\n`, ''))).toMatchObject({ job: 'j' });
+    expect(findWorkflowVerify(job('', `        if: ${condition}\n`))).toMatchObject({ job: 'j' });
+  });
+
+  it.each([
+    ['npx playbook verify || true', 'npx playbook verify || true'],
+    ['pnpm playbook verify || :', '"pnpm playbook verify || :"'],
+    ['npx playbook verify || exit 0', 'npx playbook verify || exit 0'],
+    ['trailing || true after flags', 'npx playbook verify --json || true'],
+    ['wrapped in bash -c', 'bash -c "npx playbook verify || true"'],
+    ['in a subshell', '(npx playbook verify || true)'],
+    ['on its own line of a block', '|\n          npm ci\n          npx playbook verify || true\n          npm test']
+  ])('%s cannot fail the step', (_label, run) => {
+    expect(findWorkflowVerify(job('', '', run))).toBeNull();
+  });
+
+  it.each([
+    ['|| exit 1', 'npx playbook verify || exit 1'],
+    ['|| echo and exit', 'npx playbook verify || { echo failed; exit 1; }'],
+    ['&& next', 'npx playbook verify && echo ok'],
+    ['; true after (set -e still stops on a failure)', 'npx playbook verify; true'],
+    ['verify as the fallback of another command', 'npm ci || npx playbook verify'],
+    ['a failing-capable verify next to a swallowed other command', '|\n          npm test || true\n          npx playbook verify']
+  ])('a verify that can still fail the step counts: %s', (_label, run) => {
+    expect(findWorkflowVerify(job('', '', run))).toMatchObject({ job: 'j' });
+  });
+
+  it.each([
+    ['true', 'true'],
+    ['${{ true }}', '${{ true }}'],
+    ['${{true}}', '${{true}}'],
+    ['single quoted', "'true'"],
+    ['true with a trailing comment', 'true # advisory']
+  ])('a step with `continue-on-error: %s` cannot fail the job', (_label, value) => {
+    expect(findWorkflowVerify(job('', `        continue-on-error: ${value}\n`))).toBeNull();
+  });
+
+  it('a job with `continue-on-error: true` cannot fail the workflow', () => {
+    expect(findWorkflowVerify(job('    continue-on-error: true\n', ''))).toBeNull();
+  });
+
+  it.each(['false', '${{ matrix.experimental }}', '${{ false }}'])('`continue-on-error: %s` leaves verify gating', (value) => {
+    expect(findWorkflowVerify(job('', `        continue-on-error: ${value}\n`))).toMatchObject({ job: 'j' });
+    expect(findWorkflowVerify(job(`    continue-on-error: ${value}\n`, ''))).toMatchObject({ job: 'j' });
+  });
+
+  it.each([
+    ['<<EOF', 'cat <<EOF > notes.txt\n          npx playbook verify\n          EOF'],
+    ["<<'EOF'", "cat <<'EOF' > notes.txt\n          npx playbook verify\n          EOF"],
+    ['<<"EOF"', 'cat <<"EOF" > notes.txt\n          npx playbook verify\n          EOF'],
+    ['<<-EOF', 'cat <<-EOF > notes.txt\n          npx playbook verify\n          EOF'],
+    ['<< EOF with a space', 'cat << EOF > notes.txt\n          pnpm playbook verify\n          EOF'],
+    ['a custom delimiter', 'cat <<NOTES > n.txt\n          npx playbook verify\n          NOTES'],
+    ['an unterminated body', 'cat <<EOF > n.txt\n          npx playbook verify']
+  ])('a here-document body (%s) is text, not a command', (_label, body) => {
+    expect(findWorkflowVerify(job('', '', `|\n          ${body}\n`))).toBeNull();
+  });
+
+  it('a real verify after the here-document ends still counts, and `<<` inside quotes opens nothing', () => {
+    const after = job('', '', '|\n          cat <<EOF > n.txt\n          hello\n          EOF\n          npx playbook verify');
+    const quoted = job('', '', '|\n          echo "a <<EOF b"\n          npx playbook verify');
+    const herestring = job('', '', '|\n          cat <<<"x"\n          npx playbook verify');
+    expect(findWorkflowVerify(after)).toMatchObject({ job: 'j' });
+    expect(findWorkflowVerify(quoted)).toMatchObject({ job: 'j' });
+    expect(findWorkflowVerify(herestring)).toMatchObject({ job: 'j' });
+  });
+});
+
 describe('findWorkflowVerify: YAML forms', () => {
   it.each([
     ['plain', '      - run: npx playbook verify --ci --json\n'],
