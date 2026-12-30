@@ -2,6 +2,12 @@
 
 Rule (2026-12-28): a note records value or a decision only: WHAT changed, WHY (the problem or evidence behind it) and the boundary or decision taken. Do not add maturity-ladder or progress-percentage notes (for example "doctrine pairing now at 100%"), and do not restate a capability's status; the 2026-12-28 value audit found the earlier series of those carried no value information. If you cannot name the problem a change solved, it does not need a note.
 
+## 2026-12-30 - a session-post mark no longer satisfies a due event it did not name
+
+- WHAT: `postInTurn` in `integrations/claude-session-post/scripts/session-post-lib.cjs` counts only a successful `PushNotification` as the turn's post; a `session-post.mjs mark` call is ignored by the gate because it writes its own state row. Installed (`~/.claude`) and vendored copies re-synced, manifest rewritten, docs counts and state-file fields corrected, the unverified "skips itself at the terminal" claim removed from the block text.
+- WHY: the independent review of #120 found that any `mark` that exited 0 marked every due key posted (`via:PushNotification`, `delivered:true`), so `mark --event quiet --via ledger-only` hid a parked need and the delivered flag lied. #120 merged on the held head before the fix was pushed; this is the follow-up.
+- Failure Mode: a success signal keyed on the tool call, not on the event it names, closes unrelated obligations. Regression test `a mark for ONE event never satisfies another due event` (2 of 19 tests fail with the guard removed).
+
 ## 2026-12-30 - sessions post to the owner on finish, need and an hour of quiet
 
 - WHAT: `integrations/claude-session-post/` (Stop gate, lib, CLI, skill, tests, manifest) and a quiet rule in the open-work wake module; `docs/SESSION_POST.md`. One `PushNotification` line per event: all items done, an item parked for the owner, 60 minutes idle with unfinished work. `scripts/claude-vendor-parity.mjs` is the shared parity core; the open-work and session-post parity scripts are thin wrappers.

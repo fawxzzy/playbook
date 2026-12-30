@@ -14,8 +14,8 @@
 // The Stop hook (hooks/session-post-gate.cjs) blocks a final reply ONCE per event key (plus ONE retry block, only when the push
 // that followed the first block failed, so a dead push channel still ends in the ledger line) when no SUCCESSFUL post exists in the current
 // turn: a PushNotification tool call whose result is not an error and does not say "not sent"/"disabled" (this machine's real
-// result is "Push not sent - mobile push is disabled in /config."), or a `session-post.mjs mark` call that exited 0.
-// State: <home>/state/session-post/<session id>.json = { v:1, sid, posted:[{key,event,at,via}], blocked:{key:ts}, updated }.
+// result is "Push not sent - mobile push is disabled in /config."); a `session-post.mjs mark` writes its own state row and never satisfies another due key.
+// State: <home>/state/session-post/<session id>.json = { v:1, sid, posted:[{key,event,at,via,delivered}], blocked:{key:ts}, retried:{key:ts}, updated }.
 // Decision log: <home>/state/session-post.jsonl. Needs the open-work package (scripts/open-work-lib.cjs): it owns the record.
 // Pure functions + small file IO; never throws to the caller; test hook: env OPEN_WORK_HOME replaces ~/.claude.
 const fs = require("fs");
@@ -105,7 +105,7 @@ function resultText(b) {
   if (typeof c === "string") return c;
   return Array.isArray(c) ? c.map((x) => (x && x.text) || "").join(" ") : "";
 }
-/** Transcript tail -> {found, at, scanned, failed?, unreadable?}. found = a PushNotification call (or `session-post.mjs mark`) after the
+/** Transcript tail -> {found, at, scanned, failed?, unreadable?}. found = a PushNotification call after the
  *  last real prompt (or anywhere in the tail when no prompt is in the tail) WHOSE tool_result is in the tail and is a success: not
  *  is_error, and not "not sent" / "disabled" / non-zero exit. `failed` = the newest failing attempt's result text (a call without a
  *  result in the tail counts as nothing). unreadable = no transcript to look at (the gate then fails open). */
@@ -140,6 +140,7 @@ function postInTurn(file) {
         if (!r) continue;   // no result in the tail: cannot say it worked
         const text = resultText(r);
         if (r.is_error === true || (isPush ? PUSH_FAILED.test(text) : EXIT_FAILED.test(text))) { failed = failed || clip((isPush ? "" : "mark command: ") + text.replace(/\s+/g, " ").trim(), 140); continue; }
+        if (isMark) continue;   // a mark wrote its OWN state row for the event it named; it must never satisfy another due key (review #120 P2)
         return { found: true, at: objs[i].timestamp || "", scanned: objs.length };
       }
     }
@@ -175,7 +176,7 @@ function reasonText(due, failed) {
         "Only he can turn mobile push on (/config); it stays one open item for him until he does.",
       ]
     : [
-        "Load the tool if needed (ToolSearch query \"select:PushNotification\"), then call PushNotification ONCE with one line under 200 characters that leads with what he must do or what finished (use or improve the line above). It skips itself when he is at the terminal; that is fine.",
+        "Load the tool if needed (ToolSearch query \"select:PushNotification\"), then call PushNotification ONCE with one line under 200 characters that leads with what he must do or what finished (use or improve the line above).",
         "Then end your turn. If the tool is missing or says it did not send, run: node ~/.claude/scripts/ledger.mjs add needs \"<the line>\" and then node ~/.claude/scripts/session-post.mjs mark --event " + due[0].event + " --via ledger-only (recorded, not delivered).",
       ];
   return ["[session-post] The owner has not been told, and he is not watching this session:", ...lines, ...tail].join("\n");
