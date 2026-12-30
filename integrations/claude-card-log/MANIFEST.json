@@ -1,0 +1,32 @@
+{
+  "schema": "playbook.card-log-vendor.v1",
+  "source": "~/.claude (installed side is the source of truth)",
+  "files": [
+    {
+      "path": "hooks/card-log.cjs",
+      "role": "hook",
+      "sha256": "e378ee43d5a395322e82b61b8bdcaf183e5c5ad8c0e9df27aae38c82d21b48a6",
+      "bytes": 8788,
+      "note": "PreToolUse/PostToolUse AskUserQuestion, Notification, UserPromptSubmit, SessionStart"
+    },
+    {
+      "path": "scripts/card-log.mjs",
+      "role": "cli",
+      "sha256": "f8050811e63848840dc9325c61eb73b10f581815568eb5971558559feff8a172",
+      "bytes": 4039
+    },
+    {
+      "path": "scripts/tests/card-log.test.mjs",
+      "role": "test",
+      "sha256": "46b97b4f9e6b2a9829624a87a608116950920dcbe08186f4f31d8276cb3fbecc",
+      "bytes": 10070,
+      "note": "install-side test: needs settings.json and the real ~/.claude layout"
+    },
+    {
+      "path": "skills/card-log/SKILL.md",
+      "role": "skill",
+      "sha256": "d55557b105c8c2ea7da04d28efea8b14b2b85a12ea2f711d077c9104502c5902",
+      "bytes": 2538
+    }
+  ]
+}
