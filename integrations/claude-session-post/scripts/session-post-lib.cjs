@@ -8,11 +8,14 @@
 // REQUIRE it and check the transcript for it; it cannot send it).
 //   finish : the session's open-work record has items and none is open or parked (everything done).
 //   need   : at least one item is parked for the owner (`open-work.mjs park`): the exact thing only he can do.
-//   quiet  : the session has had no turn for QUIET_MS with unfinished work (decided by the wake mod, skills/open-work-wake,
-//            using quietDue() below; the mod submits the prompt, this lib owns the rule and the state).
-// The Stop hook (hooks/session-post-gate.cjs) blocks a final reply ONCE per event key when no post exists in the current turn.
+//   quiet  : QUIET_MS with unfinished work and neither a real owner prompt nor a post in that time (decided by the wake mod,
+//            skills/open-work-wake/hooks/register.ts quietDecide(): the ONE copy of that rule; the mod submits the prompt, this
+//            lib owns the post state it reads).
+// The Stop hook (hooks/session-post-gate.cjs) blocks a final reply ONCE per event key when no SUCCESSFUL post exists in the current
+// turn: a PushNotification tool call whose result is not an error and does not say "not sent"/"disabled" (this machine's real
+// result is "Push not sent - mobile push is disabled in /config."), or a `session-post.mjs mark` call that exited 0.
 // State: <home>/state/session-post/<session id>.json = { v:1, sid, posted:[{key,event,at,via}], blocked:{key:ts}, updated }.
-// Decision log: <home>/state/session-post.jsonl. Needs the open-work package (hooks/open-work-lib.cjs): it owns the record.
+// Decision log: <home>/state/session-post.jsonl. Needs the open-work package (scripts/open-work-lib.cjs): it owns the record.
 // Pure functions + small file IO; never throws to the caller; test hook: env OPEN_WORK_HOME replaces ~/.claude.
 const fs = require("fs");
 const path = require("path");
@@ -94,11 +97,20 @@ function isRealPrompt(o) {
   const t = textOf(c).trim();
   return t !== "" && !SYSTEMISH.test(t);
 }
-/** Transcript tail -> {found, at, scanned}. found = a PushNotification tool call after the last real prompt (or anywhere in the tail
- *  when no prompt is in the tail). */
+const PUSH_FAILED = /\bnot sent\b|\bdisabled\b|\bfailed\b|\bdenied\b|\berror\b|\bunavailable\b/i;   // result text of a push that did not go out
+const EXIT_FAILED = /\bexit code [1-9]/i;                                                          // result text of a Bash call that exited non-zero
+function resultText(b) {
+  const c = b && b.content;
+  if (typeof c === "string") return c;
+  return Array.isArray(c) ? c.map((x) => (x && x.text) || "").join(" ") : "";
+}
+/** Transcript tail -> {found, at, scanned, failed?, unreadable?}. found = a PushNotification call (or `session-post.mjs mark`) after the
+ *  last real prompt (or anywhere in the tail when no prompt is in the tail) WHOSE tool_result is in the tail and is a success: not
+ *  is_error, and not "not sent" / "disabled" / non-zero exit. `failed` = the newest failing attempt's result text (a call without a
+ *  result in the tail counts as nothing). unreadable = no transcript to look at (the gate then fails open). */
 function postInTurn(file) {
   try {
-    if (!file) return { found: false, scanned: 0 };
+    if (!file) return { found: false, scanned: 0, unreadable: true };
     const st = fs.statSync(file);
     const len = Math.min(st.size, TAIL_BYTES), buf = Buffer.alloc(len);
     const fd = fs.openSync(file, "r");
@@ -110,13 +122,28 @@ function postInTurn(file) {
     for (const ln of lines) { if (!ln) continue; try { objs.push(JSON.parse(ln)); } catch { /* torn line */ } }
     let from = 0;
     for (let i = objs.length - 1; i >= 0; i--) if (isRealPrompt(objs[i])) { from = i + 1; break; }
+    const results = new Map();
+    for (let i = from; i < objs.length; i++) {
+      const c = objs[i] && objs[i].message && objs[i].message.content;
+      if (Array.isArray(c)) for (const b of c) if (b && b.type === "tool_result" && b.tool_use_id) results.set(b.tool_use_id, b);
+    }
+    let failed = "";
     for (let i = objs.length - 1; i >= from; i--) {
       const c = objs[i] && objs[i].message && objs[i].message.content;
       if (!Array.isArray(c)) continue;
-      for (const b of c) if (b && b.type === "tool_use" && (b.name === TOOL || /session-post\.mjs["']?\s+mark\b/.test(String(b.input && b.input.command || "")))) return { found: true, at: objs[i].timestamp || "", scanned: objs.length };
+      for (const b of c) {
+        const isPush = b && b.type === "tool_use" && b.name === TOOL;
+        const isMark = b && b.type === "tool_use" && b.name !== TOOL && /session-post\.mjs["']?\s+mark\b/.test(String((b.input && b.input.command) || ""));
+        if (!isPush && !isMark) continue;
+        const r = results.get(b.id);
+        if (!r) continue;   // no result in the tail: cannot say it worked
+        const text = resultText(r);
+        if (r.is_error === true || (isPush ? PUSH_FAILED.test(text) : EXIT_FAILED.test(text))) { failed = failed || clip((isPush ? "" : "mark command: ") + text.replace(/\s+/g, " ").trim(), 140); continue; }
+        return { found: true, at: objs[i].timestamp || "", scanned: objs.length };
+      }
     }
-    return { found: false, scanned: objs.length };
-  } catch { return { found: false, scanned: 0 }; }
+    return failed ? { found: false, scanned: objs.length, failed } : { found: false, scanned: objs.length };
+  } catch { return { found: false, scanned: 0, unreadable: true }; }
 }
 
 // ---- the Stop decision ---------------------------------------------------------------------------------------------------------
@@ -129,19 +156,24 @@ function decide(input, rec, st, t = now()) {
   const todo = due.filter((d) => !posted.has(d.key));
   if (!todo.length) return { action: "allow", why: "already-posted" };
   const turn = postInTurn(input && input.transcript_path);
+  if (turn.unreadable) return { action: "allow", why: "no-transcript", keys: todo.map((d) => d.key) };   // cannot prove a post either way: fail open, never block on a guess
   if (turn.found) return { action: "allow", why: "posted-in-turn", satisfied: todo.map((d) => d.key), events: todo.map((d) => d.event) };
   const fresh = todo.filter((d) => !(st.blocked[d.key] && t - st.blocked[d.key] < BLOCK_TTL_MS));
-  if (!fresh.length) return { action: "allow", why: "already-asked", keys: todo.map((d) => d.key) };
-  return { action: "block", why: fresh.map((d) => d.event).join("+"), keys: fresh.map((d) => d.key), reason: reasonText(fresh) };
+  if (!fresh.length) return { action: "allow", why: "already-asked", keys: todo.map((d) => d.key), ...(turn.failed ? { undelivered: turn.failed } : {}) };
+  return { action: "block", why: fresh.map((d) => d.event).join("+"), keys: fresh.map((d) => d.key), reason: reasonText(fresh, turn.failed), ...(turn.failed ? { undelivered: turn.failed } : {}) };
 }
-function reasonText(due) {
+function reasonText(due, failed) {
   const lines = due.map((d) => `- ${d.event}: ${d.text}`);
-  return [
-    "[session-post] The owner has not been told, and he is not watching this session:",
-    ...lines,
-    "Load the tool if needed (ToolSearch query \"select:PushNotification\"), then call PushNotification ONCE with one line under 200 characters that leads with what he must do or what finished (use or improve the line above). It skips itself when he is at the terminal; that is fine.",
-    "Then end your turn. If the tool is missing or fails, run: node ~/.claude/scripts/session-post.mjs mark --event " + due[0].event + " --via <how you told him>.",
-  ].join("\n");
+  const tail = failed
+    ? [
+        `Your PushNotification did NOT go out: "${failed}". He has not been told. Do not mark it posted. Put the line where he will see it: node ~/.claude/scripts/ledger.mjs add needs "<the line above>" and name the project; then run: node ~/.claude/scripts/session-post.mjs mark --event ${due[0].event} --via ledger-only (this records it as NOT delivered to his phone). Say so in your final line.`,
+        "Only he can turn mobile push on (/config); it stays one open item for him until he does.",
+      ]
+    : [
+        "Load the tool if needed (ToolSearch query \"select:PushNotification\"), then call PushNotification ONCE with one line under 200 characters that leads with what he must do or what finished (use or improve the line above). It skips itself when he is at the terminal; that is fine.",
+        "Then end your turn. If the tool is missing or says it did not send, run: node ~/.claude/scripts/ledger.mjs add needs \"<the line>\" and then node ~/.claude/scripts/session-post.mjs mark --event " + due[0].event + " --via ledger-only (recorded, not delivered).",
+      ];
+  return ["[session-post] The owner has not been told, and he is not watching this session:", ...lines, ...tail].join("\n");
 }
 /** Record that these keys were handled (posted in turn, or marked by hand). */
 function markPosted(sid, keys, event, via) {
@@ -164,23 +196,7 @@ function mark(sid, event, via, rec) {
   return markPosted(sid, keys, event, via || "cli");
 }
 
-// ---- quiet rule (used by the wake mod and the CLI) ---------------------------------------------------------------------------
-/** Pure. Has this session gone quiet with unfinished work and not told the owner since? Returns {quiet, reason, idleMin}. */
-function quietDue({ rec, st, idleSince, nowMs = now(), quietMs = QUIET_MS, promptedFor = 0 }) {
-  if (!rec) return { quiet: false, reason: "no-record" };
-  const unfinished = W.openItems(rec).length + W.zacItems(rec).length;
-  if (!unfinished) return { quiet: false, reason: "nothing-unfinished" };
-  if (!idleSince || nowMs - idleSince < quietMs) return { quiet: false, reason: "not-quiet-yet" };
-  if (promptedFor && promptedFor >= idleSince) return { quiet: false, reason: "already-prompted" };
-  const lastPost = Math.max(0, ...((st && st.posted) || []).map((p) => Date.parse(p.at) || 0));
-  if (lastPost >= idleSince) return { quiet: false, reason: "posted-since-idle" };
-  return { quiet: true, reason: "quiet", idleMin: Math.floor((nowMs - idleSince) / 60_000) };
-}
-/** The one-line prompt the wake mod submits for a quiet session. */
-function quietPrompt(rec, idleMin) {
-  const open = W.openItems(rec), parked = W.zacItems(rec);
-  const bits = [open.length ? `${open.length} open (${clip(open.map((i) => i.id + ": " + i.text).join("; "), 220)})` : "", parked.length ? `${parked.length} parked for Zac (${clip(parked.map((i) => i.id + ": " + (i.need || i.text)).join("; "), 160)})` : ""].filter(Boolean).join(", ");
-  return `[session-post] You have been quiet ${idleMin} min with work unfinished: ${bits}. Zac does not know where this stands. Call PushNotification ONCE (load it with ToolSearch "select:PushNotification" if needed; one line under 200 characters leading with what he must do, else what you are doing and what you wait on), run \`node ~/.claude/scripts/session-post.mjs mark --event quiet\`, then keep working the open items; do not reply with a status.`;
-}
+// The quiet rule lives in ONE place: skills/open-work-wake/hooks/register.ts quietDecide() (it needs the wake mod's clock and prompt box).
+// QUIET_MS here is only the shared number; a drift test keeps it equal to the mod's.
 
-module.exports = { QUIET_MS, TOOL, home, dirOf, fileOf, logFile, switchedOff, load, empty, save, log, eventsDue, postInTurn, isRealPrompt, decide, reasonText, markPosted, markBlocked, mark, quietDue, quietPrompt };
+module.exports = { QUIET_MS, TOOL, home, dirOf, fileOf, logFile, switchedOff, load, empty, save, log, eventsDue, postInTurn, isRealPrompt, decide, reasonText, markPosted, markBlocked, mark };

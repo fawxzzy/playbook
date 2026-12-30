@@ -7,12 +7,14 @@ description: Tell Zac when a session finishes, needs him, or goes quiet over an 
 
 **Rule (Zac 2026-12-30).** A session posts to him when it (1) finishes, (2) needs something only he can do, or (3) has been quiet over an hour with work unfinished. The channel is the `PushNotification` tool (desktop, and the phone when Remote Control is connected; it skips itself when he is at the terminal, which is fine). Load it first: `ToolSearch select:PushNotification`.
 
+**Delivery check (2026-12-30).** On this machine the tool answers `Push not sent — mobile push is disabled in /config.` until Zac turns mobile push on (only he can; `/config`). That text is NOT a post. The gate reads the tool RESULT: a push whose result says "not sent", "disabled", "failed", an error, or a `mark` command that exited non-zero does not count. When it fails, put the line where he will see it (`node ~/.claude/scripts/ledger.mjs add needs "<line>"`) and record it as not delivered: `session-post.mjs mark --event <event> --via ledger-only`.
+
 **Root cause.** Finance went live about 11 PM and Job finished at 4:33 PM on 2026-12-29 and said so only in their own transcripts. Nothing made "tell him" part of finishing.
 
 ## How it is enforced
 
-- **finish / need:** Stop hook `hooks/session-post-gate.cjs` reads the open-work record. All items done (finished within 3 h), or any item parked for Zac (`open-work.mjs park`): if the current turn holds no PushNotification call it blocks the final reply ONCE per event and tells you the one line to send.
-- **quiet:** the wake mod (`skills/open-work-wake`) submits a `[session-post]` prompt after 60 min idle with open or parked items, once per idle episode and at most once per 3 h. The prompt asks you to push one line and run `session-post.mjs mark --event quiet`.
+- **finish / need:** Stop hook `hooks/session-post-gate.cjs` reads the open-work record. All items done (finished within 3 h), or any item parked for Zac (`open-work.mjs park`): if the current turn holds no SUCCESSFUL PushNotification (or a `session-post.mjs mark` that exited 0) it blocks the final reply ONCE per event and tells you the one line to send. No transcript to read = it lets the turn end (it never guesses).
+- **quiet:** the wake mod (`skills/open-work-wake`, `quietDecide`, the one copy of the rule) submits a `[session-post]` prompt when the owner has typed nothing AND nothing was posted to him for 60 min with open or parked items, at most once per 3 h. The clock starts at his last real prompt or the last recorded post, never at the end of a turn, so the wake mod's own work turns cannot reset it. A `--via ledger-only` mark also counts for the clock (a dead push channel must not cause an hourly prompt). The prompt asks you to push one line and run `session-post.mjs mark --event quiet`.
 - Coverage is the open-work record, which the `Understood: ... | Done means:` line creates. A session with no record is not covered.
 
 ## What to send
@@ -27,7 +29,8 @@ One line under 200 characters, leading with what he must do, else what finished,
 
 ## Traps
 
-- It requires the tool CALL in the current turn; it cannot see whether the push reached him (no delivery receipt exists). Say that plainly in reports; do not claim "he was notified".
+- It requires a tool call whose RESULT is not a failure; the tool has no delivery receipt, so a success text is still not proof he saw it (the success text itself has never been observed on this machine). Say that plainly in reports; do not claim "he was notified".
+- Limits (follow-ups): a session with no open-work record (no `Understood: ... | Done means:` line) is not covered; one successful push in a turn satisfies every due key even if it was sent before an item was parked.
 - A finish key changes with every new batch (new contract line = new key), so a new task is announced again; a repeated reply in the same batch is not.
 - Job's record project key was `.claude` (taken from cwd); the push tag uses the record project, so keep `begin --project <name>` right.
 

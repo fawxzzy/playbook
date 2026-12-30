@@ -1,7 +1,7 @@
 import { describe, test, expect, mock } from 'claude-code/testing'
 import type { On } from 'claude-code'
 import {
-  quietDecide, quietMsFrom, parseLastPostAt, buildQuietPrompt, QUIET_MS, QUIET_COOLDOWN_MS, type QuietState,
+  quietDecide, quietMsFrom, quietSince, isOwnerText, parseLastPostAt, buildQuietPrompt, QUIET_MS, QUIET_COOLDOWN_MS, type QuietState,
   decide, buildPrompt, parseRecord, parseNow, openItems, idleMsFrom, resetState,
   AGENT_BLOCK_MS, SHELL_IDLE_MS, IDLE_MS, COOLDOWN_MS, MAX_WAKES_PER_HOUR, PROMPT_MAX, TICK_MS,
   type DecideState, type OpenWorkRecord,
@@ -391,15 +391,15 @@ describe('in the engine', () => {
 // ---- quiet rule (session-post): idle an hour with unfinished work -> one prompt asking the session to tell the owner ----
 const POSTF = 'C:/Users/zjhre/.claude/state/session-post'
 const quietReady = (over: Partial<QuietState> = {}): QuietState => ({
-  now: T0, off: false, record: rec(['open']), mainRunning: false, idleSince: T0 - QUIET_MS - 1, quietMs: QUIET_MS,
+  now: T0, off: false, record: rec(['open']), mainRunning: false, ownerAt: T0 - QUIET_MS - 1, quietMs: QUIET_MS,
   lastPostAt: 0, lastQuiet: 0, draft: '', ...over,
 })
 
 describe('quietDecide: every must-be-true and every skip reason', () => {
   test('idle an hour with an open item -> quiet; exactly at the threshold counts, one ms short does not', () => {
     expect(quietDecide(quietReady())).toEqual({ wake: true, reason: 'quiet' })
-    expect(quietDecide(quietReady({ idleSince: T0 - QUIET_MS })).wake).toBe(true)
-    expect(quietDecide(quietReady({ idleSince: T0 - QUIET_MS + 1 }))).toEqual({ wake: false, reason: 'quiet-not-yet' })
+    expect(quietDecide(quietReady({ ownerAt: T0 - QUIET_MS })).wake).toBe(true)
+    expect(quietDecide(quietReady({ ownerAt: T0 - QUIET_MS + 1 }))).toEqual({ wake: false, reason: 'quiet-not-yet' })
   })
   const skips: Array<[string, Partial<QuietState>]> = [
     ['quiet-off', { off: true }],
@@ -407,9 +407,9 @@ describe('quietDecide: every must-be-true and every skip reason', () => {
     ['quiet-nothing-unfinished', { record: rec([]) }],
     ['quiet-nothing-unfinished', { record: rec(['done', 'done']) }],
     ['quiet-turn-running', { mainRunning: true }],
-    ['quiet-not-yet', { idleSince: T0 - 30 * MIN }],
-    ['quiet-not-yet', { idleSince: 0 }],
-    ['quiet-posted-since-idle', { lastPostAt: T0 - 10 * MIN }],
+    ['quiet-not-yet', { ownerAt: T0 - 30 * MIN }],
+    ['quiet-not-yet', { ownerAt: 0 }],
+    ['quiet-posted-recently', { lastPostAt: T0 - 10 * MIN }],
     ['quiet-cooldown', { lastQuiet: T0 - QUIET_COOLDOWN_MS + 1 }],
     ['quiet-draft', { draft: 'half a thought' }],
   ]
@@ -422,9 +422,19 @@ describe('quietDecide: every must-be-true and every skip reason', () => {
     expect(quietDecide(quietReady({ record: rec(['zac']) })).wake).toBe(true)
     expect(decide(ready({ record: rec(['zac']) })).wake).toBe(false)
   })
-  test('a post made before the idle began does not count; one after does', () => {
+  test('a post an hour or more ago does not hold the prompt; a post inside the hour does', () => {
     expect(quietDecide(quietReady({ lastPostAt: T0 - QUIET_MS - 5 * MIN })).wake).toBe(true)
-    expect(quietDecide(quietReady({ lastPostAt: T0 - QUIET_MS - 1 })).reason).toBe('quiet-posted-since-idle')
+    expect(quietDecide(quietReady({ lastPostAt: T0 - QUIET_MS + 1 })).reason).toBe('quiet-posted-recently')
+    expect(quietDecide(quietReady({ ownerAt: T0 - 5 * MIN, lastPostAt: T0 - 2 * QUIET_MS })).reason).toBe('quiet-not-yet') // he typed 5 min ago: not a post reason
+  })
+  test('quietSince is the newer of his last prompt and the last post; never negative', () => {
+    expect(quietSince(100, 50)).toBe(100)
+    expect(quietSince(50, 100)).toBe(100)
+    expect(quietSince(0, 0)).toBe(0)
+  })
+  test('isOwnerText: a typed prompt is him; empty text, the mod\'s own prompts and machine notices are not', () => {
+    for (const t of ['keep going', '  hello', 'what is the status?']) expect(isOwnerText(t)).toBe(true)
+    for (const t of ['', '   ', undefined, '[open-work-wake] You have been idle 9 min', '[session-post] You have been quiet 61 min', '<task-notification>x</task-notification>', '<system-reminder>y</system-reminder>', '[SYSTEM NOTIFICATION - NOT USER INPUT]']) expect(isOwnerText(t as string | undefined)).toBe(false)
   })
 })
 
@@ -518,5 +528,72 @@ describe('quiet in the engine', () => {
     expect(w.submits[0]).toContain('[open-work-wake]')
     await w.clock.advance(55 * MIN)
     expect(w.submits.some(s => s.includes('[session-post] You have been quiet'))).toBe(true)
+  })
+})
+
+describe('quiet clock in the engine: wake turns that END must not reset it (2026-12-30 review, finding P1)', () => {
+  // Drives minute by minute; whenever the mod submits a prompt, the session "runs" it: turn.start with that text, then turn.complete.
+  async function drive(w: World, $: any, minutes: number, ownerAtMinute?: number) {
+    let turn = 0
+    let seen = w.submits.length
+    for (let m = 1; m <= minutes; m++) {
+      await w.clock.advance(MIN)
+      if (ownerAtMinute === m) {
+        await $.turn.start({ text: 'what is the status?', turnId: 'o' + m })
+        await endTurn($, 'o' + m)
+      }
+      while (seen < w.submits.length) {
+        const id = 'w' + ++turn
+        await $.turn.start({ text: w.submits[seen], turnId: id })
+        await endTurn($, id)
+        seen++
+      }
+    }
+  }
+  const sessionPostEnv = { OPEN_WORK_WAKE_IDLE_MIN: '8' } // work wake ON, quiet rule ON (SESSION_POST unset)
+
+  test('work wakes every ~15 min over 70 min of owner silence still produce the quiet prompt, once', async ($, on) => {
+    const w = world(on, rec(['open']), { env: sessionPostEnv })
+    await start($)
+    await endTurn($)
+    await drive(w, $, 70)
+    expect(w.submits.filter(t => t.includes('[open-work-wake]')).length).toBeGreaterThanOrEqual(2) // the wake turns really did end and re-fire
+    expect(w.submits.filter(t => t.includes('[session-post] You have been quiet'))).toHaveLength(1)
+    expect(w.log().filter(l => l.decision === 'quiet')).toHaveLength(1)
+  })
+
+  test('the owner typing restarts the clock: 50 min of silence, a real prompt, then no quiet prompt until an hour after it', async ($, on) => {
+    const w = world(on, rec(['open']), { env: sessionPostEnv })
+    await start($)
+    await endTurn($)
+    await drive(w, $, 50)
+    expect(w.submits.some(t => t.includes('[session-post]'))).toBe(false)
+    await drive(w, $, 1, 1) // he types at minute 51
+    await drive(w, $, 55) // minute 106: 55 min after he typed
+    expect(w.submits.some(t => t.includes('[session-post]'))).toBe(false)
+    await drive(w, $, 10) // minute 116: over an hour after he typed
+    expect(w.submits.filter(t => t.includes('[session-post] You have been quiet'))).toHaveLength(1)
+  })
+
+  test('a machine notice or the mod\'s own prompt starting a turn does not restart the clock', async ($, on) => {
+    const w = world(on, rec(['open']), { env: { OPEN_WORK_WAKE_IDLE_MIN: '8', OPEN_WORK_WAKE: 'off' } })
+    await start($)
+    await endTurn($)
+    await w.clock.advance(50 * MIN)
+    await $.turn.start({ text: '<task-notification><status>completed</status></task-notification>', turnId: 'n1' })
+    await endTurn($, 'n1')
+    await w.clock.advance(11 * MIN) // 61 min since the session started
+    expect(w.submits.filter(t => t.includes('[session-post] You have been quiet'))).toHaveLength(1)
+  })
+
+  test('a post to him restarts the clock: quiet again only an hour after it (and past the 3 h per-prompt cooldown)', async ($, on) => {
+    const w = world(on, rec(['open']), { env: { OPEN_WORK_WAKE_IDLE_MIN: '8', OPEN_WORK_WAKE: 'off' } })
+    w.files.set(POSTF + '/' + SID + '.json', JSON.stringify({ v: 1, sid: SID, posted: [{ key: 'k', event: 'quiet', at: new Date(T0 + 30 * MIN).toISOString(), via: 'PushNotification' }] }))
+    await start($)
+    await endTurn($)
+    await w.clock.advance(85 * MIN) // 85 min after start but only 55 after the post
+    expect(w.submits).toHaveLength(0)
+    await w.clock.advance(10 * MIN) // 65 min after the post
+    expect(w.submits.filter(t => t.includes('[session-post] You have been quiet'))).toHaveLength(1)
   })
 })

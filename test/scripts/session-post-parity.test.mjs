@@ -181,6 +181,9 @@ const stopIn = (file) => ({ hook_event_name: 'Stop', session_id: SID, transcript
 const prompt = row('user', 'finish it');
 const wrap = row('assistant', [{ type: 'text', text: '[Finance] live. No action needed.' }]);
 const pushed = row('assistant', [{ type: 'tool_use', id: 'p1', name: 'PushNotification', input: { message: '[finance] done' } }]);
+// The success text is an assumption (never seen on this machine); the failure text is the real 2026-12-30 result copied from three transcripts.
+const pushOk = row('user', [{ type: 'tool_result', tool_use_id: 'p1', content: 'Notification sent to your phone.' }]);
+const pushDisabled = row('user', [{ type: 'tool_result', tool_use_id: 'p1', content: 'Push not sent — mobile push is disabled in /config.' }]);
 
 test('REPLAY Finance 2026-12-29 ~23:00 ET: everything live, all items done, the turn holds no PushNotification -> the Stop gate blocks ONCE with the one line to send', () => {
   const home = install();
@@ -218,13 +221,44 @@ test('a PushNotification call in the turn satisfies the gate and is logged as po
   try {
     const L = openWorkLib(home);
     L.save(record(L, ['ship it'], { done: true }));
-    assert.equal(runGate(home, stopIn(transcript(home, prompt, pushed, wrap))).stdout, '');
+    assert.equal(runGate(home, stopIn(transcript(home, prompt, pushed, pushOk, wrap))).stdout, '');
     const rows = fs.readFileSync(path.join(home, 'state', 'session-post.jsonl'), 'utf8').trim().split('\n').map((line) => JSON.parse(line));
     assert.equal(rows.at(-1).decision, 'posted');
     // a new batch (new contract line) with the push only in an earlier turn is not satisfied
     L.save(record(L, ['next batch item'], { done: true, seedKey: 'contract-2' })); // a new contract line is a new seedKey
-    const later = transcript(home, prompt, pushed, row('user', 'new task'), wrap);
+    const later = transcript(home, prompt, pushed, pushOk, row('user', 'new task'), wrap);
     assert.equal(JSON.parse(runGate(home, stopIn(later)).stdout).decision, 'block');
+  } finally {
+    fs.rmSync(home, { recursive: true, force: true });
+  }
+});
+
+test('REPLAY 2026-12-30 owner machine: the push tool answers "Push not sent - mobile push is disabled" -> not a post: block once with the ledger fallback, log undelivered, record nothing as posted', () => {
+  const home = install();
+  try {
+    const L = openWorkLib(home);
+    L.save(record(L, ['ship it'], { done: true }));
+    const file = transcript(home, prompt, pushed, pushDisabled, wrap);
+    const first = JSON.parse(runGate(home, stopIn(file)).stdout);
+    assert.equal(first.decision, 'block');
+    assert.match(first.reason, /did NOT go out/);
+    assert.match(first.reason, /--via ledger-only/);
+    assert.equal(runGate(home, stopIn(file)).stdout, '', 'one block per event key: the failed push never loops the session');
+    const rows = fs.readFileSync(path.join(home, 'state', 'session-post.jsonl'), 'utf8').trim().split('\n').map((line) => JSON.parse(line));
+    assert.deepEqual(rows.map((r) => r.decision), ['block', 'allow']);
+    assert.match(rows[0].undelivered, /not sent/);
+    assert.equal(rows.some((r) => r.decision === 'posted'), false, 'a failed push is never logged as posted');
+  } finally {
+    fs.rmSync(home, { recursive: true, force: true });
+  }
+});
+
+test('a missing transcript fails open: the gate never guesses and never re-blocks every six hours', () => {
+  const home = install();
+  try {
+    const L = openWorkLib(home);
+    L.save(record(L, ['ship it'], { done: true }));
+    assert.equal(runGate(home, stopIn(path.join(home, 'nope.jsonl'))).stdout, '');
   } finally {
     fs.rmSync(home, { recursive: true, force: true });
   }

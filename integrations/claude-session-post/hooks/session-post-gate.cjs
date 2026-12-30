@@ -5,8 +5,10 @@
 // asked (Finance live ~11 PM and Job done 4:33 PM, 2026-12-29, no word). This hook requires ONE PushNotification per event:
 //   finish (open-work record: items, none open or parked), need (an item parked for Zac). The quiet-over-an-hour case is decided by
 //   the wake mod (skills/open-work-wake) with the same lib (scripts/session-post-lib.cjs).
-// It blocks a final reply at most once per event key when the current turn holds no PushNotification call (or `session-post.mjs
-// mark`). It only reads the open-work record; a session with no record is not covered (the contract line creates the record).
+// It blocks a final reply at most once per event key when the current turn holds no SUCCESSFUL PushNotification (a result that says
+// "not sent"/"disabled" or is an error does not count; on this machine the real result is "Push not sent - mobile push is disabled in
+// /config.") or `session-post.mjs mark` that exited 0. No transcript to read = fail open. It only reads the open-work record; a
+// session with no record is not covered (the contract line creates the record).
 // Hard rules: never throws; any error = exit 0, no output (fail open). Decisions: ~/.claude/state/session-post.jsonl.
 // Switches: env SESSION_POST=off|warn, file state/session-post/_off, `session-post.mjs off`. Test hook: OPEN_WORK_HOME.
 const P = require("../scripts/session-post-lib.cjs");
@@ -27,10 +29,10 @@ function main(raw) {
   if (v.satisfied && v.satisfied.length) { P.markPosted(sid, v.satisfied, (v.events || []).join("+") || "post", "PushNotification"); P.log({ ...base, decision: "posted", keys: v.satisfied }); return; }
   if (v.action === "block" && mode !== "warn") {
     P.markBlocked(sid, v.keys);
-    P.log({ ...base, decision: "block", keys: v.keys });
+    P.log({ ...base, decision: "block", keys: v.keys, ...(v.undelivered ? { undelivered: v.undelivered } : {}) });
     process.stdout.write(JSON.stringify({ decision: "block", reason: v.reason }));
-  } else if (v.action === "block") P.log({ ...base, decision: "warn", keys: v.keys });
-  else if (v.why !== "nothing-due") P.log({ ...base, decision: "allow", keys: v.keys });
+  } else if (v.action === "block") P.log({ ...base, decision: "warn", keys: v.keys, ...(v.undelivered ? { undelivered: v.undelivered } : {}) });
+  else if (v.why !== "nothing-due") P.log({ ...base, decision: "allow", keys: v.keys, ...(v.undelivered ? { undelivered: v.undelivered } : {}) });
 }
 
 if (require.main === module) {

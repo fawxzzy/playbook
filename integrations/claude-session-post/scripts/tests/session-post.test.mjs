@@ -24,7 +24,12 @@ const park = (rec, idx, needText) => { rec.items[idx].state = "zac"; rec.items[i
 const user = (text) => ({ type: "user", message: { role: "user", content: text }, timestamp: new Date(NOW - 5000).toISOString() });
 const toolResult = () => ({ type: "user", message: { role: "user", content: [{ type: "tool_result", tool_use_id: "t", content: "ok" }] } });
 const asst = (...blocks) => ({ type: "assistant", message: { role: "assistant", content: blocks }, timestamp: new Date(NOW - 1000).toISOString() });
-const push = () => asst({ type: "tool_use", id: "p", name: "PushNotification", input: { message: "x" } });
+const push = (id = "p") => asst({ type: "tool_use", id, name: "PushNotification", input: { message: "x" } });
+const res = (id, text, isError) => ({ type: "user", message: { role: "user", content: [{ type: "tool_result", tool_use_id: id, content: text, ...(isError ? { is_error: true } : {}) }] } });
+// The success text is an assumption (no success has ever been seen on this machine); the FAILURE text below is the real 2026-12-30 result, copied from three transcripts.
+const pushOk = (id = "p") => res(id, "Notification sent to your phone.");
+const PUSH_DISABLED = "Push not sent \u2014 mobile push is disabled in /config.";
+const markCall = (id, cmd = "node ~/.claude/scripts/session-post.mjs mark --event finish --via x") => asst({ type: "tool_use", id, name: "Bash", input: { command: cmd } });
 const say = (t) => asst({ type: "text", text: t });
 const transcript = (...rows) => { const f = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "sp-tr-")), "t.jsonl"); fs.writeFileSync(f, rows.map((r) => JSON.stringify(r)).join("\n") + "\n"); return f; };
 const stopIn = (sid, tp, o = {}) => ({ hook_event_name: "Stop", session_id: sid, transcript_path: tp, ...o });
@@ -69,7 +74,7 @@ test("replay: Job finished, owner must act (parked forms) => BLOCK with the need
 test("decide: PushNotification in the current turn => allow and report the keys as satisfied; an earlier turn does not count", () => {
   tmpHome();
   const rec = finish(mkRec("fin", ["a"]));
-  const inTurn = transcript(user("go"), push(), toolResult(), say("[Finance] done"));
+  const inTurn = transcript(user("go"), push(), pushOk(), say("[Finance] done"));
   const v = P.decide(stopIn("fin", inTurn), rec, P.empty("fin"));
   assert.equal(v.action, "allow"); assert.equal(v.why, "posted-in-turn"); assert.equal(v.satisfied.length, 1);
   const oldTurn = transcript(user("a"), push(), say("x"), user("go"), say("[Finance] done"));
@@ -79,7 +84,7 @@ test("decide: PushNotification in the current turn => allow and report the keys 
 test("decide: system-reminder, task-notification and tool_result user rows are not a new turn", () => {
   tmpHome();
   const rec = finish(mkRec("fin", ["a"]));
-  const tp = transcript(user("go"), push(), user("<system-reminder>background</system-reminder>"), toolResult(), user("<task-notification>x</task-notification>"), say("done"));
+  const tp = transcript(user("go"), push(), user("<system-reminder>background</system-reminder>"), pushOk(), user("<task-notification>x</task-notification>"), say("done"));
   assert.equal(P.decide(stopIn("fin", tp), rec, P.empty("fin")).why, "posted-in-turn");
 });
 
@@ -98,30 +103,43 @@ test("decide: blocks once per event key; allowed afterwards (already-asked); a p
   assert.equal(later.action, "block"); // the one-block memory expires after 6 h
 });
 
-test("decide: missing or unreadable transcript still blocks once (cannot prove a post); torn tail line is skipped", () => {
+test("decide: missing or unreadable transcript FAILS OPEN (no guess, no re-block every 6 h); torn tail line is skipped", () => {
   tmpHome();
   const rec = finish(mkRec("fin", ["a"]));
-  assert.equal(P.decide(stopIn("fin", undefined), rec, P.empty("fin")).action, "block");
-  assert.equal(P.decide(stopIn("fin", "C:/nope/none.jsonl"), rec, P.empty("fin")).action, "block");
-  const f = transcript(user("go"), push());
+  for (const tp of [undefined, "C:/nope/none.jsonl"]) { const v = P.decide(stopIn("fin", tp), rec, P.empty("fin")); assert.equal(v.action, "allow"); assert.equal(v.why, "no-transcript"); }
+  const f = transcript(user("go"), push(), pushOk());
   fs.appendFileSync(f, '{"type":"assistant","mess');
   assert.equal(P.decide(stopIn("fin", f), rec, P.empty("fin")).why, "posted-in-turn");
 });
 
-test("quietDue: only with unfinished work, idle at least 1 h, no post since going idle, one prompt per idle episode", () => {
+test("the quiet rule has ONE copy (the wake mod's quietDecide); the lib no longer carries a second one", () => {
+  assert.equal(P.quietDue, undefined);
+  assert.equal(P.quietPrompt, undefined);
+});
+
+test("REAL 2026-12-30 shape: a PushNotification whose result says it was not sent (mobile push disabled) is NOT a post: block, name the failure, point to the ledger fallback", () => {
   tmpHome();
-  const open = mkRec("a", ["x"]);
-  const idle = NOW - 61 * 60_000;
-  assert.equal(P.quietDue({ rec: open, st: P.empty("a"), idleSince: idle, nowMs: NOW }).quiet, true);
-  assert.equal(P.quietDue({ rec: open, st: P.empty("a"), idleSince: NOW - 30 * 60_000, nowMs: NOW }).reason, "not-quiet-yet");
-  assert.equal(P.quietDue({ rec: finish(mkRec("a", ["x"])), st: P.empty("a"), idleSince: idle, nowMs: NOW }).reason, "nothing-unfinished");
-  assert.equal(P.quietDue({ rec: null, st: P.empty("a"), idleSince: idle, nowMs: NOW }).reason, "no-record");
-  assert.equal(P.quietDue({ rec: open, st: P.empty("a"), idleSince: idle, nowMs: NOW, promptedFor: idle + 1000 }).reason, "already-prompted");
-  const st = P.empty("a"); st.posted.push({ key: "k", event: "quiet", at: new Date(NOW - 10 * 60_000).toISOString(), via: "x" });
-  assert.equal(P.quietDue({ rec: open, st, idleSince: idle, nowMs: NOW }).reason, "posted-since-idle");
-  const park1 = park(mkRec("a", ["x"]), 0, "type the code");
-  assert.equal(P.quietDue({ rec: park1, st: P.empty("a"), idleSince: idle, nowMs: NOW }).quiet, true); // parked-for-him but silent for an hour
-  assert.match(P.quietPrompt(park1, 61), /quiet 61 min.*parked for Zac.*PushNotification.*session-post\.mjs mark --event quiet/s);
+  const rec = finish(mkRec("fin", ["a"]));
+  const tp = transcript(user("go"), push(), res("p", PUSH_DISABLED), say("[Finance] done"));
+  const v = P.decide(stopIn("fin", tp), rec, P.empty("fin"));
+  assert.equal(v.action, "block");
+  assert.match(v.undelivered, /not sent/);
+  assert.match(v.reason, /did NOT go out/); assert.match(v.reason, /ledger\.mjs add needs/); assert.match(v.reason, /--via ledger-only/); assert.match(v.reason, /mobile push/);
+  const st = P.empty("fin"); st.blocked[v.keys[0]] = NOW;
+  const again = P.decide(stopIn("fin", tp), rec, st);
+  assert.equal(again.why, "already-asked"); assert.match(again.undelivered, /disabled/); // allowed after one block, the failure stays in the log
+});
+
+test("a post counts only on success: is_error, a push with no result, and a mark that exited non-zero do not; a mark that exited 0 does", () => {
+  tmpHome();
+  const rec = finish(mkRec("fin", ["a"]));
+  const dec = (...rows) => P.decide(stopIn("fin", transcript(user("go"), ...rows, say("done"))), rec, P.empty("fin"));
+  assert.equal(dec(push(), res("p", "something broke", true)).action, "block", "is_error");
+  assert.equal(dec(push()).action, "block", "no result in the tail");
+  assert.equal(dec(markCall("m"), res("m", "Exit code 2\nusage: session-post mark --event")).action, "block", "mark exited 2");
+  assert.equal(dec(markCall("m"), res("m", "marked finish")).why, "posted-in-turn", "mark exited 0");
+  assert.equal(dec(push("a"), res("a", PUSH_DISABLED), push("b"), pushOk("b")).why, "posted-in-turn", "a later successful push wins");
+  assert.equal(dec(push("a"), pushOk("a"), push("b"), res("b", PUSH_DISABLED)).why, "posted-in-turn", "an earlier success still counts");
 });
 
 test("hook end to end: block once with JSON, then mark as posted when the turn holds a push", () => {
@@ -135,26 +153,42 @@ test("hook end to end: block once with JSON, then mark as posted when the turn h
   assert.equal(runGate(stopIn(sid, tp)).stdout, "", "second stop in the same state is allowed (one block per event)");
   const sid2 = "e2e00000-2222";
   W.save(finish(mkRec(sid2, ["a"])));
-  const tp2 = transcript(user("go"), push(), say("[Finance] done"));
+  const tp2 = transcript(user("go"), push(), pushOk(), say("[Finance] done"));
   assert.equal(runGate(stopIn(sid2, tp2)).stdout, "");
   assert.equal(P.load(sid2).posted.length, 1, "the push in the turn is recorded so later turns stay quiet");
   const rows = fs.readFileSync(path.join(h, "state", "session-post.jsonl"), "utf8").trim().split("\n").map((l) => JSON.parse(l));
   assert.deepEqual(rows.map((r) => r.decision), ["block", "allow", "posted"]);
 });
 
-test("hook: fail open on garbage, no record, no session id, SubagentStop, kill switches, warn mode", () => {
+test("hook: fail open on garbage, no record, no session id, no transcript, SubagentStop, kill switches, warn mode", () => {
   tmpHome();
+  const none = transcript(user("go"), say("done")); // a real transcript with no post in the turn
   assert.equal(runGate("not json{{").stdout, "");
-  assert.equal(runGate(stopIn("nope0000-1", undefined)).stdout, "");
+  assert.equal(runGate(stopIn("nope0000-1", none)).stdout, "");
   assert.equal(runGate({ hook_event_name: "Stop" }).stdout, "");
   W.save(finish(mkRec("sw000000-1", ["a"])));
-  assert.equal(runGate({ ...stopIn("sw000000-1", undefined), hook_event_name: "SubagentStop" }).stdout, "");
-  assert.equal(runGate(stopIn("sw000000-1", undefined), { SESSION_POST: "off" }).stdout, "");
-  assert.equal(runGate(stopIn("sw000000-1", undefined), { SESSION_POST: "warn" }).stdout, "");
+  assert.equal(runGate(stopIn("sw000000-1", undefined)).stdout, "", "no transcript path: fail open");
+  assert.equal(runGate({ ...stopIn("sw000000-1", none), hook_event_name: "SubagentStop" }).stdout, "");
+  assert.equal(runGate(stopIn("sw000000-1", none), { SESSION_POST: "off" }).stdout, "");
+  assert.equal(runGate(stopIn("sw000000-1", none), { SESSION_POST: "warn" }).stdout, "");
   fs.mkdirSync(P.dirOf(), { recursive: true }); fs.writeFileSync(path.join(P.dirOf(), "_off"), "x");
-  assert.equal(runGate(stopIn("sw000000-1", undefined)).stdout, "");
+  assert.equal(runGate(stopIn("sw000000-1", none)).stdout, "");
   fs.unlinkSync(path.join(P.dirOf(), "_off"));
-  assert.notEqual(runGate(stopIn("sw000000-1", undefined)).stdout, "", "switch off again => it blocks");
+  assert.notEqual(runGate(stopIn("sw000000-1", none)).stdout, "", "switch off again => it blocks");
+});
+
+test("hook end to end with the REAL failing result: block once naming the failure, log it as undelivered, never loop", () => {
+  const h = tmpHome();
+  const sid = "e2e00000-3333";
+  W.save(finish(mkRec(sid, ["a"])));
+  const tp = transcript(user("go"), push(), res("p", PUSH_DISABLED), say("[Finance] done"));
+  const o = JSON.parse(runGate(stopIn(sid, tp)).stdout);
+  assert.equal(o.decision, "block"); assert.match(o.reason, /did NOT go out/);
+  assert.equal(runGate(stopIn(sid, tp)).stdout, "", "one block per event key");
+  const rows = fs.readFileSync(path.join(h, "state", "session-post.jsonl"), "utf8").trim().split("\n").map((l) => JSON.parse(l));
+  assert.deepEqual(rows.map((r) => r.decision), ["block", "allow"]);
+  assert.match(rows[0].undelivered, /not sent/); assert.match(rows[1].undelivered, /not sent/);
+  assert.equal(P.load(sid).posted.length, 0, "an undelivered push is never recorded as posted");
 });
 
 test("CLI: show lists what is due, mark records the post and the gate then allows", () => {
