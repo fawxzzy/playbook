@@ -443,6 +443,89 @@ describe('commandRunsPlaybookVerify', () => {
   );
 });
 
+// Re-review of #117 (P1): after `||` only a fallback that ENDS the step failing keeps verify gating. Every pair differs
+// only in the fallback or the shell setting, so the "cannot" side fails for that reason alone.
+describe('commandRunsPlaybookVerify: a fallback or shell setting that swallows the exit code (re-review of #117)', () => {
+  it.each([
+    ['|| echo', 'npx playbook verify || echo failed', 'npx playbook verify || exit 1'],
+    ['|| echo ::warning::', 'npx playbook verify || echo "::warning::verify failed"', 'npx playbook verify || { echo "::warning::verify failed"; exit 1; }'],
+    ['|| printf', 'npx playbook verify || printf x', 'npx playbook verify || false'],
+    ['|| exit 0 vs exit 2', 'npx playbook verify || exit 0', 'npx playbook verify || exit 2'],
+    ['|| exit 256 is 0', 'npx playbook verify || exit 256', 'npx playbook verify || exit 255'],
+    ['bare exit is not modelled', 'npx playbook verify || exit', 'npx playbook verify || exit -1'],
+    ['|| echo inside bash -c', 'bash -c "npx playbook verify || echo failed"', 'bash -c "npx playbook verify || exit 1"'],
+    ['group that ends succeeding', 'npx playbook verify || { echo failed; true; }', 'npx playbook verify || { echo failed; false; }'],
+    ['group whose exit is behind &&', 'npx playbook verify || { echo failed && exit 1; }', 'npx playbook verify || { echo failed; exit 1; }'],
+    ['multi-line group', 'npx playbook verify || {\n  echo failed\n  echo done\n}', 'npx playbook verify || {\n  echo failed\n  exit 1\n}'],
+    ['false, then || true', 'npx playbook verify || false || true', 'npx playbook verify || false || exit 1'],
+    ['fallback run in the background', 'npx playbook verify || exit 1 &', 'npx playbook verify || exit 1'],
+    ['&& with more commands after (bash -e ignores it)', 'npx playbook verify && echo ok\nnpm test', 'npx playbook verify && echo ok'],
+    ['set +e before verify', 'set +e\nnpx playbook verify\nnpm test', 'set +e\nset -e\nnpx playbook verify\nnpm test'],
+    ['set +o errexit', 'set +o errexit\nnpx playbook verify\nnpm test', 'set +o errexit\nnpm test\nnpx playbook verify'],
+    ['pipe without pipefail', 'npx playbook verify | tee verify.log', 'set -o pipefail\nnpx playbook verify | tee verify.log'],
+    ['pipe in bash -c', 'bash -c "npx playbook verify | tee log"', 'bash -eo pipefail -c "npx playbook verify | tee log"'],
+    ['bash -c runs without -e', 'bash -c "npx playbook verify; echo done"', 'bash -ec "npx playbook verify; echo done"'],
+    ['subshell', '(cd app && npx playbook verify)', 'cd app && npx playbook verify'],
+    ['subshell in an || list', '(npx playbook verify; echo done) || true', 'npx playbook verify; echo done'],
+    ['substitution with more commands', 'x=$(npx playbook verify; echo done)', 'npx playbook verify; echo done'],
+    ['command substitution', 'echo "$(date)" $(npx playbook verify)', 'echo "$(date)"; npx playbook verify'],
+    ['if block in an || list', 'if true; then npx playbook verify; fi || true', 'if true; then npx playbook verify; fi'],
+    ['piped group', '{ npx playbook verify || exit 1; } | tee log', '{ npx playbook verify || exit 1; }']
+  ])('cannot gate (%s), while the same line with a failing ending can', (_label, cannot, can) => {
+    expect(commandRunsPlaybookVerify(cannot)).toBe(false);
+    expect(commandRunsPlaybookVerify(can)).toBe(true);
+  });
+
+  it('the shell options passed in decide errexit and pipefail', () => {
+    expect(commandRunsPlaybookVerify('npx playbook verify | tee log', { errexit: true, pipefail: true })).toBe(true);
+    expect(commandRunsPlaybookVerify('npx playbook verify\nnpm test', { errexit: false, pipefail: false })).toBe(false);
+    expect(commandRunsPlaybookVerify('npm test\nnpx playbook verify', { errexit: false, pipefail: false })).toBe(true);
+  });
+});
+
+describe('findWorkflowVerify: the step shell and swallowed fallbacks (re-review of #117)', () => {
+  const step = (run: string, keys = '', top = '', jobKeys = '') =>
+    `on: [pull_request]\n${top}jobs:\n  ci:\n    runs-on: ubuntu-latest\n${jobKeys}    steps:\n      - name: Gate\n${keys}        run: ${run}\n`;
+
+  it.each([
+    ['|| echo failed', 'npx playbook verify || echo failed'],
+    ['|| echo "::warning::..."', '|\n          npx playbook verify || echo "::warning::Playbook verify failed"'],
+    ['|| printf x', "npx playbook verify || printf 'x'"],
+    ['bash -c with || echo', 'bash -c "npx playbook verify || echo failed"'],
+    ['a pipe without pipefail under the default shell', 'npx playbook verify | tee verify.log']
+  ])('a ci.yml with %s does not count, also with CRLF line endings', (_label, run) => {
+    const text = step(run);
+    expect(findWorkflowVerify(text)).toBeNull();
+    expect(findWorkflowVerify(text.split('\n').join('\r\n'))).toBeNull();
+  });
+
+  it('the CRLF control: the same ci.yml with || exit 1 counts', () => {
+    const text = step('|\n          npx playbook verify || exit 1\n          npm test');
+    expect(findWorkflowVerify(text)).toMatchObject({ job: 'ci' });
+    expect(findWorkflowVerify(text.split('\n').join('\r\n'))).toMatchObject({ job: 'ci' });
+  });
+
+  it.each([
+    ['step shell: bash (pipefail on)', '        shell: bash\n', '', ''],
+    ['job defaults.run.shell: bash', '', '', '    defaults:\n      run:\n        shell: bash\n'],
+    ['workflow defaults.run.shell: bash', '', 'defaults:\n  run:\n    shell: bash\n', ''],
+    ['custom bash -eo pipefail {0}', "        shell: 'bash -eo pipefail {0}'\n", '', '']
+  ])('a piped verify counts with %s', (_label, keys, top, jobKeys) => {
+    expect(findWorkflowVerify(step('npx playbook verify | tee verify.log', keys, top, jobKeys))).toMatchObject({ job: 'ci' });
+    expect(findWorkflowVerify(step('npx playbook verify | tee verify.log', '        shell: sh\n', top, jobKeys))).toBeNull();
+  });
+
+  it.each([
+    ['pwsh', '        shell: pwsh\n'],
+    ['python', '        shell: python\n'],
+    ['cmd', '        shell: cmd\n'],
+    ['custom bash without -e', "        shell: 'bash {0}'\n"]
+  ])('a step with shell %s is not modelled (or runs without -e) and does not count with a later command', (_label, keys) => {
+    expect(findWorkflowVerify(step('|\n          npx playbook verify\n          npm test', keys))).toBeNull();
+    expect(findWorkflowVerify(step('|\n          npx playbook verify\n          npm test'))).toMatchObject({ job: 'ci' });
+  });
+});
+
 const toPlain = (value: unknown): unknown =>
   value instanceof Map ? Object.fromEntries([...value].map(([key, entry]) => [key, toPlain(entry)])) : Array.isArray(value) ? value.map(toPlain) : value;
 

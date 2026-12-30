@@ -13,13 +13,18 @@ import path from 'node:path';
  * Only parsed `run:` values count. Comments, names, env values, `uses:` steps, `echo`/`git commit` text, here-document
  * bodies, other Playbook commands (`join --check`, `index`) and a repo's own `npm run verify` never do. A verify that
  * cannot gate does not count either: a job or step with a literal-false `if:` (`false`, `${{ false }}`) or a literal
- * `continue-on-error: true`, `playbook verify || true` (`|| :`, `|| exit 0`), a negated `! playbook verify`, a
- * backgrounded `playbook verify &` and a verify line with `--help` / `-h`. YAML it cannot parse is "not found",
- * which keeps the old behavior: join generates the workflow.
+ * `continue-on-error: true`; a `||` fallback that does not end the step failing (`|| true`, `|| :`, `|| exit 0`,
+ * `|| echo failed`, `|| printf x`: only `|| exit <non-zero>`, `|| false` and a `{ ...; exit 1; }` group keep it gating);
+ * `verify && x` followed by more commands (bash `-e` ignores a failure there); a negated `! playbook verify`; a
+ * backgrounded `playbook verify &`; a piped `playbook verify | tee` without pipefail (read from the step's `shell:`,
+ * `defaults.run.shell` and `set -o pipefail`); a verify after `set +e` that is not the script's last command; a verify
+ * inside `( ... )` or `$( ... )`; a step whose `shell:` is not bash or sh; and a verify line with `--help` / `-h`.
+ * YAML it cannot parse is "not found", which keeps the old behavior: join generates the workflow. When in doubt the
+ * detector says "cannot gate": join then writes a workflow that may duplicate an existing one, the safe direction.
  * Still counted although they may not gate (join then skips the file: the unsafe direction, judged too costly to model;
  * listed in docs/commands/join.md "Limits"): a workflow_call-only file nobody calls, `pull_request` with
- * `types: [closed]` only, branch/path filters, `if:` expressions that are false only at run time, `set +e`, and a
- * piped `playbook verify | tee` without `pipefail` (the step's `shell:` is not read).
+ * `types: [closed]` only, branch/path filters, `if:` expressions that are false only at run time, a `trap`, and a
+ * Windows job whose default shell is pwsh (`runs-on` is not read).
  */
 
 type YamlValue = string | null | YamlValue[] | Map<string, YamlValue>;
@@ -468,7 +473,8 @@ const withoutHeredocBodies = (text: string): string => {
   return out.join('\n');
 };
 
-type ShellCommand = { words: string[]; after: string };
+/** `depth` counts the `(` still open around the command: a subshell `( ... )` or a command substitution `$( ... )`. */
+type ShellCommand = { words: string[]; after: string; depth: number };
 
 /** Quote-aware split of a shell script into commands: words (quotes removed, comments dropped) and the separator that follows. */
 const shellCommands = (script: string): ShellCommand[] => {
@@ -476,14 +482,17 @@ const shellCommands = (script: string): ShellCommand[] => {
   const commands: ShellCommand[] = [];
   let words: string[] = [];
   let word: string | null = null;
+  let depth = 0;
   const endWord = (): void => {
     if (word !== null) words.push(word);
     word = null;
   };
   const endCommand = (after = '\n'): void => {
     endWord();
-    if (words.length > 0) commands.push({ words, after });
+    if (words.length > 0) commands.push({ words, after, depth });
     words = [];
+    if (after === '(') depth += 1;
+    if (after === ')') depth = Math.max(0, depth - 1);
   };
   for (let i = 0; i < text.length; i += 1) {
     const ch = text[i]!;
@@ -569,8 +578,11 @@ const commandIsVerify = (input: string[]): boolean => {
   if (words.length === 0 || negated) return false;
   const head = baseName(words[0]!).replace(/\.(cmd|exe)$/, '');
   if (SHELLS.has(head)) {
+    // `bash -c "..."` is a new shell: no errexit and no pipefail unless its own flags (`-e`, `-o pipefail`) turn them on.
     const flagIndex = words.findIndex((word, index) => index > 0 && /^-[a-z]*c[a-z]*$/.test(word));
-    return flagIndex > 0 && words[flagIndex + 1] !== undefined && commandRunsPlaybookVerify(words[flagIndex + 1]!);
+    if (flagIndex <= 0 || words[flagIndex + 1] === undefined) return false;
+    const options = applySetFlags(words.slice(0, flagIndex + 1), { errexit: false, pipefail: false });
+    return commandRunsPlaybookVerify(words[flagIndex + 1]!, options);
   }
   return !words.some(isHelpFlag) && invokesVerify(words, head);
 };
@@ -595,25 +607,124 @@ const invokesVerify = (words: string[], head: string): boolean => {
   return false;
 };
 
-/** `true`, `:` and `exit 0`: what follows `||` to throw a failing exit code away. */
-const swallowsFailure = (input: string[]): boolean => {
-  let words = input;
-  while (words.length > 0 && PREFIXES.has(words[0]!)) words = words.slice(1);
-  const [head, arg] = words;
-  return head === 'true' || head === ':' || (head === 'exit' && words.length === 2 && arg === '0');
+/** The shell options that decide whether a failing command fails the step: `-e` (errexit) and `-o pipefail`. */
+export type ShellOptions = { errexit: boolean; pipefail: boolean };
+
+/** GitHub's default `run:` shell on Linux and macOS is `bash -e {0}`: errexit on, pipefail off. */
+const DEFAULT_SHELL: ShellOptions = { errexit: true, pipefail: false };
+
+/** Applies `set`-style flags (`-e`, `+e`, `-o pipefail`, `-eo pipefail`, `+o errexit`) from `words[1..]`; other words are skipped. */
+const applySetFlags = (words: string[], start: ShellOptions): ShellOptions => {
+  const options = { ...start };
+  for (let k = 1; k < words.length; k += 1) {
+    const word = words[k]!;
+    if (word === '--' || word === '-') break;
+    if (!/^[-+][A-Za-z]+$/.test(word)) continue;
+    const on = word[0] === '-';
+    for (const flag of word.slice(1)) {
+      if (flag === 'e') options.errexit = on;
+      if (flag === 'o') {
+        k += 1;
+        if (words[k] === 'errexit') options.errexit = on;
+        if (words[k] === 'pipefail') options.pipefail = on;
+      }
+    }
+  }
+  return options;
+};
+
+/** `exit N` with N not 0 modulo 256 ends the shell with a failing code. A bare `exit` or `exit $?` is not modelled. */
+const exitsNonZero = (words: string[]): boolean =>
+  words[0] === 'exit' && words.length === 2 && /^-?\d+$/.test(words[1]!) && ((Number(words[1]) % 256) + 256) % 256 !== 0;
+const isFalse = (words: string[]): boolean => words[0] === 'false';
+const CLOSERS = new Set(['fi', 'done', 'esac', '}']);
+const isCloser = (words: string[]): boolean => words.length === 1 && CLOSERS.has(words[0]!);
+const ENDS_LIST = new Set([';', '\n']);
+
+/**
+ * One operand of an `&&` / `||` list starting at `start`: a simple command, a pipeline, or a `{ ...; }` group.
+ * `kind` says what running it does once verify has failed: `exit` ends the shell with a failing code, `fail` leaves a
+ * failing status (`false`, a group whose last command is `false`), `other` may succeed (and so throws the code away).
+ * A group counts only when its commands are joined by `;` or newlines; anything richer is `other`. Null: cannot read it.
+ */
+const readOperand = (commands: ShellCommand[], start: number): { end: number; kind: 'exit' | 'fail' | 'other' } | null => {
+  const first = commands[start];
+  if (!first) return null;
+  if (first.words[0] !== '{') {
+    let end = start;
+    while (commands[end]?.after === '|') end += 1;
+    if (!commands[end]) return null;
+    if (end !== start) return { end, kind: 'other' };
+    return { end, kind: exitsNonZero(first.words) ? 'exit' : isFalse(first.words) ? 'fail' : 'other' };
+  }
+  let kind: 'exit' | 'fail' | 'other' = 'other';
+  let plain = true;
+  for (let at = start; at < commands.length; at += 1) {
+    const words = at === start ? first.words.slice(1) : commands[at]!.words;
+    if (at !== start && isCloser(words) && words[0] === '}') return { end: at, kind: plain ? kind : 'other' };
+    if (words[0] === '{') return null;
+    if (words.length > 0 && kind !== 'exit') kind = exitsNonZero(words) ? 'exit' : isFalse(words) ? 'fail' : 'other';
+    if (!ENDS_LIST.has(commands[at]!.after)) plain = false;
+  }
+  return null;
+};
+
+/**
+ * Whether verify at `index` failing makes the step fail. Verify's own and-or list is walked as bash runs it once
+ * verify has failed: an `||` operand must end the shell (`exit 1`) or keep the status failing (`false`), anything
+ * else after `||` (`true`, `echo`, `printf`, ...) throws the code away; an `&&` operand is skipped. Then errexit stops
+ * the step when the failing command was the last operand of the list (bash ignores `-e` for the others); without that
+ * the step fails only when nothing but closing keywords (`fi`, `done`, `}`) follows. When in doubt: cannot gate.
+ */
+const verifyFailureFailsStep = (commands: ShellCommand[], index: number, options: ShellOptions): boolean => {
+  if (commands[index]!.depth > 0) return false; // in a subshell or `$( ... )`: the operators around it are not modelled
+  let at = index;
+  if (commands[at]!.after === '|') {
+    if (!options.pipefail) return false; // without pipefail a pipeline reports its LAST command, not verify
+    while (commands[at]?.after === '|') at += 1;
+    if (!commands[at]) return false;
+  }
+  let lastOperandFailed = true;
+  let exits = false;
+  while (!exits) {
+    const separator = commands[at]!.after;
+    if (separator !== '||' && separator !== '&&') {
+      if (!ENDS_LIST.has(separator)) return false; // `&` (background) or a stray paren
+      break;
+    }
+    const operand = readOperand(commands, at + 1);
+    if (!operand) return false;
+    if (separator === '||') {
+      if (operand.kind === 'other') return false;
+      exits = operand.kind === 'exit';
+      lastOperandFailed = true;
+    } else lastOperandFailed = false;
+    at = operand.end;
+    if (exits && !ENDS_LIST.has(commands[at]!.after) && commands[at]!.after !== '&&' && commands[at]!.after !== '||') return false;
+  }
+  // A closer joined by an operator or a pipe (`fi || true`, `} | tee`) wraps verify in a list bash does not stop on (a
+  // piped group is even a subshell, so its `exit 1` ends only that subshell).
+  const rest = commands.slice(at + 1);
+  if (rest.some((command) => isCloser(command.words) && !ENDS_LIST.has(command.after))) return false;
+  if (exits || (options.errexit && lastOperandFailed)) return true;
+  return rest.every((command) => isCloser(command.words));
 };
 
 /**
  * True when a command in a `run:` script is Playbook verify that can fail the step (see the rule at the top of this file).
- * `playbook verify || true` (also `|| :`, `|| exit 0`) cannot fail it, so it does not count; neither does a verify sent
- * to the background with a trailing `&` (the step goes on without its exit code).
+ * `options` is the shell the script runs in (default: GitHub's `bash -e {0}`); `set -e`, `set +e` and `set -o pipefail`
+ * lines before verify update it. `playbook verify || true` (also `|| echo failed`, `|| exit 0`) cannot fail the step, nor
+ * can a backgrounded `playbook verify &` or a piped `playbook verify | tee` without pipefail.
  */
-export const commandRunsPlaybookVerify = (script: string): boolean => {
+export const commandRunsPlaybookVerify = (script: string, options: ShellOptions = DEFAULT_SHELL): boolean => {
   const commands = shellCommands(script);
+  let state = options;
   return commands.some((command, index) => {
+    let words = command.words;
+    while (words.length > 0 && PREFIXES.has(words[0]!) && words[0] !== '!') words = words.slice(1);
+    if (command.depth === 0 && words[0] === 'set') state = applySetFlags(words, state);
     if (command.after === '&' || !commandIsVerify(command.words)) return false;
-    const next = commands[index + 1];
-    return !(command.after === '||' && next !== undefined && swallowsFailure(next.words));
+    return verifyFailureFailsStep(commands, index, state);
   });
 };
 
@@ -640,6 +751,27 @@ const isLiteralTrue = (value: YamlValue | undefined): boolean => typeof value ==
 /** A job or step that can never run (literal-false `if:`) or can never fail its job (literal `continue-on-error: true`). */
 const isSwitchedOff = (node: Map<string, YamlValue>): boolean => isLiteralFalse(node.get('if')) || isLiteralTrue(node.get('continue-on-error'));
 
+/** `defaults: run: shell:` of a workflow or a job, when it is a plain string. */
+const defaultShell = (node: Map<string, YamlValue> | undefined): string | undefined => {
+  const run = node?.get('defaults') instanceof Map ? (node.get('defaults') as Map<string, YamlValue>).get('run') : undefined;
+  const shell = run instanceof Map ? run.get('shell') : undefined;
+  return typeof shell === 'string' ? shell : undefined;
+};
+
+/**
+ * The options a step's `shell:` runs its script with (GitHub docs, "jobs.<job_id>.steps[*].shell"): none is `bash -e {0}`,
+ * `bash` is `bash --noprofile --norc -eo pipefail {0}`, `sh` is `sh -e {0}`, and a custom `bash ... {0}` / `sh ... {0}`
+ * line has its own flags. Null for any other shell (pwsh, powershell, cmd, python, ...): its rules are not modelled.
+ */
+const shellOptionsFor = (shell: string | undefined): ShellOptions | null => {
+  if (shell === undefined) return DEFAULT_SHELL;
+  const words = shell.trim().split(/\s+/);
+  if (words.length === 1 && words[0] === 'bash') return { errexit: true, pipefail: true };
+  if (words.length === 1 && words[0] === 'sh') return DEFAULT_SHELL;
+  if (!SHELLS.has(baseName(words[0]!)) || !words.includes('{0}')) return null;
+  return applySetFlags(words, { errexit: false, pipefail: false });
+};
+
 export type WorkflowVerifyMatch ={ job: string; step: string | null };
 export type VerifyWorkflowHit = WorkflowVerifyMatch & { file: string };
 
@@ -661,7 +793,9 @@ export const findWorkflowVerify = (text: string): WorkflowVerifyMatch | null => 
     for (const step of steps) {
       if (!(step instanceof Map) || isSwitchedOff(step)) continue;
       const run = step.get('run');
-      if (typeof run === 'string' && commandRunsPlaybookVerify(run)) {
+      const stepShell = step.get('shell');
+      const shell = shellOptionsFor(typeof stepShell === 'string' ? stepShell : stepShell == null ? (defaultShell(definition) ?? defaultShell(doc)) : '?');
+      if (typeof run === 'string' && shell !== null && commandRunsPlaybookVerify(run, shell)) {
         const name = step.get('name');
         return { job, step: typeof name === 'string' ? name : null };
       }
