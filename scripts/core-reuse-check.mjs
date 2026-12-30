@@ -24,7 +24,10 @@
 // core path, inside a watch path, is a finding when (a) a pattern matches its path or a top-level identifier it
 // declares, or (b) its normalized token set (or one of its top-level functions) is at least `minTokenJaccard` similar
 // to a core file, or (c) its shape (the code with every identifier, string and number collapsed, in 8-token shingles) is at
-// least `minShapeJaccard` similar to a core file or function: a copy whose identifiers were ALL renamed. A justification entry { file, reason, owner, expires } suppresses a file until `expires`.
+// least `minShapeJaccard` similar to a core file or function: a copy whose identifiers were ALL renamed. A justification entry { file, reason, owner, expires } suppresses a file until `expires`
+// (at most MAX_JUSTIFICATION_DAYS from today); when several entries match a file the most specific unexpired one wins.
+// A pure or near-pure rename (git similarity >= RENAME_MOVE_SIMILARITY) of a file that was already in a watched, non-core
+// path is a move, not a new file.
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -39,6 +42,13 @@ export const DEFAULT_MIN_SHAPE_JACCARD = 0.85;
 export const MIN_SHAPE_SHINGLES = 80;
 /** A file or function with fewer unique tokens than this is never compared for similarity (too small to mean anything). */
 export const MIN_SIMILARITY_TOKENS = 20;
+/**
+ * A justification may not expire further out than this many days from today (UTC). A longer or open-ended exception is
+ * a permanent one in disguise: it is reported as justification-invalid and does not suppress. Renew it instead.
+ */
+export const MAX_JUSTIFICATION_DAYS = 180;
+/** A file git reports as renamed at least this similar (percent) is a move of a pre-existing file, not a new copy. */
+export const RENAME_MOVE_SIMILARITY = 90;
 export const DEFAULT_IGNORE = ['**/*.test.*', '**/*.spec.*', '**/__tests__/**', '**/__mocks__/**', '**/*.d.ts'];
 export const CORE_REUSE_FINDING_CODES = [
   'pattern-match',
@@ -298,9 +308,14 @@ export const resolveDiffPoint = (cwd, base) => {
   return { baseSha: sha, diffSha: mergeBase || sha };
 };
 
-/** Files added, copied or renamed into place since `diffSha` (working tree included), plus untracked files. Sorted, posix. */
-export const listAddedFiles = (cwd, diffSha) => {
-  const out = new Set();
+/**
+ * What changed since `diffSha` (working tree included): `added` = new paths (git A, copies, untracked files);
+ * `renames` = { from, to, similarity } for every path git reports as renamed (R, similarity in percent). Both sorted, posix.
+ * An untracked file has no rename partner until it is staged, so an uncommitted `mv` reads as a new file.
+ */
+export const listChanges = (cwd, diffSha) => {
+  const added = new Set();
+  const renames = [];
   const raw = git(cwd, ['diff', '--name-status', '-z', '-M', '--no-color', diffSha]);
   const parts = raw.split('\0');
   for (let i = 0; i < parts.length; i += 1) {
@@ -308,18 +323,27 @@ export const listAddedFiles = (cwd, diffSha) => {
     if (!status) continue;
     const kind = status[0];
     if (kind === 'R' || kind === 'C') {
+      const from = parts[i + 1];
       const to = parts[i + 2];
       i += 2;
-      if (to) out.add(toPosix(to));
+      if (!to) continue;
+      if (kind === 'R') renames.push({ from: toPosix(from), to: toPosix(to), similarity: Number.parseInt(status.slice(1), 10) || 0 });
+      else added.add(toPosix(to));
     } else {
       const file = parts[i + 1];
       i += 1;
-      if (kind === 'A' && file) out.add(toPosix(file));
+      if (kind === 'A' && file) added.add(toPosix(file));
     }
   }
   const untracked = git(cwd, ['ls-files', '--others', '--exclude-standard', '-z']).split('\0').filter(Boolean);
-  for (const file of untracked) out.add(toPosix(file));
-  return [...out].sort();
+  for (const file of untracked) added.add(toPosix(file));
+  return { added: [...added].sort(), renames: renames.sort((a, b) => (a.to < b.to ? -1 : 1)) };
+};
+
+/** Every path new at its place since `diffSha`: added files plus the target of every rename. Sorted, posix. */
+export const listAddedFiles = (cwd, diffSha) => {
+  const { added, renames } = listChanges(cwd, diffSha);
+  return [...new Set([...added, ...renames.map((rename) => rename.to)])].sort();
 };
 
 const listTreeFiles = (cwd) => {
@@ -477,7 +501,48 @@ const round3 = (value) => Math.round(value * 1000) / 1000;
 // ---------------------------------------------------------------------------------------------------------------
 // Justifications
 
-const isoDate = (value) => (typeof value === 'string' && /^\d{4}-\d{2}-\d{2}/.test(value) && !Number.isNaN(Date.parse(value)) ? value.slice(0, 10) : null);
+/** The YYYY-MM-DD start of `value` when it is a real calendar day (2026-02-31 is not), else null. */
+const isoDate = (value) => {
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}/.test(value)) return null;
+  const day = value.slice(0, 10);
+  const time = Date.parse(`${day}T00:00:00Z`);
+  return Number.isNaN(time) || new Date(time).toISOString().slice(0, 10) !== day ? null : day;
+};
+
+const addDays = (day, days) => new Date(Date.parse(`${day}T00:00:00Z`) + days * 86400000).toISOString().slice(0, 10);
+
+/** How many literal (non-wildcard) characters a glob has: the more it spells out, the more specific it is. */
+const specificity = (glob) => toPosix(glob).replace(/[*?{},]/g, '').length;
+
+/** Judges one entry on `asOf`: { state: 'ok' | 'expired' | 'invalid', expires, missing }. */
+const judgeJustification = (entry, asOf) => {
+  const expires = isoDate(entry.expires);
+  const latest = addDays(asOf, MAX_JUSTIFICATION_DAYS);
+  const missing = [!nonEmpty(entry.reason) && 'reason', !nonEmpty(entry.owner) && 'owner', !expires && 'expires (YYYY-MM-DD)'].filter(Boolean);
+  if (expires && expires > latest) missing.push(`an expires within ${MAX_JUSTIFICATION_DAYS} days (${expires} is past ${latest}; renew it instead of setting it far out)`);
+  if (missing.length > 0) return { state: 'invalid', expires, missing };
+  return { state: expires < asOf ? 'expired' : 'ok', expires, missing };
+};
+
+/**
+ * Picks the justification that decides `file`. Among the entries that match it, an entry that is currently valid beats
+ * one that is not (a broad expired `src/**` never shadows a valid specific entry); then the most specific glob wins, then
+ * the later expiry, then the entry listed first. With no valid entry, the same order picks the one to report.
+ */
+export const selectJustification = (entries, file, asOf) => {
+  const matches = entries
+    .map((entry, index) => ({ entry, index }))
+    .filter(({ entry }) => isObject(entry) && nonEmpty(entry.file) && matchesGlob(file, entry.file))
+    .map(({ entry, index }) => ({ entry, index, judged: judgeJustification(entry, asOf), rank: specificity(entry.file) }));
+  matches.sort(
+    (a, b) =>
+      Number(b.judged.state === 'ok') - Number(a.judged.state === 'ok') ||
+      b.rank - a.rank ||
+      String(b.judged.expires ?? '').localeCompare(String(a.judged.expires ?? '')) ||
+      a.index - b.index
+  );
+  return matches.length === 0 ? null : { entry: matches[0].entry, ...matches[0].judged };
+};
 
 const loadJustifications = (cwd, file) => {
   const absolute = path.join(cwd, file);
@@ -506,11 +571,14 @@ export const checkCoreReuse = ({ cwd, config, baseSha = null, now = null }) => {
   const asOf = isoDate(now) ?? new Date().toISOString().slice(0, 10);
   const diff = resolveDiffPoint(cwd, baseSha || config.base);
 
-  const added = listAddedFiles(cwd, diff.diffSha);
+  const { added, renames } = listChanges(cwd, diff.diffSha);
   const allCorePaths = config.cores.flatMap((core) => core.paths);
-  const candidates = added.filter(
-    (file) => !matchesAny(file, allCorePaths) && matchesAny(file, config.watch) && !matchesAny(file, config.ignore)
-  );
+  const isCandidate = (file) => !matchesAny(file, allCorePaths) && matchesAny(file, config.watch) && !matchesAny(file, config.ignore);
+  // A pure or near-pure rename of a file that already sat in a checked place (watched, not a core, not ignored) is a
+  // refactor: the file is not new. A rename out of a core path, or out of an unwatched or ignored folder, still counts as
+  // new (that is how a copy would be smuggled in), and a rename below RENAME_MOVE_SIMILARITY is rewritten code.
+  const isMove = (rename) => rename.similarity >= RENAME_MOVE_SIMILARITY && isCandidate(rename.from);
+  const candidates = [...new Set([...added, ...renames.filter((rename) => !isMove(rename)).map((rename) => rename.to)])].sort().filter(isCandidate);
 
   const findings = [];
   const suppressed = [];
@@ -639,23 +707,22 @@ export const checkCoreReuse = ({ cwd, config, baseSha = null, now = null }) => {
     if (raw.length === 0) continue;
 
     // A justification covers the file, never silently: it needs a reason, an owner and a future expiry.
-    const entry = justificationEntries.find((candidate) => isObject(candidate) && nonEmpty(candidate.file) && matchesGlob(file, candidate.file));
-    if (!entry) {
+    const selected = selectJustification(justificationEntries, file, asOf);
+    if (!selected) {
       findings.push(...raw);
       continue;
     }
-    const expires = isoDate(entry.expires);
-    const missing = [!nonEmpty(entry.reason) && 'reason', !nonEmpty(entry.owner) && 'owner', !expires && 'expires (YYYY-MM-DD)'].filter(Boolean);
-    if (missing.length > 0) {
+    const { entry, expires, missing } = selected;
+    if (selected.state === 'invalid') {
       findings.push({
         code: 'justification-invalid',
         file,
         core: raw[0].core,
         message: `${file}: the justification in ${config.justifications} is missing ${missing.join(', ')}, so it does not suppress the ${raw.length} finding(s) (${raw.map((r) => r.pattern || r.code).join(', ')}).`,
-        fix: `Give the entry for ${file} a reason, an owner and an expires date, or reuse the core with config only.`
+        fix: `Give the entry for ${file} a reason, an owner and an expires date no more than ${MAX_JUSTIFICATION_DAYS} days out, or reuse the core with config only.`
       });
       findings.push(...raw);
-    } else if (expires < asOf) {
+    } else if (selected.state === 'expired') {
       findings.push({
         code: 'justification-expired',
         file,

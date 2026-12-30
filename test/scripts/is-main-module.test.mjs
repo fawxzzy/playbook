@@ -52,6 +52,30 @@ test('a script started through a junction to scripts/ still runs its main block'
   }
 });
 
+// core-reuse-check.mjs is the one script exempt from the "use scripts/is-main-module.mjs" rule below: consumers vendor it
+// ALONE, so it cannot import a sibling and carries the same real-path comparison inline. The exemption is earned, not
+// assumed: this proves the inline copy still runs its main block through a junction when copied by itself, and that
+// the file really has no relative import (if it gains one, the inline stops being necessary and the exemption must go).
+test('the vendored-alone core-reuse-check.mjs inlines the real-path guard and runs through a junction', () => {
+  const source = fs.readFileSync(path.join(scriptsDir, 'core-reuse-check.mjs'), 'utf8');
+  assert.doesNotMatch(source, /^\s*(?:import|export)\b[^'"\n]*from\s+['"]\.{1,2}\//m, 'a relative import would let it use is-main-module.mjs');
+  assert.match(source, /realpathSync\.native/, 'inline guard compares real paths');
+
+  const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'playbook-vendored-main-'));
+  const aloneDir = path.join(tempDir, 'vendored');
+  const linkDir = path.join(tempDir, 'vendored-link');
+  try {
+    fs.mkdirSync(aloneDir);
+    fs.copyFileSync(path.join(scriptsDir, 'core-reuse-check.mjs'), path.join(aloneDir, 'core-reuse-check.mjs'));
+    fs.symlinkSync(aloneDir, linkDir, 'junction');
+    const run = (script) => execFileSync(process.execPath, [script, '--help'], { encoding: 'utf8' });
+    assert.match(run(path.join(aloneDir, 'core-reuse-check.mjs')), /Usage: node core-reuse-check\.mjs/);
+    assert.match(run(path.join(linkDir, 'core-reuse-check.mjs')), /Usage: node core-reuse-check\.mjs/, 'main block must run through a junction');
+  } finally {
+    fs.rmSync(tempDir, { recursive: true, force: true });
+  }
+});
+
 // demo-refresh.mjs keeps the guard only inside the template it writes into the demo repo, which cannot import this helper.
 test('no script compares process.argv[1] with its own path directly', () => {
   const listScripts = (dir) =>
@@ -62,7 +86,8 @@ test('no script compares process.argv[1] with its own path directly', () => {
     });
   const offenders = listScripts(scriptsDir)
     .filter((file) => path.basename(file) !== 'is-main-module.mjs')
-    // core-reuse-check.mjs is vendored alone into other repos, so it carries the same real-path comparison inline.
+    // core-reuse-check.mjs is vendored alone into other repos, so it carries the same real-path comparison inline
+    // (proved by the vendored-alone junction test above).
     .filter((file) => path.basename(file) !== 'core-reuse-check.mjs')
     .filter((file) => {
       const source = fs.readFileSync(file, 'utf8');
