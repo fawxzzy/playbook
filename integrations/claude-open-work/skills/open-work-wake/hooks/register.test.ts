@@ -1,6 +1,7 @@
 import { describe, test, expect, mock } from 'claude-code/testing'
 import type { On } from 'claude-code'
 import {
+  quietDecide, quietMsFrom, parseLastPostAt, buildQuietPrompt, QUIET_MS, QUIET_COOLDOWN_MS, type QuietState,
   decide, buildPrompt, parseRecord, parseNow, openItems, idleMsFrom, resetState,
   AGENT_BLOCK_MS, SHELL_IDLE_MS, IDLE_MS, COOLDOWN_MS, MAX_WAKES_PER_HOUR, PROMPT_MAX, TICK_MS,
   type DecideState, type OpenWorkRecord,
@@ -156,7 +157,7 @@ function world(on: On, record: OpenWorkRecord | undefined, over: Partial<World> 
   resetState()
   const clock = mock.clock(on, { now: T0 })
   const w: World = {
-    files: new Map(), submits: [], draft: '', agents: [], env: { OPEN_WORK_WAKE_IDLE_MIN: '8' }, sid: SID, clock,
+    files: new Map(), submits: [], draft: '', agents: [], env: { OPEN_WORK_WAKE_IDLE_MIN: '8', SESSION_POST: 'off' }, sid: SID, clock, // the quiet rule is off by default so the wake tests count only wakes
     log: () => (w.files.get(LOGF) ?? '').split('\n').filter(Boolean).map(l => JSON.parse(l)),
     ...over,
   }
@@ -322,7 +323,7 @@ describe('in the engine', () => {
   })
 
   test('at most 3 wakes per rolling hour', async ($, on) => {
-    const w = world(on, rec(['open']), { env: { OPEN_WORK_WAKE_IDLE_MIN: '1' } })
+    const w = world(on, rec(['open']), { env: { OPEN_WORK_WAKE_IDLE_MIN: '1', SESSION_POST: 'off' } })
     await start($)
     await w.clock.advance(50 * MIN) // 1 min idle, 15 min cooldown: wakes at ~1, 16, 31, 46 -> cap stops the 4th
     expect(w.submits).toHaveLength(3)
@@ -384,5 +385,138 @@ describe('in the engine', () => {
     expect(w.submits).toHaveLength(0)
     await w.clock.advance(5 * MIN)
     expect(w.submits).toHaveLength(1)
+  })
+})
+
+// ---- quiet rule (session-post): idle an hour with unfinished work -> one prompt asking the session to tell the owner ----
+const POSTF = 'C:/Users/zjhre/.claude/state/session-post'
+const quietReady = (over: Partial<QuietState> = {}): QuietState => ({
+  now: T0, off: false, record: rec(['open']), mainRunning: false, idleSince: T0 - QUIET_MS - 1, quietMs: QUIET_MS,
+  lastPostAt: 0, lastQuiet: 0, draft: '', ...over,
+})
+
+describe('quietDecide: every must-be-true and every skip reason', () => {
+  test('idle an hour with an open item -> quiet; exactly at the threshold counts, one ms short does not', () => {
+    expect(quietDecide(quietReady())).toEqual({ wake: true, reason: 'quiet' })
+    expect(quietDecide(quietReady({ idleSince: T0 - QUIET_MS })).wake).toBe(true)
+    expect(quietDecide(quietReady({ idleSince: T0 - QUIET_MS + 1 }))).toEqual({ wake: false, reason: 'quiet-not-yet' })
+  })
+  const skips: Array<[string, Partial<QuietState>]> = [
+    ['quiet-off', { off: true }],
+    ['quiet-no-record', { record: undefined }],
+    ['quiet-nothing-unfinished', { record: rec([]) }],
+    ['quiet-nothing-unfinished', { record: rec(['done', 'done']) }],
+    ['quiet-turn-running', { mainRunning: true }],
+    ['quiet-not-yet', { idleSince: T0 - 30 * MIN }],
+    ['quiet-not-yet', { idleSince: 0 }],
+    ['quiet-posted-since-idle', { lastPostAt: T0 - 10 * MIN }],
+    ['quiet-cooldown', { lastQuiet: T0 - QUIET_COOLDOWN_MS + 1 }],
+    ['quiet-draft', { draft: 'half a thought' }],
+  ]
+  for (const [reason, over] of skips) {
+    test(`skip: ${reason} ${JSON.stringify(over).slice(0, 50)}`, () => {
+      expect(quietDecide(quietReady(over))).toEqual({ wake: false, reason })
+    })
+  }
+  test('parked-only sessions DO get the quiet prompt (the owner may not know), unlike the work wake', () => {
+    expect(quietDecide(quietReady({ record: rec(['zac']) })).wake).toBe(true)
+    expect(decide(ready({ record: rec(['zac']) })).wake).toBe(false)
+  })
+  test('a post made before the idle began does not count; one after does', () => {
+    expect(quietDecide(quietReady({ lastPostAt: T0 - QUIET_MS - 5 * MIN })).wake).toBe(true)
+    expect(quietDecide(quietReady({ lastPostAt: T0 - QUIET_MS - 1 })).reason).toBe('quiet-posted-since-idle')
+  })
+})
+
+describe('quiet helpers', () => {
+  test('quietMsFrom: env override in minutes, bad values keep the default', () => {
+    expect(quietMsFrom('5')).toBe(5 * MIN)
+    for (const bad of [undefined, '', 'x', '0', '-3']) expect(quietMsFrom(bad)).toBe(QUIET_MS)
+  })
+  test('parseLastPostAt: newest at, BOM, wrong version, garbage', () => {
+    const j = (o: unknown) => JSON.stringify(o)
+    expect(parseLastPostAt(j({ v: 1, posted: [{ at: '2026-12-30T10:00:00Z' }, { at: '2026-12-30T12:00:00Z' }, { at: 'bad' }] }))).toBe(Date.parse('2026-12-30T12:00:00Z'))
+    expect(parseLastPostAt('\uFEFF' + j({ v: 1, posted: [{ at: '2026-12-30T10:00:00Z' }] }))).toBe(Date.parse('2026-12-30T10:00:00Z'))
+    expect(parseLastPostAt(j({ v: 2, posted: [{ at: '2026-12-30T10:00:00Z' }] }))).toBe(0)
+    for (const bad of [undefined, '', 'not json', j({ v: 1 })]) expect(parseLastPostAt(bad)).toBe(0)
+  })
+  test('buildQuietPrompt: names idle minutes, open and parked items, PushNotification and the mark command; capped', () => {
+    const p = buildQuietPrompt(61, rec(['open', 'zac']))
+    expect(p).toContain('[session-post] You have been quiet 61 min')
+    expect(p).toContain('i1: item 1')
+    expect(p).toContain('parked for Zac (i2: Zac decides)')
+    expect(p).toContain('PushNotification')
+    expect(p).toContain('session-post.mjs mark --event quiet')
+    const many = rec(Array.from({ length: 40 }, () => 'open' as const))
+    expect(buildQuietPrompt(90, many).length).toBeLessThanOrEqual(PROMPT_MAX)
+  })
+})
+
+describe('quiet in the engine', () => {
+  test('an hour of silence with an open item submits ONE quiet prompt; the next tick does not repeat it', async ($, on) => {
+    const w = world(on, rec(['open']), { env: { OPEN_WORK_WAKE_IDLE_MIN: '8', OPEN_WORK_WAKE: 'off' } }) // the work wake is off: only the quiet rule can fire
+    await start($)
+    await endTurn($)
+    await w.clock.advance(59 * MIN)
+    expect(w.submits).toHaveLength(0)
+    await w.clock.advance(2 * MIN)
+    expect(w.submits).toHaveLength(1)
+    expect(w.submits[0]).toContain('[session-post] You have been quiet')
+    expect(w.log().filter(l => l.decision === 'quiet')).toHaveLength(1)
+    await w.clock.advance(10 * MIN)
+    expect(w.submits).toHaveLength(1)
+  })
+
+  test('a post recorded in state/session-post since going idle holds the quiet prompt', async ($, on) => {
+    const w = world(on, rec(['open']), { env: { OPEN_WORK_WAKE_IDLE_MIN: '8', OPEN_WORK_WAKE: 'off' } })
+    w.files.set(`${POSTF}/${SID}.json`, JSON.stringify({ v: 1, sid: SID, posted: [{ key: 'k', event: 'need', at: new Date(T0 + 20 * MIN).toISOString(), via: 'PushNotification' }] }))
+    await start($)
+    await endTurn($)
+    await w.clock.advance(65 * MIN)
+    expect(w.submits).toHaveLength(0)
+  })
+
+  test('kill switch: env SESSION_POST=off', async ($, on) => {
+    const w = world(on, rec(['open']), { env: { OPEN_WORK_WAKE_IDLE_MIN: '8', OPEN_WORK_WAKE: 'off', SESSION_POST: 'off' } })
+    await start($)
+    await endTurn($)
+    await w.clock.advance(65 * MIN)
+    expect(w.submits).toHaveLength(0)
+  })
+
+  test('kill switch: the state/session-post/_off file', async ($, on) => {
+    const w = world(on, rec(['open']), { env: { OPEN_WORK_WAKE_IDLE_MIN: '8', OPEN_WORK_WAKE: 'off' } })
+    w.files.set(`${POSTF}/_off`, 'x')
+    await start($)
+    await endTurn($)
+    await w.clock.advance(65 * MIN)
+    expect(w.submits).toHaveLength(0)
+  })
+
+  test('a draft in the prompt box holds the quiet prompt', async ($, on) => {
+    const w = world(on, rec(['open']), { env: { OPEN_WORK_WAKE_IDLE_MIN: '8', OPEN_WORK_WAKE: 'off' }, draft: 'typing' })
+    await start($)
+    await endTurn($)
+    await w.clock.advance(65 * MIN)
+    expect(w.submits).toHaveLength(0)
+  })
+
+  test('a session with no unfinished work is never prompted', async ($, on) => {
+    const w = world(on, rec(['done']), { env: { OPEN_WORK_WAKE_IDLE_MIN: '8', OPEN_WORK_WAKE: 'off' } })
+    await start($)
+    await endTurn($)
+    await w.clock.advance(65 * MIN)
+    expect(w.submits).toHaveLength(0)
+  })
+
+  test('quiet and wake coexist: the work wake fires first at 8 min, the quiet prompt follows after an hour of silence', async ($, on) => {
+    const w = world(on, rec(['open']), { env: { OPEN_WORK_WAKE_IDLE_MIN: '8' } })
+    await start($)
+    await endTurn($)
+    await w.clock.advance(9 * MIN)
+    expect(w.submits).toHaveLength(1)
+    expect(w.submits[0]).toContain('[open-work-wake]')
+    await w.clock.advance(55 * MIN)
+    expect(w.submits.some(s => s.includes('[session-post] You have been quiet'))).toBe(true)
   })
 })

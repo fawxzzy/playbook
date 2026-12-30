@@ -40,6 +40,12 @@ export const QUIET_SKIP_LOG_MS = 60 * 60_000 // expected, boring reasons (nothin
 export const PROMPT_MAX = 900
 export const LOG_LINES = 500
 
+// ---- quiet rule (session-post, Zac 2026-12-30): a session idle this long with unfinished work must tell the owner ----
+// Same rule as scripts/session-post-lib.cjs quietDue(); a drift test in scripts/tests/session-post.test.mjs keeps the numbers equal.
+export const QUIET_MS = 60 * 60_000 // idle this long with open or parked items -> one prompt (env SESSION_POST_QUIET_MIN overrides, used by tests)
+export const QUIET_COOLDOWN_MS = 3 * 3_600_000 // at most one quiet prompt per session per this long
+const POST_DIR = `${HOME}/state/session-post`
+
 export type ItemState = 'open' | 'zac' | 'done'
 export type Item = { id: string; text: string; state: ItemState; need?: string; since?: string; doneAt?: string }
 export type OpenWorkRecord = { v: 1; sid: string; project?: string; doneMeans?: string; items: Item[]; updated?: string }
@@ -156,10 +162,64 @@ export function buildPrompt(idleMin: number, items: readonly Item[]): string {
   return `${head}${list}${tail}`
 }
 
+export type QuietState = {
+  now: number
+  off: boolean // env SESSION_POST=off or state/session-post/_off
+  record: OpenWorkRecord | undefined
+  mainRunning: boolean
+  idleSince: number
+  quietMs: number
+  lastPostAt: number // newest posted[].at in state/session-post/<sid>.json (0 = none)
+  lastQuiet: number // the last quiet prompt this process submitted (0 = never)
+  draft: string
+}
+
+/** Pure: has this session gone quiet for an hour with work unfinished and not told the owner since? Reasons are fixed strings. */
+export function quietDecide(s: QuietState): Decision {
+  if (s.off) return { wake: false, reason: 'quiet-off' }
+  if (!s.record) return { wake: false, reason: 'quiet-no-record' }
+  if (openItems(s.record).length + parkedItems(s.record).length === 0) return { wake: false, reason: 'quiet-nothing-unfinished' }
+  if (s.mainRunning) return { wake: false, reason: 'quiet-turn-running' }
+  if (s.idleSince <= 0 || s.now - s.idleSince < s.quietMs) return { wake: false, reason: 'quiet-not-yet' }
+  if (s.lastPostAt >= s.idleSince) return { wake: false, reason: 'quiet-posted-since-idle' }
+  if (s.lastQuiet > 0 && s.now - s.lastQuiet < QUIET_COOLDOWN_MS) return { wake: false, reason: 'quiet-cooldown' }
+  if (s.draft.trim() !== '') return { wake: false, reason: 'quiet-draft' }
+  return { wake: true, reason: 'quiet' }
+}
+
+export function quietMsFrom(env: string | undefined): number {
+  const n = env === undefined ? NaN : Number(env)
+  return env !== undefined && env.trim() !== '' && Number.isFinite(n) && n > 0 ? Math.round(n * 60_000) : QUIET_MS
+}
+
+/** Newest `posted[].at` in a session-post state file, ms epoch; 0 when missing, unreadable or empty. */
+export function parseLastPostAt(text: string | undefined): number {
+  if (!text) return 0
+  try {
+    const j = JSON.parse(text.replace(/^﻿/, ''))
+    const rows: unknown[] = j && j.v === 1 && Array.isArray(j.posted) ? j.posted : []
+    return rows.reduce<number>((m, r) => {
+      const t = r && typeof (r as { at?: unknown }).at === 'string' ? Date.parse((r as { at: string }).at) : NaN
+      return Number.isFinite(t) && t > m ? t : m
+    }, 0)
+  } catch {
+    return 0
+  }
+}
+
+export function buildQuietPrompt(idleMin: number, rec: OpenWorkRecord): string {
+  const open = openItems(rec).map(i => `${i.id}: ${oneLine(i.text, 60)}`)
+  const parked = parkedItems(rec).map(i => `${i.id}: ${oneLine(i.need || i.text, 60)}`)
+  const bits = [open.length ? `${open.length} open (${open.join('; ')})` : '', parked.length ? `${parked.length} parked for Zac (${parked.join('; ')})` : ''].filter(Boolean).join(', ')
+  const text = `[session-post] You have been quiet ${idleMin} min with work unfinished: ${bits}. Zac does not know where this stands. Call PushNotification ONCE (load it with ToolSearch "select:PushNotification" if needed; one line under 200 characters leading with what he must do, else what you are doing and what you wait on), run \`node ~/.claude/scripts/session-post.mjs mark --event quiet\`, then keep working the open items; do not reply with a status.`
+  return text.length > PROMPT_MAX ? text.slice(0, PROMPT_MAX - 1) + '…' : text
+}
+
 // ---- module state (one process = one session) ----
 let mainTurn = '' // running main turn id ('' = idle)
 let idleSince = 0 // when the main loop last became idle (0 = not known yet; set at session.start / first tick)
 let lastWake = 0
+let lastQuiet = 0
 let wakes: number[] = []
 let timer: { cancel: () => void } | undefined
 let ticking = false
@@ -169,6 +229,7 @@ export function resetState(): void {
   mainTurn = ''
   idleSince = 0
   lastWake = 0
+  lastQuiet = 0
   wakes = []
   timer?.cancel()
   timer = undefined
@@ -217,6 +278,31 @@ async function isOff($: any): Promise<boolean> {
   return Boolean(await $.fs.exists(OFF_FILE).catch(() => false))
 }
 
+async function quietOff($: any): Promise<boolean> {
+  const v = await $.env.get('SESSION_POST')
+  if (typeof v === 'string' && ['off', '0', 'false'].includes(v.trim().toLowerCase())) return true
+  return Boolean(await $.fs.exists(`${POST_DIR}/_off`).catch(() => false))
+}
+
+/** The quiet prompt: true when one was submitted this tick (the tick then stops; the wake rule runs on the next one). */
+async function maybeQuiet($: any, sid: string, base: DecideState, now: number): Promise<boolean> {
+  if (!base.record) return false
+  const s: QuietState = {
+    now, off: await quietOff($), record: base.record, mainRunning: base.mainRunning, idleSince: base.idleSince,
+    quietMs: quietMsFrom(await $.env.get('SESSION_POST_QUIET_MIN')),
+    lastPostAt: parseLastPostAt((await $.fs.read(`${POST_DIR}/${sid}.json`).catch(() => undefined)) as string | undefined),
+    lastQuiet, draft: '',
+  }
+  if (!quietDecide(s).wake) return false
+  const draft = ((await $.prompt.read().catch(() => ({ text: '' }))) as { text: string }).text ?? ''
+  if (!quietDecide({ ...s, draft, mainRunning: mainTurn !== '' }).wake) return false
+  const idleMin = Math.floor((now - base.idleSince) / 60_000)
+  lastQuiet = now
+  await log($, { decision: 'quiet', sid: sid.slice(0, 8), idleMin, open: openItems(base.record).map(i => i.id), parked: parkedItems(base.record).map(i => i.id) })
+  await $.prompt.submit({ text: buildQuietPrompt(idleMin, base.record) })
+  return true
+}
+
 export async function tick($: any, why: string): Promise<void> {
   if (ticking) return
   ticking = true
@@ -239,6 +325,7 @@ export async function tick($: any, why: string): Promise<void> {
       lastWake,
       wakes,
     }
+    if (await maybeQuiet($, sid, base, now)) return
     const cheap = decide(base)
     if (!cheap.wake && !['busy-agents', 'draft'].includes(cheap.reason)) return void (await logSkip($, sid, cheap.reason, now, { why }))
     // Everything cheap passed: now look at the expensive/live gates.

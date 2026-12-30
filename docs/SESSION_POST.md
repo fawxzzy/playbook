@@ -1,0 +1,45 @@
+# Session post: sessions tell the owner, he does not have to ask
+
+Standing rule (2026-12-30): a session posts one line to its owner when it finishes, when it needs something only the owner can do, and when it has been quiet for over an hour with work unfinished. The Stop gate and the wake module enforce it from the same open-work record that stops stalls (`docs/OPEN_WORK.md`). The installed copy under `~/.claude` stays the source of truth; this repo holds a vendored, parity-checked copy in `integrations/claude-session-post/`.
+
+## Why
+
+On 2026-12-29 Finance went live at about 11 PM and Job finished at 4:33 PM, and neither said a word to the owner until asked. Both ended in a normal wrap, so no stall gate was involved: nothing made "tell him" part of finishing.
+
+## The rule
+
+1. **finish:** every item of the session's open-work record is done (the last one within 3 hours) -> one `PushNotification` call in that turn: `[project] done, N items. <evidence>`.
+2. **need:** any item is parked for the owner (`open-work.mjs park --need "<exact thing>"`) -> one `PushNotification` call: `[project] needs you: <need>`.
+3. **quiet:** unfinished items (open or parked) and no turn for 60 minutes -> the wake module submits a `[session-post]` prompt asking for one line; at most one prompt per idle episode and one per 3 hours.
+4. A line is under 200 characters and leads with what the owner must do, else what finished. Never a secret, never a plan or queue approval.
+
+## What enforces it
+
+| Event | Enforced by | How |
+| --- | --- | --- |
+| finish, need | Stop hook `hooks/session-post-gate.cjs` | reads the record; if the current turn holds no `PushNotification` tool call (or `session-post.mjs mark`) it blocks the final reply once per event key and names the line to send |
+| quiet | wake module `skills/open-work-wake` (`quietDecide`, `maybeQuiet`) | idle at least `QUIET_MS` (60 min) with unfinished work, no post since going idle, turn not running, no draft in the prompt box -> submit the quiet prompt |
+
+Both read `~/.claude/state/open-work/<session>.json`; a session with no record is not covered (the record is created from the `Understood: ... | Done means: ...` line). State: `state/session-post/<session>.json` (posted keys, blocked keys), log `state/session-post.jsonl`. Kill switches: env `SESSION_POST=off|warn`, file `state/session-post/_off`, CLI `session-post.mjs off|on`. The gate fails open on any error.
+
+## What it can and cannot prove
+
+- It proves the session made the tool call in the turn. It cannot see delivery: `PushNotification` has no receipt and skips itself when the owner is at the terminal. Reports say "posted", never "he was notified".
+- A finish key changes with every new contract line, so a new batch is announced again; a repeated reply in the same batch is not.
+- A record's project tag comes from the working directory (Job's record said `.claude`), so the push tag is only as good as `begin --project`.
+
+## Install
+
+Copy `integrations/claude-session-post/` into `~/.claude` keeping the layout (`hooks/`, `scripts/`, `skills/`), register `hooks/session-post-gate.cjs` as a Stop hook beside `open-work-gate.cjs` in `settings.json`, and install the wake module from `integrations/claude-open-work/` (it carries the quiet rule). It needs the open-work package (`scripts/open-work-lib.cjs`).
+
+## Parity
+
+| Command | Checks |
+| --- | --- |
+| `node scripts/session-post-parity.mjs` | vendored files against the manifest (CI runs it through `test/scripts/session-post-parity.test.mjs`) |
+| `node scripts/session-post-parity.mjs --installed [<home>]` | installed files against the manifest; SKIP when nothing is installed |
+| `node scripts/session-post-parity.mjs --write --from [<home>]` | after the installed side changed on purpose: copy in, rewrite the manifest, commit both |
+
+`scripts/claude-vendor-parity.mjs` is the shared core (`makeVendorPackage`); `open-work-parity.mjs` and `session-post-parity.mjs` are thin wrappers that only list their files. A new `~/.claude` package adds a file list, not another copy of the check. The quiet threshold lives in two files (the lib and the wake mod); a test fails when they differ.
+
+Tests: `test/scripts/session-post-parity.test.mjs` (manifest, drift, replays of the Finance and Job silences against the vendored hooks), the install-side `scripts/tests/session-post.test.mjs` (14 tests, includes the `settings.json` registration check), and the wake module's `claude plugin test` suite (69 tests, 5 of them the quiet rule).

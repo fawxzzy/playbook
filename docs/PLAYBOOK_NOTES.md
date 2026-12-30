@@ -2,6 +2,13 @@
 
 Rule (2026-12-28): a note records value or a decision only: WHAT changed, WHY (the problem or evidence behind it) and the boundary or decision taken. Do not add maturity-ladder or progress-percentage notes (for example "doctrine pairing now at 100%"), and do not restate a capability's status; the 2026-12-28 value audit found the earlier series of those carried no value information. If you cannot name the problem a change solved, it does not need a note.
 
+## 2026-12-30 - sessions post to the owner on finish, need and an hour of quiet
+
+- WHAT: `integrations/claude-session-post/` (Stop gate, lib, CLI, skill, tests, manifest) and a quiet rule in the open-work wake module; `docs/SESSION_POST.md`. One `PushNotification` line per event: all items done, an item parked for the owner, 60 minutes idle with unfinished work. `scripts/claude-vendor-parity.mjs` is the shared parity core; the open-work and session-post parity scripts are thin wrappers.
+- WHY: Finance (live ~11 PM) and Job (finished 4:33 PM) on 2026-12-29 said nothing to the owner until asked. Nothing in the rule set made telling him part of finishing, and the open-work record already knew the three facts (done, parked, idle).
+- Decision: enforce the call, not the wording: the Stop hook requires a `PushNotification` tool call in the current turn (or `session-post.mjs mark`) once per event key, fails open on any error, and has kill switches. A session without an open-work record is not covered, because the record is the only source of the facts. The quiet prompt lives in the wake module (it owns idle time) with the threshold duplicated in the lib; a test fails if the two differ.
+- Failure Mode: a gate that checks reply text invites a status line that reads like a post; a push that is only suggested is skipped under pressure. The tool has no delivery receipt and skips itself at the terminal, so "posted" means the call was made, never that he was notified. A record's project tag comes from the working directory, so a mis-tagged record produces a mis-tagged line.
+
 ## 2026-12-30 - join skips the generated verify workflow when CI already runs verify
 
 - WHAT: `playbook join --write` reports `skipped` instead of writing `.github/workflows/playbook-verify.yml` when another workflow in `.github/workflows/` already runs Playbook verify (detector `packages/engine/src/agentEntry/workflowVerify.ts`; action carries `covers: { file, job, step }`). The generated job id is now `playbook-verify` (name `Playbook verify`). `docs/AGENT_ENTRY.md` also records that the committed block stays free of live patterns.
