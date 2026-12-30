@@ -7,6 +7,7 @@ import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import {
   CORE_REUSE_SCHEMA,
+  MAX_JUSTIFICATION_DAYS,
   checkCoreReuse,
   globToRegExp,
   jaccard,
@@ -393,4 +394,149 @@ test('shapeSet ignores identifiers, strings, numbers and comments; keeps keyword
   assert.deepEqual([...shapeSet(a)], [...shapeSet(b)]);
   assert.notDeepEqual([...shapeSet(a)], [...shapeSet(a.replace('if', 'while'))]);
   assert.ok(shapeSet(a).size > 10);
+});
+
+// ---------------------------------------------------------------------------------------------------------------
+// #113 follow-ups (reviewer P3 findings: probes G, I2, F)
+
+const dailyCore = 'src/daily/dailyMazeCore.ts';
+const dailyScreen = 'src/screens/DailyScreen.tsx';
+const justify = (dir, entries) => fs.writeFileSync(path.join(dir, 'docs/core-reuse-justifications.json'), JSON.stringify(entries));
+const entry = (file, expires, extra = {}) => ({ file, reason: `reason for ${file}`, owner: 'zac', expires, ...extra });
+const addDays = (isoDay, days) => new Date(Date.parse(`${isoDay}T00:00:00Z`) + days * 86400000).toISOString().slice(0, 10);
+const incidentRepo = (entries) => {
+  const dir = makeRepo();
+  write(dir, { ...incidentFiles, 'docs/core-reuse-justifications.json': JSON.stringify(entries) });
+  commitAll(dir);
+  return dir;
+};
+const codesOf = (result, file) => result.findings.filter((f) => f.file === file).map((f) => f.code);
+
+test('probe G: a broad expired entry never shadows a valid specific one; any unexpired match suppresses', () => {
+  // Broad expired entry FIRST (the order that used to win) and again LAST: the outcome must not depend on order.
+  for (const entries of [
+    [entry('src/**', '2026-12-01'), entry(dailyCore, '2027-02-01'), entry(dailyScreen, '2027-02-01')],
+    [entry(dailyCore, '2027-02-01'), entry(dailyScreen, '2027-02-01'), entry('src/**', '2026-12-01')]
+  ]) {
+    const result = check(incidentRepo(entries));
+    assert.equal(result.ok, true, JSON.stringify(result.findings));
+    assert.deepEqual(result.suppressed.map((s) => s.file), [dailyCore, dailyScreen]);
+    assert.equal(result.suppressed[0].reason, `reason for ${dailyCore}`, 'the specific entry, not the broad one, is credited');
+  }
+  // Only the expired broad entry covers DailyScreen, so that file still reports the expiry.
+  const partial = check(incidentRepo([entry('src/**', '2026-12-01'), entry(dailyCore, '2027-02-01')]));
+  assert.deepEqual(partial.suppressed.map((s) => s.file), [dailyCore]);
+  assert.ok(codesOf(partial, dailyScreen).includes('justification-expired'));
+  assert.deepEqual(codesOf(partial, dailyCore), []);
+  // A broad valid entry rescues a file whose specific entry expired (any unexpired match wins).
+  const rescued = check(incidentRepo([entry(dailyCore, '2026-12-01'), entry('src/**', '2027-02-01')]));
+  assert.equal(rescued.ok, true, JSON.stringify(rescued.findings));
+  assert.equal(rescued.suppressed[0].reason, 'reason for src/**');
+});
+
+test('probe G: with several valid entries the most specific wins; ties break by later expiry, then file order', () => {
+  const specific = check(incidentRepo([entry('src/**', '2027-03-01'), entry('src/daily/**', '2027-03-01'), entry(dailyCore, '2027-03-01'), entry(dailyScreen, '2027-03-01')]));
+  assert.equal(specific.suppressed.find((s) => s.file === dailyCore).reason, `reason for ${dailyCore}`);
+  const sameSpecificity = (order) => check(incidentRepo(order.map((expires, i) => entry('src/**', expires, { reason: `r${i}-${expires}` })))).suppressed[0];
+  assert.equal(sameSpecificity(['2027-02-01', '2027-04-01']).expires, '2027-04-01', 'later expiry wins a tie');
+  assert.equal(sameSpecificity(['2027-04-01', '2027-02-01']).expires, '2027-04-01');
+  const first = check(incidentRepo([entry('src/**', '2027-02-01', { reason: 'first' }), entry('src/**', '2027-02-01', { reason: 'second' })]));
+  assert.equal(first.suppressed[0].reason, 'first', 'identical specificity and expiry: first listed');
+});
+
+test('probe I2: an expiry beyond the horizon (9999-12-31) is justification-invalid and never suppresses', () => {
+  assert.equal(MAX_JUSTIFICATION_DAYS, 180);
+  const forever = check(incidentRepo([entry('src/**', '9999-12-31')]));
+  assert.equal(forever.ok, false);
+  assert.deepEqual(forever.suppressed, []);
+  const invalid = forever.findings.filter((f) => f.code === 'justification-invalid');
+  assert.deepEqual(invalid.map((f) => f.file), [dailyCore, dailyScreen]);
+  assert.match(invalid[0].message, /180 days/);
+  assert.match(invalid[0].message, new RegExp(addDays('2026-12-29', 180)));
+  assert.ok(codesOf(forever, dailyCore).includes('pattern-match'), 'the original findings come back');
+
+  // The boundary is inclusive: today + 180 days suppresses, today + 181 does not.
+  const edge = addDays('2026-12-29', MAX_JUSTIFICATION_DAYS);
+  assert.equal(check(incidentRepo([entry('src/**', edge)])).ok, true);
+  assert.equal(check(incidentRepo([entry('src/**', addDays(edge, 1))])).ok, false);
+  // The horizon moves with the clock: the same date is fine later, when it is within 180 days.
+  assert.equal(check(incidentRepo([entry('src/**', addDays(edge, 1))]), {}, '2026-12-30').ok, true);
+});
+
+test('probe I2: bad dates and junk entries stay invalid or ignored and never suppress or crash', () => {
+  for (const expires of ['someday', '2026-02-31', '2026-13-01', '', 20270101, null]) {
+    const result = check(incidentRepo([entry('src/**', expires)]));
+    assert.equal(result.ok, false, String(expires));
+    assert.deepEqual(result.suppressed, [], String(expires));
+    assert.ok(codesOf(result, dailyCore).includes('justification-invalid'), String(expires));
+  }
+  for (const junk of [null, 'src/**', 7, [], { file: 7 }, { file: '' }, { reason: 'no file' }]) {
+    const result = check(incidentRepo([junk, entry('src/**', '9999-12-31')]));
+    assert.equal(result.ok, false);
+    assert.deepEqual(result.suppressed, []);
+  }
+  // A broad invalid entry does not hide a valid specific one either.
+  const mixed = check(incidentRepo([entry('src/**', 'someday'), entry(dailyCore, '2027-02-01'), entry(dailyScreen, '2027-02-01')]));
+  assert.equal(mixed.ok, true, JSON.stringify(mixed.findings));
+});
+
+const renameInto = (dir, from, to) => {
+  fs.mkdirSync(path.join(dir, path.dirname(to)), { recursive: true });
+  git(dir, 'mv', from, to);
+};
+const legacyCopy = incidentFiles[dailyCore];
+
+test('probe F: a pure rename of a pre-existing watched file is a move, not a new copy', () => {
+  const dir = makeRepo(coreReuseConfig(), { 'src/legacy/oldDailyMazeCore.ts': legacyCopy });
+  renameInto(dir, 'src/legacy/oldDailyMazeCore.ts', dailyCore);
+  commitAll(dir);
+  const result = check(dir);
+  assert.deepEqual(result.checked, []);
+  assert.equal(result.ok, true, JSON.stringify(result.findings));
+});
+
+test('probe F: a near-pure rename (small edit, git R9x) is still a move; a heavy rewrite is checked as new', () => {
+  const near = makeRepo(coreReuseConfig(), { 'src/legacy/oldDailyMazeCore.ts': legacyCopy });
+  renameInto(near, 'src/legacy/oldDailyMazeCore.ts', dailyCore);
+  fs.appendFileSync(path.join(near, dailyCore), '\n// moved into daily/\n');
+  commitAll(near);
+  assert.deepEqual(check(near).checked, []);
+
+  const rewritten = makeRepo(coreReuseConfig(), { 'src/legacy/oldDailyMazeCore.ts': legacyCopy });
+  renameInto(rewritten, 'src/legacy/oldDailyMazeCore.ts', dailyCore);
+  const lines = legacyCopy.split('\n');
+  const kept = lines.slice(0, Math.ceil(lines.length * 0.6)).join('\n');
+  fs.writeFileSync(path.join(rewritten, dailyCore), `${kept}\nexport const rewritten = 1;\n`); // git still pairs it (R5x-R8x), below the move threshold
+  commitAll(rewritten);
+  const result = check(rewritten);
+  assert.deepEqual(result.checked, [dailyCore]);
+});
+
+test('probe F: a rename out of the core, out of a non-watched folder, or onto a copy of a file kept in place is still checked', () => {
+  const fromCore = makeRepo(coreReuseConfig(), {});
+  renameInto(fromCore, 'src/maze/generator.ts', 'src/daily/generatorMoved.ts');
+  commitAll(fromCore);
+  assert.deepEqual(check(fromCore).checked, ['src/daily/generatorMoved.ts'], 'the core file moved OUT of the core paths');
+
+  const fromOutside = makeRepo(coreReuseConfig(), { 'misc/dailyMazeCore.ts': legacyCopy });
+  renameInto(fromOutside, 'misc/dailyMazeCore.ts', dailyCore);
+  commitAll(fromOutside);
+  assert.ok(check(fromOutside).findings.some((f) => f.file === dailyCore), 'source was never under watch');
+
+  const copied = makeRepo(coreReuseConfig(), { 'src/legacy/oldDailyMazeCore.ts': legacyCopy });
+  fs.mkdirSync(path.join(copied, 'src/daily'), { recursive: true });
+  fs.writeFileSync(path.join(copied, dailyCore), legacyCopy); // original stays: a genuine copy, git reports an add
+  commitAll(copied);
+  assert.deepEqual(check(copied).checked, [dailyCore]);
+});
+
+test('probe F: the incident replay still flags a genuine copy when a pure rename is in the same change', () => {
+  const dir = makeRepo(coreReuseConfig(), { 'src/legacy/unrelated.ts': unrelatedFiles[Object.keys(unrelatedFiles)[0]] });
+  renameInto(dir, 'src/legacy/unrelated.ts', 'src/stats/unrelated.ts');
+  write(dir, incidentFiles);
+  commitAll(dir);
+  const result = check(dir);
+  assert.ok(!result.checked.includes('src/stats/unrelated.ts'));
+  assert.ok(codesOf(result, dailyCore).includes('pattern-match'));
+  assert.ok(codesOf(result, dailyScreen).length > 0);
 });
