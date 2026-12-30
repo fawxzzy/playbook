@@ -103,6 +103,22 @@ test("usage errors exit 2", () => {
 // ---- dispatch hook ----
 const call = (type, prompt, tool = "Agent") => ({ tool_name: tool, cwd: tmp, tool_input: { subagent_type: type, prompt, description: "t" } });
 
+// A fake zac-words home: one transcript whose first line is WORDS typed as a user row, so a source can be SEALED against it (spec-brief.mjs save --where).
+const ZSID = "deadbeef-1111-4222-8333-444455556666";
+const zwhome = fs.mkdtempSync(path.join(tmp, "zwhome-"));
+fs.mkdirSync(path.join(zwhome, "projects", "C--proj"), { recursive: true });
+fs.writeFileSync(path.join(zwhome, "projects", "C--proj", ZSID + ".jsonl"), JSON.stringify({ type: "user", timestamp: "2026-12-30T00:00:00Z", message: { role: "user", content: WORDS } }) + "\n");
+const zwLib = require(path.join(CLAUDE, "scripts", "zac-words-lib.cjs"));
+const sealed = zwLib.sealSpec(WORDS, [`${ZSID.slice(0, 8)}:L1`], zwhome);
+const sealedSrc = sealed.ok ? write("sealed.md", sealed.text) : null;
+const withZw = (fn) => { const prev = process.env.ZAC_WORDS_HOME; process.env.ZAC_WORDS_HOME = zwhome; try { return fn(); } finally { if (prev === undefined) delete process.env.ZAC_WORDS_HOME; else process.env.ZAC_WORDS_HOME = prev; } };
+
+test("fixture: the fake zac-words home seals WORDS and the sealed source verifies", () => {
+  assert.equal(sealed.ok, true, JSON.stringify(sealed));
+  assert.equal(withZw(() => zwLib.specStatus(fs.readFileSync(sealedSrc, "utf8"))).state, "verified");
+  assert.equal(zwLib.specStatus(fs.readFileSync(src, "utf8")).state, "unreceipted");
+});
+
 test("hook: applies only to lane-worker / card-worker / reviewer", () => {
   assert.equal(gate.decide(call("Explore", "no block")).applies, false);
   assert.equal(gate.decide({ tool_name: "Bash", tool_input: { command: "ls" } }).applies, false);
@@ -122,12 +138,41 @@ test("hook: process output is a deny after the rollout date, a warn before, noth
   const deny = JSON.parse(run({ SPEC_BRIEF_GATE: "deny" }).stdout);
   assert.equal(deny.hookSpecificOutput.permissionDecision, "deny");
   assert.match(deny.hookSpecificOutput.permissionDecisionReason, /Spec \(verbatim\)/);
+  // The Fix line must name the receipt step: it said `save <lane> --text` with no --where for a day after save started refusing that (2026-12-30).
+  assert.match(deny.hookSpecificOutput.permissionDecisionReason, /--where <sid8>:L<line>/);
+  assert.match(deny.hookSpecificOutput.permissionDecisionReason, /--require-receipt/);
   const warn = JSON.parse(run({ SPEC_BRIEF_GATE: "warn" }).stdout);
   assert.equal(warn.hookSpecificOutput.permissionDecision, undefined);
   assert.match(warn.hookSpecificOutput.additionalContext, /WARN/);
   assert.equal(run({ SPEC_BRIEF_GATE: "off" }).stdout, "");
-  const passing = spawnSync(process.execPath, [hook], { input: JSON.stringify(call("lane-worker", brief())), encoding: "utf8", env: { ...process.env, SPEC_BRIEF_GATE_HOME: tmp, SPEC_BRIEF_GATE: "deny" } });
+  // The quiet path is a SEALED source (zac-words receipt verified against the transcript); an unreceipted one draws a NOTE (next test).
+  const passing = spawnSync(process.execPath, [hook], { input: JSON.stringify(call("lane-worker", brief({ src: sealedSrc }))), encoding: "utf8", env: { ...process.env, SPEC_BRIEF_GATE_HOME: tmp, ZAC_WORDS_HOME: zwhome, SPEC_BRIEF_GATE: "deny" } });
   assert.equal(passing.stdout, "");
+});
+
+test("hook: a passing brief whose Spec source has no zac-words receipt draws a NOTE, never a block, in every mode but off", () => {
+  const hook = path.join(CLAUDE, "hooks", "spec-brief-gate.cjs");
+  const run = (prompt, env = {}) => spawnSync(process.execPath, [hook], { input: JSON.stringify(call("lane-worker", prompt)), encoding: "utf8", env: { ...process.env, SPEC_BRIEF_GATE_HOME: tmp, ZAC_WORDS_HOME: zwhome, ...env } });
+  const d = withZw(() => gate.decide(call("lane-worker", brief())));
+  assert.equal(d.ok, true, "an unreceipted legacy source still passes");
+  assert.ok(d.notes.some((n) => /no zac-words receipt/.test(n)), JSON.stringify(d.notes));
+  for (const mode of ["deny", "warn"]) {
+    const r = run(brief(), { SPEC_BRIEF_GATE: mode });
+    const out = JSON.parse(r.stdout);
+    assert.equal(out.hookSpecificOutput.permissionDecision, undefined, `${mode}: a note must never carry a decision`);
+    assert.match(out.hookSpecificOutput.additionalContext, /NOTE \(spec-brief-gate, never blocks/);
+    assert.match(out.hookSpecificOutput.additionalContext, /--where <sid8>:L<line>/);
+    assert.match(out.hookSpecificOutput.additionalContext, /UNVERIFIED/);
+  }
+  assert.equal(run(brief(), { SPEC_BRIEF_GATE: "off" }).stdout, "");
+  const quiet = withZw(() => gate.decide(call("lane-worker", brief({ src: sealedSrc }))));
+  assert.equal(quiet.ok, true);
+  assert.deepEqual(quiet.notes, []);
+  // Editing a sealed source after it was verified is a block, not a note (the seal re-reads the transcript and the body hash).
+  const tamperedSrc = write("sealed-tampered.md", sealed.text + "Also add a purple button.\n");
+  const t = withZw(() => gate.decide(call("lane-worker", brief({ src: tamperedSrc }))));
+  assert.equal(t.ok, false);
+  assert.match(t.problems.join(" "), /no longer matches Zac's typed words/);
 });
 
 test("hook: mode defaults to warn before the deny date and deny on or after it; bad stdin never blocks", () => {

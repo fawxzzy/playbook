@@ -11,8 +11,8 @@
     {
       "path": "scripts/zac-words-lib.cjs",
       "role": "script",
-      "sha256": "d2b3c20cab9d3f087bdb14968382d0bc7688aa43081fc74fdc5dca3c845dbff5",
-      "bytes": 14193
+      "sha256": "1eb21c754c785287b2cfd7557c1a8221cad4b6f30b4a84bbae10dc61198377c0",
+      "bytes": 14969
     },
     {
       "path": "scripts/zac-words.mjs",
@@ -37,22 +37,22 @@
     {
       "path": "scripts/tests/zac-words.test.mjs",
       "role": "test",
-      "sha256": "fe746c2010d1812543199b13cc53c8af3059247344373f7b6c873fa1e12aa045",
-      "bytes": 17459,
+      "sha256": "0172addcac9cc86fde1dd38781528de2a6dfa01b4fd7f29e2663ef3f6aa4d652",
+      "bytes": 19579,
       "note": "install-side test: needs settings.json, the agent briefs and the real ~/.claude layout"
     },
     {
       "path": "scripts/tests/spec-brief.test.mjs",
       "role": "test",
-      "sha256": "6a11f8eb82d158ad1010e422dac3d2d5ee978de1035d30e4ed64495711cd9b1a",
-      "bytes": 10902,
+      "sha256": "a0cce191e531af385defff47919e101825fdb06a628b7277343cf7dd3440ad40",
+      "bytes": 14578,
       "note": "install-side test: needs the real ~/.claude layout"
     },
     {
       "path": "skills/zac-words/SKILL.md",
       "role": "skill",
-      "sha256": "d09b40a1785e9c6ab43bf022232c870e223cc7059f4c49cdf03886114978d32b",
-      "bytes": 4119
+      "sha256": "5f30ed29661863562a2fe475f336bfc384bf437b66be3d4dcc0f7a8856c7db19",
+      "bytes": 4861
     }
   ]
 }

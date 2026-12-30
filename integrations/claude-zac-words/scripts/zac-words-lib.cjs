@@ -60,6 +60,14 @@ function rowsOf(file) {
       continue;
     }
     if (r.type === "queue-operation" && r.operation === "enqueue" && typeof r.content === "string" && !SYNTH.test(r.content)) { out.push({ line: i + 1, ts: r.timestamp || "", text: r.content, kind: "typed" }); continue; }
+    // A message he typed WHILE a turn was running (often from the phone connector) is delivered as an attachment row, not a user row,
+    // and its queue-operation row is a `remove`. Only origin.kind "human" is his; "peer" (subagent hand-backs) and "task-notification" are not.
+    // Gap found 2026-12-30 (af499681:L1553): the Finance icon-v2 spec could not be cited, so it was saved without a receipt.
+    if (r.type === "attachment" && r.attachment && r.attachment.type === "queued_command") {
+      const a = r.attachment, p = typeof a.prompt === "string" ? a.prompt : textOf(a.prompt);
+      if (a.origin && a.origin.kind === "human" && p && !SYNTH.test(p)) out.push({ line: i + 1, ts: a.timestamp || r.timestamp || "", text: p, kind: "typed" });
+      continue;
+    }
     if (r.type !== "user" || r.isMeta || r.isSidechain || !r.message || r.message.role !== "user") continue;
     const c = r.message.content;
     if (isResultOnly(c)) {
