@@ -22,6 +22,13 @@ Rule (2026-12-28): a note records value or a decision only: WHAT changed, WHY (t
 - Decision: log every card at both ends in `state/cards.jsonl`; treat no answer as not-a-decision (re-ask in text, park the item); announce a card still open when he next types, then abandon it; record a click as a card answer. The early close itself is not reproducible from the logs and is reported as unproven, not as fixed.
 - Failure Mode: a hook can only log what the harness hands it, so a card that never reaches PostToolUse (session killed, harness crash) is seen only as a stale open card on the next prompt or session start in the same folder; sdk-cli sessions and `/clear` do not reload settings hooks.
 
+## 2026-12-30 - a dead helper resumes where it stopped
+
+- WHAT: `integrations/claude-helper-checkpoint/` (hook, CLI, skill, install-side tests, manifest) and `docs/HELPER_CHECKPOINT.md`; checkpoint lines in the lane-worker, reviewer and project-batch briefs.
+- WHY: finding 4 of the 2026-12-30 review: helpers died or ran out of context with their progress only in their own context, so the parent redid the lane or waited (Mazer logo worker, Finance card helper, Mazer server helper 90 minutes without progress).
+- Decision: record every helper from its first tool call (files, commands, commits, PRs, notes filed with `helper-checkpoint.mjs note`); name a helper silent for 30 minutes or ended with no report at the parent's next prompt; resume from the record, never from zero.
+- Failure Mode: a helper's report can arrive as a `SubagentHandback` tool call, so an empty `last_assistant_message` alone is not 'no report' (found by a live probe; the first version false-alarmed on every helper). The open-work gate still trusts a running helper for 90 minutes: follow-up is to consult the checkpoints there.
+
 ## 2026-12-30 - sessions post to the owner on finish, need and an hour of quiet
 
 - WHAT: `integrations/claude-session-post/` (Stop gate, lib, CLI, skill, tests, manifest) and a quiet rule in the open-work wake module; `docs/SESSION_POST.md`. One `PushNotification` line per event: all items done, an item parked for the owner, 60 minutes idle with unfinished work. `scripts/claude-vendor-parity.mjs` is the shared parity core; the open-work and session-post parity scripts are thin wrappers.

@@ -19,3 +19,5 @@ integrations/claude-session-post/** -text
 integrations/claude-zac-words/** -text
 # card-log vendored copy: same rule, bytes must match MANIFEST.json
 integrations/claude-card-log/** -text
+# helper-checkpoint vendored copy: same rule, bytes must match MANIFEST.json
+integrations/claude-helper-checkpoint/** -text

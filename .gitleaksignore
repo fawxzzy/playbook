@@ -1,0 +1,2 @@
+# Fake token fixture in the helper-checkpoint redaction test, changed to a low-entropy value in the next commit (PR 161). Fingerprint of the first commit only.
+2a44726d31931b5be9f8dd4519982a2fc639cede:integrations/claude-helper-checkpoint/scripts/tests/helper-checkpoint.test.mjs:generic-api-key:309
