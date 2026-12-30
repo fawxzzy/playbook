@@ -40,11 +40,30 @@ function responseText(r) {
 }
 /** Pairs `"question"="answer"` from a card result; [] when the card came back without an answer (declined, closed, interrupted). */
 function parseAnswers(text) {
-  const out = [], re = /"([^"]*)"="([^"]*)"/g;
-  let m;
-  while ((m = re.exec(String(text || "")))) out.push({ question: m[1], answer: m[2] });
+  // Answers may contain double quotes ("Yes, but "later" ok"), so split on the `"="` separators, not on quote pairs (review F1 P2).
+  const t = String(text || ""), seps = [];
+  for (let i = t.indexOf('"="'); i >= 0; i = t.indexOf('"="', i + 3)) seps.push(i);
+  if (!seps.length) return [];
+  const out = [];
+  let qStart = t.indexOf('"') + 1;
+  for (let k = 0; k < seps.length; k++) {
+    const aStart = seps[k] + 3;
+    let aEnd;
+    if (k + 1 < seps.length) {
+      const b2 = t.lastIndexOf('", "', seps[k + 1]);
+      aEnd = b2 >= aStart ? b2 : seps[k + 1] - 1;
+      out.push({ question: t.slice(qStart, seps[k]), answer: t.slice(aStart, aEnd) });
+      qStart = (b2 >= aStart ? b2 + 4 : seps[k + 1]);
+    } else {
+      const tail = t.slice(aStart);
+      const m = /"(?=\.(?:\s|$)|\s*$)(?![\s\S]*"(?=\.(?:\s|$)|\s*$))/.exec(tail);
+      const stop = m ? m.index : tail.lastIndexOf('"');
+      out.push({ question: t.slice(qStart, seps[k]), answer: tail.slice(0, stop >= 0 ? stop : tail.length) });
+    }
+  }
   return out;
 }
+const DECLINE = /declin|dismiss|cancel|reject|interrupt|no answer|did not answer|skipp/i;
 const age = (ms) => (ms >= 3_600_000 ? Math.round(ms / 360_000) / 10 + " h" : Math.max(1, Math.round(ms / 60_000)) + " min");
 
 /** Pure: input -> { log rows, output text } for one hook call and the state it changes. Returns {rows, out, state}. */
@@ -63,9 +82,9 @@ function handle(input, now = Date.now()) {
     const text = responseText(input.tool_response), pairs = parseAnswers(text), elapsedMs = card ? now - card.ms : null;
     const labels = new Set(((card && card.questions) || []).flatMap((q) => q.options));
     const answers = pairs.map((p) => ({ question: short(p.question, 200), answer: short(p.answer, 400), freeText: !labels.has(p.answer) }));
-    const status = pairs.length ? "answered" : "unanswered";
+    const status = pairs.length ? "answered" : (String(text || "").trim() && !DECLINE.test(text) ? "unparsed" : "unanswered");   // unparsed = text arrived in a shape we do not know: keep it, never call it a yes
     const slow = elapsedMs != null && elapsedMs > SLOW_MS;
-    rows.push({ kind: "answer", sid: sid8(sid), id, status, source: "card", elapsedMs, slow, answers, shape: pairs.length ? "" : short(text, 120) });
+    rows.push({ kind: "answer", sid: sid8(sid), id, status, source: "card", elapsedMs, slow, answers, raw: short(text, 400), shape: pairs.length ? "" : short(text, 120) });
     if (card) delete st.open[id];
     if (status === "unanswered") out = ctx("PostToolUse", "CARD GOT NO ANSWER (" + (short(text, 120) || "empty result") + "). His words did not arrive. Do not pick a default and do not say he chose anything. Re-ask the exact question in plain text (he can type it), park the item for him: `open-work.mjs park <id> --need \"answer: <the question>\"`. Logged in state/cards.jsonl.");
     else if (slow) out = ctx("PostToolUse", "CARD ANSWERED after " + age(elapsedMs) + ". Record it as a card answer (not his typed words) with `zac-words.mjs cite --quote \"<answer>\" --where card:<sid>`; check nothing moved on while it was open.");

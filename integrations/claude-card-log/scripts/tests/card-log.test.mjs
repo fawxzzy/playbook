@@ -162,3 +162,35 @@ test("CLI: show lists answered, unanswered and stale cards; open lists what is s
   assert.match(cli("on").stdout, /ON/);
   assert.equal(cli("bogus").status, 2);
 });
+
+// Table of real and plausible AskUserQuestion result shapes (review F1 P2): an answer with quotes in it must survive whole.
+const SHAPES = [
+  ["plain", 'User has answered your questions: "Ship?"="Yes". You can now continue.', [["Ship?", "Yes"]]],
+  ["embedded quote", 'User has answered your questions: "Ship?"="Yes, but "later" ok". You can now continue.', [["Ship?", 'Yes, but "later" ok']]],
+  ["two questions", 'User has answered your questions: "A?"="one", "B?"="two". You can now continue.', [["A?", "one"], ["B?", "two"]]],
+  ["two questions, quote in first", 'User has answered your questions: "A?"="say "hi" now", "B?"="two". You can now continue.', [["A?", 'say "hi" now'], ["B?", "two"]]],
+  ["decline", "User declined to answer questions", []],
+  ["empty", "", []],
+];
+for (const [name, text, want] of SHAPES) {
+  test(`parseAnswers shape: ${name}`, () => {
+    assert.deepEqual(lib.parseAnswers(text).map((a) => [a.question, a.answer]), want);
+  });
+}
+
+test("a response in an unknown shape is 'unparsed' (kept, never a yes), a decline stays 'unanswered', and every answer row keeps raw text (review F1 P2)", () => {
+  const h = mkHome();
+  run(h, { hook_event_name: "PreToolUse", tool_name: "AskUserQuestion", session_id: SID, tool_use_id: "tu1", tool_input: { questions: [{ question: "Q?", options: [{ label: "A" }] }] } });
+  run(h, { hook_event_name: "PostToolUse", tool_name: "AskUserQuestion", session_id: SID, tool_use_id: "tu1", tool_response: { answers: { "Q?": "A" } } });
+  run(h, { hook_event_name: "PreToolUse", tool_name: "AskUserQuestion", session_id: SID, tool_use_id: "tu2", tool_input: { questions: [{ question: "Q?", options: [{ label: "A" }] }] } });
+  run(h, { hook_event_name: "PostToolUse", tool_name: "AskUserQuestion", session_id: SID, tool_use_id: "tu2", tool_response: "User declined to answer questions" });
+  run(h, { hook_event_name: "PreToolUse", tool_name: "AskUserQuestion", session_id: SID, tool_use_id: "tu3", tool_input: { questions: [{ question: "Ship?", options: [{ label: "Yes" }] }] } });
+  run(h, { hook_event_name: "PostToolUse", tool_name: "AskUserQuestion", session_id: SID, tool_use_id: "tu3", tool_response: 'User has answered your questions: "Ship?"="Yes, but "later" ok". You can now continue.' });
+  const a = rows(h).filter((r) => r.kind === "answer");
+  assert.equal(a[0].status, "unparsed");
+  assert.match(a[0].shape, /answers/);
+  assert.equal(a[1].status, "unanswered");
+  assert.equal(a[2].status, "answered");
+  assert.equal(a[2].answers[0].answer, 'Yes, but "later" ok');
+  assert.match(a[2].raw, /later/);
+});

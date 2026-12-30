@@ -5,8 +5,8 @@
     {
       "path": "hooks/card-log.cjs",
       "role": "hook",
-      "sha256": "e378ee43d5a395322e82b61b8bdcaf183e5c5ad8c0e9df27aae38c82d21b48a6",
-      "bytes": 8788,
+      "sha256": "4fe40a99a9295e60a5df7ae6ca997fd8a817fbb12201fb3c58d2792b87598b6b",
+      "bytes": 9923,
       "note": "PreToolUse/PostToolUse AskUserQuestion, Notification, UserPromptSubmit, SessionStart"
     },
     {
@@ -18,8 +18,8 @@
     {
       "path": "scripts/tests/card-log.test.mjs",
       "role": "test",
-      "sha256": "46b97b4f9e6b2a9829624a87a608116950920dcbe08186f4f31d8276cb3fbecc",
-      "bytes": 10070,
+      "sha256": "64af838756e780b2f7583adf68ef7036da12729b08e19c7cf9e22ac4885a813c",
+      "bytes": 12654,
       "note": "install-side test: needs settings.json and the real ~/.claude layout"
     },
     {
