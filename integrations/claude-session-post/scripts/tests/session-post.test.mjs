@@ -127,7 +127,14 @@ test("REAL 2026-12-30 shape: a PushNotification whose result says it was not sen
   assert.match(v.reason, /did NOT go out/); assert.match(v.reason, /ledger\.mjs add needs/); assert.match(v.reason, /--via ledger-only/); assert.match(v.reason, /mobile push/);
   const st = P.empty("fin"); st.blocked[v.keys[0]] = NOW;
   const again = P.decide(stopIn("fin", tp), rec, st);
-  assert.equal(again.why, "already-asked"); assert.match(again.undelivered, /disabled/); // allowed after one block, the failure stays in the log
+  assert.equal(again.action, "block"); assert.equal(again.retry, true); assert.match(again.reason, /did NOT go out/); // the push failed AFTER the first block: exactly one retry block
+  st.retried = { [v.keys[0]]: NOW };
+  const third = P.decide(stopIn("fin", tp), rec, st);
+  assert.equal(third.why, "already-asked"); assert.match(third.undelivered, /disabled/); // never a third block; the failure stays in the log
+  const okTurn = transcript(user("go"), push(), pushOk(), say("done"));
+  assert.equal(P.decide(stopIn("fin", okTurn), rec, st).why, "posted-in-turn", "a push that then went out needs no retry");
+  const noPush = transcript(user("go"), say("done"));
+  assert.equal(P.decide(stopIn("fin", noPush), rec, { ...P.empty("fin"), blocked: { [v.keys[0]]: NOW } }).why, "already-asked", "no push at all after the first block: no retry (only a FAILED push earns one)");
 });
 
 test("a post counts only on success: is_error, a push with no result, and a mark that exited non-zero do not; a mark that exited 0 does", () => {
@@ -184,10 +191,12 @@ test("hook end to end with the REAL failing result: block once naming the failur
   const tp = transcript(user("go"), push(), res("p", PUSH_DISABLED), say("[Finance] done"));
   const o = JSON.parse(runGate(stopIn(sid, tp)).stdout);
   assert.equal(o.decision, "block"); assert.match(o.reason, /did NOT go out/);
-  assert.equal(runGate(stopIn(sid, tp)).stdout, "", "one block per event key");
+  const o2 = JSON.parse(runGate(stopIn(sid, tp)).stdout);
+  assert.equal(o2.decision, "block"); assert.match(o2.reason, /ledger-only/, "the failed push after the first block earns ONE retry block");
+  assert.equal(runGate(stopIn(sid, tp)).stdout, "", "then never a third");
   const rows = fs.readFileSync(path.join(h, "state", "session-post.jsonl"), "utf8").trim().split("\n").map((l) => JSON.parse(l));
-  assert.deepEqual(rows.map((r) => r.decision), ["block", "allow"]);
-  assert.match(rows[0].undelivered, /not sent/); assert.match(rows[1].undelivered, /not sent/);
+  assert.deepEqual(rows.map((r) => r.decision), ["block", "block", "allow"]);
+  assert.match(rows[0].undelivered, /not sent/); assert.match(rows[1].undelivered, /not sent/); assert.match(rows[2].undelivered, /not sent/);
   assert.equal(P.load(sid).posted.length, 0, "an undelivered push is never recorded as posted");
 });
 
@@ -219,4 +228,16 @@ test("settings.json registers the gate beside open-work-gate (a built hook that 
   const cmds = (s.hooks?.Stop ?? []).flatMap((g) => (g.hooks ?? []).map((h) => h.command));
   assert.ok(cmds.some((c) => /open-work-gate\.cjs/.test(c)), "open-work-gate present");
   assert.ok(cmds.some((c) => /session-post-gate\.cjs/.test(c)), "session-post-gate registered in settings.json Stop");
+});
+
+test("delivered flag: a ledger-only or failed-push mark is recorded delivered:false, a PushNotification mark delivered:true (the quiet clock still counts both)", () => {
+  tmpHome();
+  const sid = "dlv00000-1";
+  W.save(finish(mkRec(sid, ["a"])));
+  P.markPosted(sid, ["k1"], "quiet", "ledger-only");
+  P.markPosted(sid, ["k2"], "quiet", "PushNotification not sent (mobile push disabled)");
+  P.markPosted(sid, ["k3"], "quiet", "PushNotification");
+  P.markPosted(sid, ["k4"], "finish", "cli");
+  const by = Object.fromEntries(P.load(sid).posted.map((p) => [p.key, p.delivered]));
+  assert.deepEqual(by, { k1: false, k2: false, k3: true, k4: true });
 });

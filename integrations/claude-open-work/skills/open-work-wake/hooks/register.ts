@@ -226,8 +226,12 @@ export function buildQuietPrompt(idleMin: number, rec: OpenWorkRecord): string {
   const open = openItems(rec).map(i => `${i.id}: ${oneLine(i.text, 60)}`)
   const parked = parkedItems(rec).map(i => `${i.id}: ${oneLine(i.need || i.text, 60)}`)
   const bits = [open.length ? `${open.length} open (${open.join('; ')})` : '', parked.length ? `${parked.length} parked for Zac (${parked.join('; ')})` : ''].filter(Boolean).join(', ')
-  const text = `[session-post] You have been quiet ${idleMin} min with work unfinished: ${bits}. Zac does not know where this stands. Call PushNotification ONCE (load it with ToolSearch "select:PushNotification" if needed; one line under 200 characters leading with what he must do, else what you are doing and what you wait on), run \`node ~/.claude/scripts/session-post.mjs mark --event quiet\`, then keep working the open items; do not reply with a status.`
-  return text.length > PROMPT_MAX ? text.slice(0, PROMPT_MAX - 1) + '…' : text
+  // The instructions are the part that must survive the cap: trim the item list, never the tail.
+  const head = `[session-post] You have been quiet ${idleMin} min with work unfinished: `
+  const tail = `. Zac does not know where this stands. Call PushNotification ONCE (load it with ToolSearch "select:PushNotification" if needed; one line under 200 characters leading with what he must do, else what you are doing and what you wait on), then record it: if it went out, run \`node ~/.claude/scripts/session-post.mjs mark --event quiet --via PushNotification\`; if it says not sent or disabled, or the tool is missing, run \`node ~/.claude/scripts/ledger.mjs add needs "<the line>"\` and then \`node ~/.claude/scripts/session-post.mjs mark --event quiet --via ledger-only\` (recorded as not delivered). Then keep working the open items; do not reply with a status.`
+  const room = Math.max(40, PROMPT_MAX - head.length - tail.length)
+  const list = bits.length > room ? bits.slice(0, room - 1) + '…' : bits
+  return head + list + tail
 }
 
 // ---- module state (one process = one session) ----

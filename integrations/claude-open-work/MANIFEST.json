@@ -60,15 +60,15 @@
     {
       "path": "skills/open-work-wake/hooks/register.ts",
       "role": "wake",
-      "sha256": "e7c27cfeb8d476ad83d4f9a03a667ab0febdc8a5d2ea278626d800c2287180f4",
-      "bytes": 23059,
+      "sha256": "fe613b4463ac69ebcb916fa6edabe0a0bc4a8ecd150cfdd7e38d02c0b22ebed5",
+      "bytes": 23554,
       "machineLocal": true
     },
     {
       "path": "skills/open-work-wake/hooks/register.test.ts",
       "role": "wake-test",
-      "sha256": "7936b85d01064c9a7cf0c68969b874df8addc1dd5d68ff4dc8ec39bee4a3905a",
-      "bytes": 30583,
+      "sha256": "66c87c0e99b9bd79ebd42275cca0235a0b3a95d443d6572f58ab77e39443dd1f",
+      "bytes": 31050,
       "machineLocal": true
     }
   ]

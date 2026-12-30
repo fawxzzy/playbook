@@ -456,9 +456,16 @@ describe('quiet helpers', () => {
     expect(p).toContain('i1: item 1')
     expect(p).toContain('parked for Zac (i2: Zac decides)')
     expect(p).toContain('PushNotification')
-    expect(p).toContain('session-post.mjs mark --event quiet')
+    expect(p).toContain('session-post.mjs mark --event quiet --via PushNotification')
+    // a push that did not go out is recorded as NOT delivered, with the ledger line he can see (review 2026-12-30 P2-2)
+    expect(p).toContain('ledger.mjs add needs')
+    expect(p).toContain('session-post.mjs mark --event quiet --via ledger-only')
     const many = rec(Array.from({ length: 40 }, () => 'open' as const))
-    expect(buildQuietPrompt(90, many).length).toBeLessThanOrEqual(PROMPT_MAX)
+    const capped = buildQuietPrompt(90, many)
+    expect(capped.length).toBeLessThanOrEqual(PROMPT_MAX)
+    // the cap trims the item list, never the instructions
+    expect(capped).toContain('--via ledger-only')
+    expect(capped).toContain('do not reply with a status')
   })
 })
 

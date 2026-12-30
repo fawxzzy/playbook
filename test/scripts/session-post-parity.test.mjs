@@ -233,7 +233,7 @@ test('a PushNotification call in the turn satisfies the gate and is logged as po
   }
 });
 
-test('REPLAY 2026-12-30 owner machine: the push tool answers "Push not sent - mobile push is disabled" -> not a post: block once with the ledger fallback, log undelivered, record nothing as posted', () => {
+test('REPLAY 2026-12-30 owner machine: the push tool answers "Push not sent - mobile push is disabled" -> not a post: block, ONE retry block, then never a third; log undelivered, record nothing as posted', () => {
   const home = install();
   try {
     const L = openWorkLib(home);
@@ -243,9 +243,11 @@ test('REPLAY 2026-12-30 owner machine: the push tool answers "Push not sent - mo
     assert.equal(first.decision, 'block');
     assert.match(first.reason, /did NOT go out/);
     assert.match(first.reason, /--via ledger-only/);
-    assert.equal(runGate(home, stopIn(file)).stdout, '', 'one block per event key: the failed push never loops the session');
+    const retry = JSON.parse(runGate(home, stopIn(file)).stdout);
+    assert.equal(retry.decision, 'block', 'the push failed after the first block: exactly one retry block');
+    assert.equal(runGate(home, stopIn(file)).stdout, '', 'never a third block: the failed push cannot loop the session');
     const rows = fs.readFileSync(path.join(home, 'state', 'session-post.jsonl'), 'utf8').trim().split('\n').map((line) => JSON.parse(line));
-    assert.deepEqual(rows.map((r) => r.decision), ['block', 'allow']);
+    assert.deepEqual(rows.map((r) => r.decision), ['block', 'block', 'allow']);
     assert.match(rows[0].undelivered, /not sent/);
     assert.equal(rows.some((r) => r.decision === 'posted'), false, 'a failed push is never logged as posted');
   } finally {

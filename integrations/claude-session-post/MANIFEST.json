@@ -5,14 +5,14 @@
     {
       "path": "hooks/session-post-gate.cjs",
       "role": "stop-hook",
-      "sha256": "629a994b42cbafd5d7141d302d508396ce9f7dff70578cbeafae04effc799600",
-      "bytes": 3054
+      "sha256": "eca04054558bb50e6647ffaa58f09512ba8d230ae8d1048e9d4ff5d6e12c46b3",
+      "bytes": 3131
     },
     {
       "path": "scripts/session-post-lib.cjs",
       "role": "script",
-      "sha256": "2589f156e6fa9da9663de30258c7ea5cecd804e5d2a0595094920013a33e586f",
-      "bytes": 13337
+      "sha256": "ed15e64c7f7e4507bd6af9a322a6f1e56c1bc45f2790e5e5c412af935642e7ea",
+      "bytes": 14511
     },
     {
       "path": "scripts/session-post.mjs",
@@ -23,15 +23,15 @@
     {
       "path": "scripts/tests/session-post.test.mjs",
       "role": "test",
-      "sha256": "c145d93b6160a2697a894156bbd288dd7faed778c4d6f2b4cb0fcdf0a7ebabec",
-      "bytes": 15504,
+      "sha256": "bff7fccf7749a4c30ce22172452ee545eba986060f1b0d110290e474b0ff1170",
+      "bytes": 17141,
       "note": "install-side test: needs scripts/open-work-lib.cjs, settings.json and the wake mod under the real ~/.claude layout"
     },
     {
       "path": "skills/session-post/SKILL.md",
       "role": "skill",
-      "sha256": "e4507bff08d9ba5289f48328d2c35685d79caa3dbb7d05859e931be92ddd1b14",
-      "bytes": 4300
+      "sha256": "b1dcfe3e2da2aecb6b21d53f4d49a616cfef2688afffea6135181ff0d8ab1f64",
+      "bytes": 4740
     }
   ]
 }

@@ -11,7 +11,8 @@
 //   quiet  : QUIET_MS with unfinished work and neither a real owner prompt nor a post in that time (decided by the wake mod,
 //            skills/open-work-wake/hooks/register.ts quietDecide(): the ONE copy of that rule; the mod submits the prompt, this
 //            lib owns the post state it reads).
-// The Stop hook (hooks/session-post-gate.cjs) blocks a final reply ONCE per event key when no SUCCESSFUL post exists in the current
+// The Stop hook (hooks/session-post-gate.cjs) blocks a final reply ONCE per event key (plus ONE retry block, only when the push
+// that followed the first block failed, so a dead push channel still ends in the ledger line) when no SUCCESSFUL post exists in the current
 // turn: a PushNotification tool call whose result is not an error and does not say "not sent"/"disabled" (this machine's real
 // result is "Push not sent - mobile push is disabled in /config."), or a `session-post.mjs mark` call that exited 0.
 // State: <home>/state/session-post/<session id>.json = { v:1, sid, posted:[{key,event,at,via}], blocked:{key:ts}, updated }.
@@ -26,7 +27,7 @@ const QUIET_MS = 60 * 60_000;            // a session with unfinished work and n
 const TAIL_BYTES = 700_000;              // transcript tail scanned for a post in the current turn
 const KEEP_POSTED = 40;
 const FINISH_FRESH_MS = 3 * 3600_000;    // a finish older than this is history, not news (no surprise block on an unrelated reply)
-const BLOCK_TTL_MS = 6 * 3600_000;       // one block per event key; after this long the same key may block once more
+const BLOCK_TTL_MS = 6 * 3600_000;       // one block per event key, plus ONE retry block when the push then failed; after this long the key starts over
 const TOOL = "PushNotification";
 
 const home = W.home;
@@ -158,9 +159,13 @@ function decide(input, rec, st, t = now()) {
   const turn = postInTurn(input && input.transcript_path);
   if (turn.unreadable) return { action: "allow", why: "no-transcript", keys: todo.map((d) => d.key) };   // cannot prove a post either way: fail open, never block on a guess
   if (turn.found) return { action: "allow", why: "posted-in-turn", satisfied: todo.map((d) => d.key), events: todo.map((d) => d.event) };
-  const fresh = todo.filter((d) => !(st.blocked[d.key] && t - st.blocked[d.key] < BLOCK_TTL_MS));
-  if (!fresh.length) return { action: "allow", why: "already-asked", keys: todo.map((d) => d.key), ...(turn.failed ? { undelivered: turn.failed } : {}) };
-  return { action: "block", why: fresh.map((d) => d.event).join("+"), keys: fresh.map((d) => d.key), reason: reasonText(fresh, turn.failed), ...(turn.failed ? { undelivered: turn.failed } : {}) };
+  const recent = (m, k) => m && m[k] && t - m[k] < BLOCK_TTL_MS;
+  const fresh = todo.filter((d) => !recent(st.blocked, d.key));
+  if (fresh.length) return { action: "block", why: fresh.map((d) => d.event).join("+"), keys: fresh.map((d) => d.key), reason: reasonText(fresh, turn.failed), ...(turn.failed ? { undelivered: turn.failed } : {}) };
+  // Asked once already. A push that then FAILED gets exactly one more block (the failure text + the ledger fallback); never a third.
+  const retry = turn.failed ? todo.filter((d) => !recent(st.retried, d.key)) : [];
+  if (retry.length) return { action: "block", retry: true, why: "retry:" + retry.map((d) => d.event).join("+"), keys: retry.map((d) => d.key), reason: reasonText(retry, turn.failed), undelivered: turn.failed };
+  return { action: "allow", why: "already-asked", keys: todo.map((d) => d.key), ...(turn.failed ? { undelivered: turn.failed } : {}) };
 }
 function reasonText(due, failed) {
   const lines = due.map((d) => `- ${d.event}: ${d.text}`);
@@ -176,17 +181,21 @@ function reasonText(due, failed) {
   return ["[session-post] The owner has not been told, and he is not watching this session:", ...lines, ...tail].join("\n");
 }
 /** Record that these keys were handled (posted in turn, or marked by hand). */
+const UNDELIVERED_VIA = /ledger-only|not sent|disabled|failed|undelivered|denied|unavailable/i;   // a post that only reached the ledger, or whose push did not go out
+/** delivered:false = recorded (so the gate and the quiet clock treat him as handled) but it never reached his phone. */
+const isDelivered = (via) => !UNDELIVERED_VIA.test(String(via || ""));
 function markPosted(sid, keys, event, via) {
   const st = load(sid) || empty(sid);
   const at = iso();
-  for (const key of keys) if (!st.posted.some((p) => p.key === key)) st.posted.push({ key, event, at, via });
+  for (const key of keys) if (!st.posted.some((p) => p.key === key)) st.posted.push({ key, event, at, via, delivered: isDelivered(via) });
   return save(st);
 }
-function markBlocked(sid, keys) {
+function markBlocked(sid, keys, retry = false) {
   const st = load(sid) || empty(sid);
   const t = now();
-  for (const k of keys) st.blocked[k] = t;
-  for (const k of Object.keys(st.blocked)) if (t - st.blocked[k] > BLOCK_TTL_MS * 4) delete st.blocked[k];
+  const m = retry ? (st.retried = st.retried && typeof st.retried === "object" ? st.retried : {}) : st.blocked;
+  for (const k of keys) m[k] = t;
+  for (const mm of [st.blocked, st.retried || {}]) for (const k of Object.keys(mm)) if (t - mm[k] > BLOCK_TTL_MS * 4) delete mm[k];
   return save(st);
 }
 /** Manual post (CLI): record one key per event currently due, plus a free-standing quiet/other entry when none is due. */
@@ -199,4 +208,4 @@ function mark(sid, event, via, rec) {
 // The quiet rule lives in ONE place: skills/open-work-wake/hooks/register.ts quietDecide() (it needs the wake mod's clock and prompt box).
 // QUIET_MS here is only the shared number; a drift test keeps it equal to the mod's.
 
-module.exports = { QUIET_MS, TOOL, home, dirOf, fileOf, logFile, switchedOff, load, empty, save, log, eventsDue, postInTurn, isRealPrompt, decide, reasonText, markPosted, markBlocked, mark };
+module.exports = { QUIET_MS, TOOL, home, dirOf, fileOf, logFile, switchedOff, load, empty, save, log, eventsDue, postInTurn, isRealPrompt, decide, reasonText, markPosted, markBlocked, mark, isDelivered };
