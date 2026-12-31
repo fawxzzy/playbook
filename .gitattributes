@@ -23,3 +23,5 @@ integrations/claude-card-log/** -text
 integrations/claude-helper-checkpoint/** -text
 # phone-preview-gate vendored copy: same rule, bytes must match MANIFEST.json
 integrations/claude-phone-preview-gate/** -text
+# brand-kit vendored copy: same rule, bytes must match MANIFEST.json
+integrations/claude-brand-kit/** -text
