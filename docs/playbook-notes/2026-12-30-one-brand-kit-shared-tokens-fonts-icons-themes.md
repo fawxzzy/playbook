@@ -1,0 +1,29 @@
+# One brand kit: shared tokens, fonts, fox icons and themes that every app pulls from
+
+Source: Zac, 2026-12-30: "One brand kit: one shared set of tokens, fonts, fox icon files (black/grey, neon lime) and themes that every app pulls from. Build on the themes Finance is already putting in the shared kit." Companion to new-app-setup lessons 15 to 19, 37 and 41 (gates G15 to G19, G37, G41); proposed gate G44.
+
+## WHAT happened
+Failure Mode: each app holds its own copy of the brand. The shared kit `fawxzzy-app-kit` (origin/main `99dbb71`, tag `v0.1.0`) ships colour tokens (sage accent `174 203 169`) and font tokens that name Geist, but no font file, no icon and no lime. The neon lime accent, the measured palette and the icon pipeline exist only inside Finance (origin/main `b4268de`: `src/styles/brand.css`, `scripts/brand.mjs`, `docs/BRAND.md`). The fox icon sources live in the app repos (Finance icon v2 sha256 `f8f48ea6...ec8d92`, Mazer fox-and-M sha256 `c7c1d89d...608d59`), and FawxzzyWeb holds copies of both. The kit-side fonts and the five design files (`ledger vault paper mono bold`) exist only in an unmerged, unpushed kit branch (`preview/i36-app-menu` @ `9bf2caa`). A brand change today is a hunt through every repo; lesson 37 already recorded the old mint colour surviving in five or more files.
+
+## WHY (the first wrong assumption)
+First wrong assumption: "the brand is a design decision, so each app records its own values in its own files." Values typed into app files are copies; the setup gates (G15 to G19, G37) make each app's own source consistent with itself but nothing makes the apps consistent with each other, and nothing stops an app from writing a kit value by hand. A second assumption: "the check can wait until the kit has fonts, icons and lime." The check reads what the kit owns, so it can run now and tighten by itself.
+
+## Rule
+There is one brand kit and it lives in `fawxzzy-app-kit`: colour tokens (dark and light, black/grey neutrals and the neon lime accent), font families and the files that serve them, fox icon source files, themes. Each value is measured once from a pinned source file (path and sha256 recorded) and nobody types it again. An app pulls the kit at a pinned tag and uses tokens (`rgb(var(--fx-accent))`, `var(--fx-font-sans)`); it never writes a kit colour or font family, never declares `@font-face` for a kit family, never keeps a byte copy of a kit font or icon source. Consumers that cannot import read the kit's `brand/brand-kit.json`. A brand change is made in the kit first, then each app bumps its pin, regenerates its icon surfaces and greps the old values out. Brand values and files are Zac's decisions: an agent does not choose them. The standard is the skill `brand-kit`; the page is `docs/BRAND_KIT.md`.
+
+## Gate
+Proposed G44 (live tier, beside G41): `node ~/.claude/scripts/brand-kit-check.mjs <app-dir> --kit <app-kit dir> --json`, pasted into the proof bundle as `brand-kit`. FAIL (exit 2) when an app hard-codes a kit colour or kit font family, declares its own `@font-face`, holds a byte copy of a kit font or icon file, or does not import the kit tokens (or the kit fonts file, once the kit ships one). WARN: a kit colour in html or a manifest, an app re-declaring a kit `--fx-*` token. Exit 1 on bad input, including a kit folder that owns nothing. Wiring G44 into `new-app-proof.mjs` is the coordinator's step; this lesson adds no blocking Playbook rule.
+
+## Decision
+- The kit is the single owner of brand values; Playbook owns the standard and the check. The kit lane builds the files.
+- The check derives what the kit owns from the kit folder, so it is correct for today's kit and enforces lime, fonts and icons automatically once they land.
+- No retrofit lane: Mazer, Fitness and FawxzzyWeb are reported by the check, not blocked. It applies to a new app and to any app whose brand, theme or icon is touched.
+- Open for Zac, with no value invented: D1 kit default accent sage or lime; D2 one font family for all apps or a per-app display font (whether Geist is meant to load is UNKNOWN); D3 which files are the black/grey and neon lime fox icons (none delivered, no black/grey variant found); D4 which of the five designs become kit themes (waits on the Finance picks page) and whether the ATLAS sage theme standard is retired; D5 how Roblox reads the values (`brand/brand-kit.json` recommended).
+
+## Evidence
+- Survey, 2026-12-30, read-only: app-kit origin/main `99dbb71` (`src/theme/tokens.css`, no `fonts/`, no `brand/`); Finance origin/main `b4268de`; app-kit `preview/i36-app-menu` @ `9bf2caa`, local only; ATLAS origin/main `e5724964` (`docs/standards/APP-BLUEPRINT.md` items 8, 10, 11).
+- Real run of the check on `git archive` snapshots: Finance `b4268de` against kit `99dbb71` exits 2. `src/install/config.ts:48` writes `#0a0a0c` and `src/styles/brand.css:12` writes `10 10 12`, both the kit canvas colour; 12 WARN `token-override` lines for lime in `brand.css`. Against the unmerged kit branch the same app also fails `fonts-not-imported`.
+- Gate tests: install side `brand-kit-check.test.mjs` (25 tests: green conforming fixture, one red fixture per rule, all-violations ordering, WARN-only cases, bad input, no-write, mutant). Repo: `test/scripts/brand-kit-parity.test.mjs` runs the vendored check red (hard-coded colour and font family, exit 2) and green (tokens pulled, exit 0) and the whole vendored suite, plus the parity and drift tests.
+
+## Status
+Recorded 2026-12-30. Check, skill, vendored package and docs added; the kit itself is not changed and no brand file is chosen. G44 is a proposal until the coordinator wires it into `new-app-proof.mjs` and `new-app-setup`.
