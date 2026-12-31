@@ -1,0 +1,15 @@
+{
+  "schema": "harness-leak-gate.config.v1",
+  "app": "fixture-poisoned",
+  "dist": "dist",
+  "static": {
+    "markers": [
+      { "id": "testmode-param", "kind": "query-param", "match": "testmode", "why": "switches to a harness scenario" },
+      { "id": "test-level-key", "kind": "storage-key", "match": "fixture.test.level", "why": "stale test flag opens a test level" },
+      { "id": "debug-level-key", "kind": "storage-key", "match": "fixture.debug.level", "why": "stale debug flag opens a test level" },
+      { "id": "test-hook", "kind": "window-hook", "match": "__FIXTURE_TEST__", "why": "harness state on window" }
+    ],
+    "forbiddenPaths": ["(^|/)testHarness/", "(^|/)__mocks__/"]
+  },
+  "launch": { "home": { "selector": "[data-screen=home]" }, "testScreen": [{ "id": "test-level", "selector": "[data-screen=test-level]" }], "forbiddenUrl": ["previewLevel", "testmode"], "timeoutMs": 6000 }
+}

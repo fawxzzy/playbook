@@ -29,3 +29,5 @@ merged*.md
 test-chat*.md
 
 .codex/
+# harness-leak-gate fixture sites are built dist output kept on purpose
+!integrations/claude-harness-leak-gate/scripts/tests/fixtures/harness-leak-gate/*/dist
