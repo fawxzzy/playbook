@@ -25,3 +25,5 @@ integrations/claude-helper-checkpoint/** -text
 integrations/claude-phone-preview-gate/** -text
 # brand-kit vendored copy: same rule, bytes must match MANIFEST.json
 integrations/claude-brand-kit/** -text
+# harness-leak-gate vendored copy: same rule, bytes must match MANIFEST.json
+integrations/claude-harness-leak-gate/** -text

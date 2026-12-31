@@ -2,6 +2,13 @@
 
 Rule (2026-12-28): a note records value or a decision only: WHAT changed, WHY (the problem or evidence behind it) and the boundary or decision taken. Do not add maturity-ladder or progress-percentage notes (for example "doctrine pairing now at 100%"), and do not restate a capability's status; the 2026-12-28 value audit found the earlier series of those carried no value information. If you cannot name the problem a change solved, it does not need a note.
 
+## 2026-12-30 - the test harness never reaches players, and a new player lands on Home
+
+- WHAT: `integrations/claude-harness-leak-gate/` (gate script, skill, install-side test, four fixture sites, manifest) and `docs/HARNESS_LEAK_GATE.md`; lesson `docs/playbook-notes/2026-12-30-test-harness-reached-players-new-player-landed-on-test-level.md`.
+- WHY: live Mazer was seen opening into a test level instead of Home. The only CI guard greps 7 fixed marker strings in the bundle and never launches the build, so a harness route that ships by design, a stale storage flag or a renamed hook passes, and nothing asserts the first screen. The cause of the sighting is not established; the lesson ranks the candidates as unconfirmed.
+- Decision: two checks from a per-app config, a static scan of the built dist and a first-launch run in WebKit iPhone emulation with fresh and poisoned storage. UNKNOWN is never a pass. An app whose first screen is not Home declares it in the config with a written reason, so the owner decides it, not the gate. Proven red on three leaking fixtures and green on a clean one; adoption per app is that app's own lane.
+- Failure Mode: the static scan cannot see a key built at run time; only the launch run, with the key listed in the config, catches it. Emulation is not a real-device check.
+
 ## 2026-12-30 - no quote, no claim: a pick attributed to the owner must carry his typed words
 
 - WHAT: `integrations/claude-zac-words/` (PreToolUse gate, transcript verifier, CLI, skill, tests, manifest) and `docs/ZAC_WORDS.md`; `spec-brief.mjs save` requires `--where` or a marked `--unverified`.

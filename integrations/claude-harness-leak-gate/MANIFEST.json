@@ -1,0 +1,117 @@
+{
+  "schema": "playbook.harness-leak-gate-vendor.v1",
+  "source": "~/.claude (installed side is the source of truth)",
+  "files": [
+    {
+      "path": "scripts/harness-leak-gate.mjs",
+      "role": "cli",
+      "sha256": "0482bedf0e4df962716f36a04cc34ae347f74ed3d242dd6bdb555f9b844b3e8a",
+      "bytes": 20681,
+      "note": "the static check runs anywhere; the launch check needs scripts/lib/pw.mjs and Playwright WebKit on the install side"
+    },
+    {
+      "path": "scripts/tests/harness-leak-gate.test.mjs",
+      "role": "test",
+      "sha256": "e8058950c138a4813bcfc9434b19b625464a460c65449e8fef5e5ef3b20a4760",
+      "bytes": 12117,
+      "note": "install-side test: the launch cases need Playwright WebKit; repo CI runs the static replay in test/scripts/harness-leak-gate-parity.test.mjs"
+    },
+    {
+      "path": "skills/harness-leak-gate/SKILL.md",
+      "role": "skill",
+      "sha256": "3490090226d4737329ebb4c0be2c15cbacafb6c929540cd251f53dda4720b4a9",
+      "bytes": 7642
+    },
+    {
+      "path": "scripts/tests/fixtures/harness-leak-gate/clean/config.json",
+      "role": "fixture",
+      "sha256": "2facd8cc9b5366f27c5f84f55dd0c0a78fd6373daca4a0095db4f5f9036126a0",
+      "bytes": 905,
+      "note": "GREEN fixture: nothing leaks, a new player lands on Home"
+    },
+    {
+      "path": "scripts/tests/fixtures/harness-leak-gate/clean/dist/index.html",
+      "role": "fixture",
+      "sha256": "8cdd1e6deb8c4db8c286ff93a3b7a3a17f7247ebed90d6b300bdfdea46ef2ae4",
+      "bytes": 237,
+      "note": "fixture site for the gate test (built dist plus config)"
+    },
+    {
+      "path": "scripts/tests/fixtures/harness-leak-gate/clean/dist/app.js",
+      "role": "fixture",
+      "sha256": "5518fab68767a9db5c1c089df57250d832ae6c1d4051a0b12ae542cdf03380ac",
+      "bytes": 549,
+      "note": "fixture site for the gate test (built dist plus config)"
+    },
+    {
+      "path": "scripts/tests/fixtures/harness-leak-gate/leaky/config.json",
+      "role": "fixture",
+      "sha256": "2ebb3239d79c7f648a19c2598623612c74587bc825be3ce0a68a3d25066abc9f",
+      "bytes": 905,
+      "note": "RED fixture: harness markers, hooks and modules ship, and a param and a storage key open a test level"
+    },
+    {
+      "path": "scripts/tests/fixtures/harness-leak-gate/leaky/dist/index.html",
+      "role": "fixture",
+      "sha256": "8cdd1e6deb8c4db8c286ff93a3b7a3a17f7247ebed90d6b300bdfdea46ef2ae4",
+      "bytes": 237,
+      "note": "fixture site for the gate test (built dist plus config)"
+    },
+    {
+      "path": "scripts/tests/fixtures/harness-leak-gate/leaky/dist/app.js",
+      "role": "fixture",
+      "sha256": "c552300b6fb5c2d2a2fd7ac5fa7b41058fba805522d66d92abee6ebf532dfba7",
+      "bytes": 923,
+      "note": "fixture site for the gate test (built dist plus config)"
+    },
+    {
+      "path": "scripts/tests/fixtures/harness-leak-gate/leaky/dist/app.js.map",
+      "role": "fixture",
+      "sha256": "8d52a18c8e073a90d04f31e4b914e2fab6c5fd3fcd01c4b1fe5fdfbd76f14198",
+      "bytes": 153,
+      "note": "fixture site for the gate test (built dist plus config)"
+    },
+    {
+      "path": "scripts/tests/fixtures/harness-leak-gate/poisoned/config.json",
+      "role": "fixture",
+      "sha256": "a3f5a548e397099d822371417129f8466435caf0833dab213af963902346b3de",
+      "bytes": 908,
+      "note": "RED only in the launch check: a stale storage key built at run time opens a test level"
+    },
+    {
+      "path": "scripts/tests/fixtures/harness-leak-gate/poisoned/dist/index.html",
+      "role": "fixture",
+      "sha256": "8cdd1e6deb8c4db8c286ff93a3b7a3a17f7247ebed90d6b300bdfdea46ef2ae4",
+      "bytes": 237,
+      "note": "fixture site for the gate test (built dist plus config)"
+    },
+    {
+      "path": "scripts/tests/fixtures/harness-leak-gate/poisoned/dist/app.js",
+      "role": "fixture",
+      "sha256": "5aa1a52320aed099ef7e7d9bf6f21684ea044748e87b75f8e26757cb390488d4",
+      "bytes": 742,
+      "note": "fixture site for the gate test (built dist plus config)"
+    },
+    {
+      "path": "scripts/tests/fixtures/harness-leak-gate/newplayer-test-level/config.json",
+      "role": "fixture",
+      "sha256": "c20dfbd2d2dda933b65ac7ed1035a8cb4771d512ee3d37a1107e5530d8ae2882",
+      "bytes": 920,
+      "note": "RED on the first launch: a new player lands on a test level (the 2026-12-30 shape)"
+    },
+    {
+      "path": "scripts/tests/fixtures/harness-leak-gate/newplayer-test-level/dist/index.html",
+      "role": "fixture",
+      "sha256": "8cdd1e6deb8c4db8c286ff93a3b7a3a17f7247ebed90d6b300bdfdea46ef2ae4",
+      "bytes": 237,
+      "note": "fixture site for the gate test (built dist plus config)"
+    },
+    {
+      "path": "scripts/tests/fixtures/harness-leak-gate/newplayer-test-level/dist/app.js",
+      "role": "fixture",
+      "sha256": "5ce99e05a60b1d4b11e74f7c0f5d418678ff86c047ce578449c81c885e3cc8d2",
+      "bytes": 727,
+      "note": "fixture site for the gate test (built dist plus config)"
+    }
+  ]
+}
