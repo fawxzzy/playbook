@@ -2,6 +2,12 @@
 
 Rule (2026-12-28): a note records value or a decision only: WHAT changed, WHY (the problem or evidence behind it) and the boundary or decision taken. Do not add maturity-ladder or progress-percentage notes (for example "doctrine pairing now at 100%"), and do not restate a capability's status; the 2026-12-28 value audit found the earlier series of those carried no value information. If you cannot name the problem a change solved, it does not need a note.
 
+## 2026-12-31 - lane-tooling lessons from the Finance review-fixes lane
+
+- WHAT: new lesson set `docs/playbook-notes/2026-12-31-lane-tooling-01..11-*.md` (LT01 to LT11: measure tap sizes, contact sheets before single PNGs, contrast-audit false flags, robocopy exit 1, kit version bump is a release step, npm allowScripts warning, split lanes by kind, no subagent report files, pin the pr-watch head, edit form saves back unchanged, lane workers cannot dispatch the reviewer). Three more failures were the same class as existing lessons and were merged into them as a dated Recurrence section: new-app-setup 12 (reviewer brief without spec + receipt, `spec-brief.mjs --require-receipt`), 26 (PowerShell `cd` does not move the .NET current directory) and 33 (fixed `report.json` name in a reused capture folder).
+- WHY: the 14 failures came from a fix lane on an existing app, not from standing up a new app. Adding them to the new-app-setup set would add checklist items (G44+) to every new-app proof bundle that do not apply there; a separate set keeps that proof narrow.
+- Decision: docs only. No blocking rule and no checker script; each lesson names its checklist line or the existing check (wt-new JSON `ok`, pr-watch pin source, app-kit `guards.frozen`, `spec-brief.mjs --require-receipt`). Follow-ups: a shared contact-sheet script (LT02) and an app-kit round-trip test helper (LT10).
+
 ## 2026-12-30 - the test harness never reaches players, and a new player lands on Home
 
 - WHAT: `integrations/claude-harness-leak-gate/` (gate script, skill, install-side test, four fixture sites, manifest) and `docs/HARNESS_LEAK_GATE.md`; lesson `docs/playbook-notes/2026-12-30-test-harness-reached-players-new-player-landed-on-test-level.md`.

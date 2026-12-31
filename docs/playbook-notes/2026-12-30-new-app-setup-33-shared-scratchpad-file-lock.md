@@ -17,5 +17,10 @@ G33 (checklist item recorded by hand in bundle.checklist). Related: lesson 25 (d
 ## Evidence
 - Finance standalone-launch lane, reported by the coordinator.
 
+## Recurrence 2026-12-31 (Finance review-fixes lane)
+Same class, one level down: the lane's scratch capture script `live-capture.mjs --out <dir>` writes a fixed `report.json` into `<dir>` (`writeFileSync(join(out, 'report.json'), ...)`). A second run into the same `--out` (dark after light, or a retry) overwrote the first run's report, so the earlier results were lost.
+- Rule added: a fixed output name needs a per-run folder. Each capture run gets its own subfolder (for example `<out>/<theme>-<timestamp>/`), and the report is read from that run's folder.
+- Check: before reusing an `--out` folder, list it; a `report.json` already there means pick a new subfolder.
+
 ## Status
 Recorded 2026-12-30. Docs only: the gate lives in the new-app-setup skill and `new-app-proof.mjs`; this lesson adds no blocking Playbook rule.
