@@ -1,0 +1,26 @@
+{
+  "schema": "playbook.brand-kit-vendor.v1",
+  "source": "~/.claude (installed side is the source of truth)",
+  "files": [
+    {
+      "path": "scripts/brand-kit-check.mjs",
+      "role": "cli",
+      "sha256": "55a0eb4e4176b01951c2d1b4b7b8c9b85fd8924362a6e285c9874bcfe60788a3",
+      "bytes": 17305,
+      "note": "read-only check: node brand-kit-check.mjs <app-dir> --kit <app-kit dir> [--json]; exit 0 OK, 2 FAIL, 1 bad input"
+    },
+    {
+      "path": "scripts/tests/brand-kit-check.test.mjs",
+      "role": "test",
+      "sha256": "f3407511f23c82feca712593e8f5d2277a41072734ab23157e1e5af7870e49a0",
+      "bytes": 13711,
+      "note": "install-side test (node --test): red fixture per rule, green fixture, mutant and no-write cases; needs only the sibling script"
+    },
+    {
+      "path": "skills/brand-kit/SKILL.md",
+      "role": "skill",
+      "sha256": "4f306a21d7a803c570bdf049c795a06b06d2d4af73c0efe866fefc297851883b",
+      "bytes": 9695
+    }
+  ]
+}

@@ -23,3 +23,6 @@ integrations/claude-card-log/** -text
 integrations/claude-helper-checkpoint/** -text
 # design-round vendored copy: same rule, bytes must match MANIFEST.json
 integrations/claude-design-round/** -text
+
+# brand-kit vendored copy: same rule, bytes must match MANIFEST.json
+integrations/claude-brand-kit/** -text
