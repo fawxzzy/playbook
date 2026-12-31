@@ -21,3 +21,5 @@ integrations/claude-zac-words/** -text
 integrations/claude-card-log/** -text
 # helper-checkpoint vendored copy: same rule, bytes must match MANIFEST.json
 integrations/claude-helper-checkpoint/** -text
+# design-round vendored copy: same rule, bytes must match MANIFEST.json
+integrations/claude-design-round/** -text
