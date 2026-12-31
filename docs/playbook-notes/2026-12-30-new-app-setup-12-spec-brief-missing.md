@@ -17,5 +17,10 @@ G23 (checklist item). Gate ids are defined in the skill `new-app-setup` (`~/.cla
 ## Evidence
 - Spec-brief warn recorded in the Finance go-live closeout.
 
+## Recurrence 2026-12-31 (Finance review-fixes lane)
+Twice in one lane a reviewer brief went out without the verbatim spec block and the zac-words receipt line, and the reviewer returned HOLD on process alone, before reading the code. Each HOLD cost a full re-dispatch.
+- Rule added: build every reviewer brief from the `spec-brief.mjs` template and run `node ~/.claude/scripts/spec-brief.mjs check <brief> --require-receipt` before dispatch; a non-zero exit means the brief does not go out.
+- Check: the `--require-receipt` flag exists in `spec-brief.mjs` (it also fails a legacy spec source that has no zac-words receipt).
+
 ## Status
 Recorded 2026-12-30. Docs only: the gate lives in the new-app-setup skill and `new-app-proof.mjs`; this lesson adds no blocking Playbook rule.

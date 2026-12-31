@@ -17,5 +17,10 @@ G26 (checklist item). Gate ids are defined in the skill `new-app-setup` (`~/.cla
 ## Evidence
 - Finance session closeout notes.
 
+## Recurrence 2026-12-31 (Finance review-fixes lane)
+Same class in PowerShell: a combined command ran `cd <worktree>; [IO.File]::WriteAllText('relative\path', ...)`. `cd` (Set-Location) changes the PowerShell location, but .NET `[IO.File]` resolves relative paths against the process current directory, which `cd` does not change, so the relative path resolved against the wrong folder.
+- Rule added: every .NET file call (`[IO.File]`, `[IO.Directory]`) gets an absolute path; never rely on `cd` earlier in the same command.
+- Check: a brief that has workers write files from PowerShell names this trap next to the absolute-path rule (G26).
+
 ## Status
 Recorded 2026-12-30. Docs only: the gate lives in the new-app-setup skill and `new-app-proof.mjs`; this lesson adds no blocking Playbook rule.
