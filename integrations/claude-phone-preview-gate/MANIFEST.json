@@ -1,0 +1,95 @@
+{
+  "schema": "playbook.phone-preview-gate-vendor.v1",
+  "source": "~/.claude (installed side is the source of truth)",
+  "files": [
+    {
+      "path": "scripts/phone-preview-gate.mjs",
+      "role": "cli",
+      "sha256": "f966a753a841f68ff1692775d7fcab1b8012c2c9e23a17dd8d9bd61a829bf2b9",
+      "bytes": 19938
+    },
+    {
+      "path": "scripts/lib/phone-preview-lib.cjs",
+      "role": "script",
+      "sha256": "6d11218fb33096ead64f593b9c92cb26bec7ec35bf202d12f5862bde174fe2fc",
+      "bytes": 11642
+    },
+    {
+      "path": "scripts/preview-link.mjs",
+      "role": "cli",
+      "sha256": "cc8bbfe2088a2041b1a9b3ae9c2ea0cec8b5c5f8444a0af357b49f8f21f88afa",
+      "bytes": 39839,
+      "note": "changed by this rule: check runs the phone gate first and prints SAY WITH THE LINK for a heavy page"
+    },
+    {
+      "path": "hooks/stop-wrap.cjs",
+      "role": "stop-hook",
+      "sha256": "6744b83de9814acf92868e86b5515fa97d335bce2ac96abc0461f7c28a5671b3",
+      "bytes": 11818,
+      "note": "changed by this rule: reason \"phone\" blocks a tunnel link with no passing phone receipt"
+    },
+    {
+      "path": "scripts/tests/phone-preview-gate.test.mjs",
+      "role": "test",
+      "sha256": "dd7d8c9df9af6e89fcbbf780810e2839c5318cd953c5eeb01a1cac78984cf070",
+      "bytes": 15598,
+      "note": "install-side test: needs the real ~/.claude layout and Playwright (WebKit and Chromium)"
+    },
+    {
+      "path": "scripts/tests/fixtures/phone-preview/console-error.html",
+      "role": "fixture",
+      "sha256": "193c8edc527ea2bea4b3215fe709ad791840f0820f5074abf8ee6ddfb0be0127",
+      "bytes": 336,
+      "note": "install-side fixture page for scripts/tests/phone-preview-gate.test.mjs"
+    },
+    {
+      "path": "scripts/tests/fixtures/phone-preview/hang.html",
+      "role": "fixture",
+      "sha256": "6e591f8b5f8ea4533b8035408f1e719e16b723a5024f59493e2106015501ff7b",
+      "bytes": 381,
+      "note": "install-side fixture page for scripts/tests/phone-preview-gate.test.mjs"
+    },
+    {
+      "path": "scripts/tests/fixtures/phone-preview/ready.html",
+      "role": "fixture",
+      "sha256": "3fdea65fb55237e8bda9e4bf55b3e5c2dba24125f1dac5c27f49d5bbaf179c53",
+      "bytes": 584,
+      "note": "install-side fixture page for scripts/tests/phone-preview-gate.test.mjs"
+    },
+    {
+      "path": "scripts/tests/fixtures/phone-preview/scene3d-blank.html",
+      "role": "fixture",
+      "sha256": "0b2c4890aeac7c7bcdaa969ae470b27009038829ac26cd0b668cd4e007bb4abc",
+      "bytes": 501,
+      "note": "install-side fixture page for scripts/tests/phone-preview-gate.test.mjs"
+    },
+    {
+      "path": "scripts/tests/fixtures/phone-preview/scene3d-lies.html",
+      "role": "fixture",
+      "sha256": "7afc5e8f44d85882c8d22f49f5912e4a7205c0e705ae59eae260b2d3aaa8f7ec",
+      "bytes": 581,
+      "note": "install-side fixture page for scripts/tests/phone-preview-gate.test.mjs"
+    },
+    {
+      "path": "scripts/tests/fixtures/phone-preview/scene3d.html",
+      "role": "fixture",
+      "sha256": "d73a273c2b53809b346fb418be1ba13ae1b3ccc9c76b07920f1da09e7b803790",
+      "bytes": 788,
+      "note": "install-side fixture page for scripts/tests/phone-preview-gate.test.mjs"
+    },
+    {
+      "path": "scripts/tests/fixtures/phone-preview/settled.html",
+      "role": "fixture",
+      "sha256": "49de635466f1fd9dec7d3a79cb859c81a5996a42bf7ef09907c77324feadfe61",
+      "bytes": 311,
+      "note": "install-side fixture page for scripts/tests/phone-preview-gate.test.mjs"
+    },
+    {
+      "path": "scripts/tests/fixtures/phone-preview/stuck.html",
+      "role": "fixture",
+      "sha256": "b25ce3617d8fc478ebd1f0e216da6f22cd48060d444bc9d5a21ad245f1c0a7ed",
+      "bytes": 570,
+      "note": "install-side fixture page for scripts/tests/phone-preview-gate.test.mjs"
+    }
+  ]
+}
