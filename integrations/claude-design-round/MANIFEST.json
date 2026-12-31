@@ -1,0 +1,75 @@
+{
+  "schema": "playbook.design-round-vendor.v1",
+  "source": "~/.claude (installed side is the source of truth)",
+  "files": [
+    {
+      "path": "hooks/design-round-merge-guard.cjs",
+      "role": "hook",
+      "sha256": "67c0bd172bfb37df77c0b58184465a1de34cfdf8abe8bcf0a17811f50bf9ce26",
+      "bytes": 6393,
+      "note": "PreToolUse Bash|PowerShell: no merge of a round option before the pick"
+    },
+    {
+      "path": "hooks/picks-publish-gate.cjs",
+      "role": "hook",
+      "sha256": "2c77e9b1476cd1634c3483f8d442555bd27a738a02435f7100b8a5b4a18038c4",
+      "bytes": 9724,
+      "note": "existing picks gate, extended: a <meta name=\"design-round\"> page needs a passing structure receipt"
+    },
+    {
+      "path": "scripts/design-round-lint.mjs",
+      "role": "cli",
+      "sha256": "d8fbdb3b174ce88ce5d3c4e62d31f7959c27c5827d3cd3da25c87b041cf22eec",
+      "bytes": 11222,
+      "note": "check / pick / status for design-round.json"
+    },
+    {
+      "path": "scripts/lib/structure-signature.mjs",
+      "role": "lib",
+      "sha256": "5ca23bf2cf5aa8e1342ddec10df29b6ef16e4ae6d9ec8a7b92b99bf1463ff9a4",
+      "bytes": 22599,
+      "note": "colour-blind structure signature (layout, screen structure, menus, HUD, picture)"
+    },
+    {
+      "path": "scripts/options-page-lint.mjs",
+      "role": "cli",
+      "sha256": "623485586410adf733b5d15171fc642acf540a63e6a281e8c1ddadf2ed13532e",
+      "bytes": 55834,
+      "note": "existing options lint, extended with rule structure-differ and flags --no-structure / --structure-only"
+    },
+    {
+      "path": "scripts/tests/design-round-lint.test.mjs",
+      "role": "test",
+      "sha256": "715c5a2dbeeaa7ca15cbbc24e78b13d03bc68f2a15fb5a8c8ed6c1b2d53cfb08",
+      "bytes": 10877,
+      "note": "install-side test: real Chromium and the real ~/.claude layout"
+    },
+    {
+      "path": "scripts/tests/design-round-structure.test.mjs",
+      "role": "test",
+      "sha256": "f4c4506209f04ef1e2331df69e150d73c502385d44da9e0fd46588ef243ea711",
+      "bytes": 11891,
+      "note": "install-side test: real Chromium, needs skills/options-page/options-shell.html"
+    },
+    {
+      "path": "scripts/tests/fixtures/design-round-app.mjs",
+      "role": "test-fixture",
+      "sha256": "4b17b88f043c1183f0ba81e7f0c69c15021793e5ec9514c7811b7332487df388",
+      "bytes": 7010,
+      "note": "fixture app for the structure tests"
+    },
+    {
+      "path": "scripts/tests/picks-publish-gate.test.mjs",
+      "role": "test",
+      "sha256": "d1caa1bcf49cc7cc2e74788c64db0d6349f571d722791042806d6427832dc8c0",
+      "bytes": 9249,
+      "note": "install-side test: needs skills/options-page/picks-tap-snippet.html and picks-page-lint.mjs"
+    },
+    {
+      "path": "skills/design-round/SKILL.md",
+      "role": "skill",
+      "sha256": "d988c156de6119bdb9ee1d09c6eb984f3b504cbd48b843774068123105c49bab",
+      "bytes": 7191
+    }
+  ]
+}
