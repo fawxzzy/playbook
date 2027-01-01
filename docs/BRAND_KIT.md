@@ -73,4 +73,4 @@ Comments, tests, `node_modules`, `dist` and `docs` are ignored.
 - The check reads source text: a colour built at run time, an image embedded as base64 or a re-encoded icon is not seen. The G18 live hash-match covers the shipped icon.
 - Colour matching is exact, not perceptual: a near-copy of a kit colour is not flagged.
 - The kit does not yet ship icons, lime, fonts or themes on `main`, so those rules are proven on fixtures, not on a real kit.
-- Wiring as G44 in `new-app-proof.mjs` is the coordinator's step.
+- G44 in `new-app-proof.mjs` (live tier, beside G41) reads the `--json` result recorded in the proof bundle as `brand-kit`; it does not run the check, and a record of an empty kit, zero files or another app folder reads UNKNOWN. Lesson: `docs/playbook-notes/2026-12-31-new-app-setup-44-brand-kit-check.md`.

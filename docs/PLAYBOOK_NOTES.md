@@ -2,6 +2,13 @@
 
 Rule (2026-12-28): a note records value or a decision only: WHAT changed, WHY (the problem or evidence behind it) and the boundary or decision taken. Do not add maturity-ladder or progress-percentage notes (for example "doctrine pairing now at 100%"), and do not restate a capability's status; the 2026-12-28 value audit found the earlier series of those carried no value information. If you cannot name the problem a change solved, it does not need a note.
 
+## 2026-12-31 - the brand-kit check was not a gate: wired as G44, and the gate counts are now tested
+
+- WHAT: `docs/playbook-notes/2026-12-31-new-app-setup-44-brand-kit-check.md`; G44 (live tier, beside G41) in the installed `new-app-proof.mjs` and the `new-app-setup` and `playbook-gates` skills; `docs/BRAND_KIT.md` no longer calls the wiring a later step. Docs only in this repository.
+- WHY: PR 166 shipped `brand-kit-check.mjs` but nothing in the proof ladder asked for its result, so an app could be called live with kit colours, fonts or icons copied in. The gate counts in the skills and lesson headers were hand-written with no comparison against the gate list.
+- Decision: the gate reads a recorded `brand-kit` record from the check's `--json` output (no record UNKNOWN, red record FAIL, WARN passes, empty kit or zero files UNKNOWN); it does not run the check. An installed test compares the gate list with the skill counts and the newest lesson header. No retrofit lane for apps already live.
+- Failure Mode: a check that exists but is not required by the ladder is not a gate; and a count written by hand in several places drifts unless a test compares it.
+
 ## 2026-12-30 - the test harness never reaches players, and a new player lands on Home
 
 - WHAT: `integrations/claude-harness-leak-gate/` (gate script, skill, install-side test, four fixture sites, manifest) and `docs/HARNESS_LEAK_GATE.md`; lesson `docs/playbook-notes/2026-12-30-test-harness-reached-players-new-player-landed-on-test-level.md`.
