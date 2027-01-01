@@ -34,10 +34,10 @@ test('manifest lists exactly the files the parity script knows, each with a real
   for (const entry of manifest.files) assert.match(entry.sha256, /^[0-9a-f]{64}$/, entry.path);
 });
 
-test('the package carries the capture CLI, the receipt lib, the two changed files, the install-side test, eight fixture pages and its page', () => {
+test('the package carries the capture CLI, the receipt lib, the changed files (preview-link, options-link, link-check, stop-wrap), the install-side tests, eight fixture pages and its page', () => {
   const entries = readManifest().files;
   const paths = new Set(entries.map((entry) => entry.path));
-  for (const required of ['scripts/phone-preview-gate.mjs', 'scripts/lib/phone-preview-lib.cjs', 'scripts/preview-link.mjs', 'hooks/stop-wrap.cjs', 'scripts/tests/phone-preview-gate.test.mjs']) assert.ok(paths.has(required), required);
+  for (const required of ['scripts/phone-preview-gate.mjs', 'scripts/lib/phone-preview-lib.cjs', 'scripts/preview-link.mjs', 'hooks/stop-wrap.cjs', 'scripts/tests/phone-preview-gate.test.mjs', 'scripts/options-link.mjs', 'scripts/lib/link-check.mjs', 'scripts/tests/phone-preview-gaps.test.mjs']) assert.ok(paths.has(required), required);
   assert.equal(entries.filter((entry) => entry.role === 'fixture').length, 8);
   assert.ok(fs.existsSync(path.join(root, 'docs', 'PHONE_PREVIEW_GATE.md')));
   assert.ok(fs.existsSync(path.join(root, 'docs', 'playbook-notes', '2026-12-30-phone-preview-stuck-loading-on-iphone.md')));
@@ -175,4 +175,13 @@ test('receipt lib (vendored): a heavy 3D page is EMULATED ONLY and is refused wi
 test('the rule page documents the commands, the matrix, the heavy-page rule and what is not proven', () => {
   const page = fs.readFileSync(path.join(root, 'docs', 'PHONE_PREVIEW_GATE.md'), 'utf8');
   for (const needle of ['phone-preview-gate.mjs', 'capture', 'looked', 'EMULATED ONLY', 'PHONE_PREVIEW_GATE', '320', 'Not proven', 'EMULATION_HARNESS.md', 'stuck.html']) assert.ok(page.includes(needle), needle);
+});
+
+test('vendored lib: previewKind names the preview shapes and nothing else (F2, 2026-12-31)', () => {
+  const { previewKind } = lib();
+  assert.equal(previewKind('https://quiet-river-1.trycloudflare.com/a.html'), 'tunnel');
+  assert.equal(previewKind('https://claude.ai/artifact/11111111-2222-3333-4444-555555555555'), 'artifact');
+  assert.equal(previewKind('https://mazer-abc-fawxzzy.vercel.app/'), 'deployed');
+  assert.equal(previewKind('https://account.fawxzzy.com/'), 'deployed');
+  for (const u of ['http://localhost:3000/', 'https://github.com/fawxzzy/playbook/pull/1', 'https://claude.ai/code/artifacts', 'https://fawxzzy.com.evil.io/', 'https://notvercel.app/', 'http://fawxzzy.com/']) assert.equal(previewKind(u), null, u);
 });

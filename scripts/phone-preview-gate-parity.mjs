@@ -20,8 +20,11 @@ const FILES = [
   { path: 'scripts/phone-preview-gate.mjs', role: 'cli' },
   { path: 'scripts/lib/phone-preview-lib.cjs', role: 'script' },
   { path: 'scripts/preview-link.mjs', role: 'cli', note: 'changed by this rule: check runs the phone gate first and prints SAY WITH THE LINK for a heavy page' },
-  { path: 'hooks/stop-wrap.cjs', role: 'stop-hook', note: 'changed by this rule: reason "phone" blocks a tunnel link with no passing phone receipt' },
+  { path: 'scripts/options-link.mjs', role: 'cli', note: 'F2 (2026-12-31): remake runs the phone step after the public probe; exit 6 = not sendable yet' },
+  { path: 'scripts/lib/link-check.mjs', role: 'script', note: 'F2: checkLink takes extra fields (phone: receipt:<id>|bypass|off|pending) for the link-checks row' },
+  { path: 'hooks/stop-wrap.cjs', role: 'stop-hook', note: 'changed by this rule: reason "phone" blocks a tunnel, artifact or deployed preview link with no passing phone receipt (F2: artifact and deployed added)' },
   { path: 'scripts/tests/phone-preview-gate.test.mjs', role: 'test', note: 'install-side test: needs the real ~/.claude layout and Playwright (WebKit and Chromium)' },
+  { path: 'scripts/tests/phone-preview-gaps.test.mjs', role: 'test', note: 'F2 install-side test (scratch homes via env); covers options-link, artifact, deployed and tunnel start' },
   ...['console-error', 'hang', 'ready', 'scene3d-blank', 'scene3d-lies', 'scene3d', 'settled', 'stuck'].map((name) => ({
     path: `scripts/tests/fixtures/phone-preview/${name}.html`,
     role: 'fixture',

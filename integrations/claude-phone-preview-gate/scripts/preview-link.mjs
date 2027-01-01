@@ -23,7 +23,7 @@
 // State: ~/.claude/state/preview-tunnels.json. cloudflared must be on PATH (installed: Program Files (x86)\cloudflared).
 // Exit codes: 1 usage / nothing listening, 2 no tunnel URL, 4 REFUSED (gate, LAN without the flag, or an app preview without its verify
 // receipt / real-Chrome attestation), 5 link check failed. Test: scripts/tests/preview-link-artifact-receipts.test.mjs.
-import { spawn, execFileSync } from "node:child_process";
+import { spawn, spawnSync, execFileSync } from "node:child_process";
 import { readFileSync, writeFileSync, mkdirSync, openSync, readSync, closeSync, statSync } from "node:fs";
 import http from "node:http";
 import { networkInterfaces, homedir } from "node:os";
@@ -198,7 +198,7 @@ export function artifactProof(argv, { url, marker, text }, deps = {}) {
  * Phone gate (Zac 2026-12-30, the Roblox 3D preview stuck loading on his iPhone): no preview link is LINK OK without a phone-preview receipt for
  * this exact link/build (scripts/phone-preview-gate.mjs capture + looked): 4 phone cells (iPhone WebKit + Chromium phone, 390 and 320 wide), each
  * ready inside a bound, no console errors, PNGs Read. A heavy (3D/WebGL) page also needs a Phone Checks row and carries the word EMULATED ONLY.
- * Flags: --phone-receipt <file>, --phone-row <id>, --no-phone "<reason, 20+ chars>" (bypass; logged). Kill switch PHONE_PREVIEW_GATE=off|warn.
+ * Flags: --phone-receipt <file>, --phone-row <id>, --no-phone "<reason, 20+ chars>" (bypass; logged). --capture [--capture-url <built page>] runs the 4-cell capture when no receipt exists (opt-in; still refused until `looked`). Every ok `check` row in link-checks.jsonl carries phone: receipt:<id>|bypass|off|warn, which the Stop hook reads. Kill switch PHONE_PREVIEW_GATE=off|warn.
  * Returns { ret: 0, note, say } or { ret: 4 } after printing the refusal.
  */
 export function phoneGateStep(argv, { url, marker, verifyAt = null }, deps = {}) {
@@ -206,12 +206,26 @@ export function phoneGateStep(argv, { url, marker, verifyAt = null }, deps = {})
     const why = arg(argv, "--no-phone", null);
     if (!why || String(why).length < 20 || String(why).startsWith("--")) { console.error("check REFUSED: --no-phone needs a reason of 20+ characters (it is logged as a bypass; a link that was never opened at phone size is the Roblox incident)."); return { ret: 4 }; }
     (deps.logBypass || logBypass)(argv, `no-phone: ${why}`);
-    return { ret: 0, note: `PHONE CHECK BYPASSED (${String(why).slice(0, 60)}); `, say: "" };
+    return { ret: 0, note: `PHONE CHECK BYPASSED (${String(why).slice(0, 60)}); `, say: "", tag: "bypass" };
   }
-  const g = (deps.phoneGate || PP.gateFor)({ url, marker, receiptFile: arg(argv, "--phone-receipt", null), phoneRowId: arg(argv, "--phone-row", null), verifyAt });
+  const ask = () => (deps.phoneGate || PP.gateFor)({ url, marker, receiptFile: arg(argv, "--phone-receipt", null), phoneRowId: arg(argv, "--phone-row", null), verifyAt });
+  let g = ask();
+  // opt-in auto capture (--capture): when NO receipt exists yet, run the 4-cell capture for the page that will open. It still stops at `looked`
+  // (somebody must Read the PNGs); a private claude.ai artifact page cannot be loaded by url, so it needs --capture-url <the built page>.
+  if (!g.ok && argv.includes("--capture") && /^no phone-size/.test(String(g.why))) {
+    const page = arg(argv, "--capture-url", null) || (isArtifactUrl(url) ? null : url);
+    if (!page || String(page).startsWith("--")) { console.error(`check REFUSED (phone): --capture cannot open ${url} (a private claude.ai page). Pass --capture-url <the built page that will open>, or run phone-preview-gate.mjs capture yourself.`); return { ret: 4 }; }
+    console.error(`check: no phone receipt for ${url}; capturing ${page} in 4 phone cells (bounded wait)...`);
+    (deps.capture || realCapture)({ url: page, deliver: url, marker });
+    g = ask();
+  }
   if (!g.ok) { console.error(`check REFUSED (phone): ${g.why}\nNo preview reaches Zac before it has loaded at phone size in a phone browser (the Roblox 3D preview got stuck loading on his iPhone and nobody had opened it). Bypass only with --no-phone "<reason, 20+ chars>" (logged).`); return { ret: 4 }; }
   if (g.warn) console.error(`check WARNING (phone, PHONE_PREVIEW_GATE=warn): ${g.why}`);
-  return { ret: 0, note: g.off ? "phone gate OFF (kill switch); " : g.warn ? "phone gate WARN; " : `phone receipt ok (${g.word}); `, say: g.emulatedOnly ? g.word : "" };
+  return { ret: 0, note: g.off ? "phone gate OFF (kill switch); " : g.warn ? "phone gate WARN; " : `phone receipt ok (${g.word}); `, say: g.emulatedOnly ? g.word : "", tag: g.off ? "off" : g.warn ? "warn" : `receipt:${(g.receipt && g.receipt.id) || "?"}` };
+}
+/** Runs `phone-preview-gate.mjs capture` (its output goes to stderr so stdout stays the verdict). The receipt it writes is found by the gate afterwards. */
+function realCapture({ url, deliver, marker }) {
+  try { spawnSync(process.execPath, [join(HERE, "phone-preview-gate.mjs"), "capture", "--url", url, "--deliver", deliver, ...(marker ? ["--marker", marker] : [])], { stdio: ["ignore", 2, 2], timeout: 300000 }); } catch { /* the gate re-check reports the missing receipt */ }
 }
 
 /** `chrome-attest`: record what real Chrome showed on the PUBLISHED page. Every answer must be an honest `yes`; anything else refuses. */
@@ -255,7 +269,7 @@ export function chromeAttestCmd(argv, deps = {}) {
  */
 export async function runCheck(argv, deps = {}) {
   const url = argv[1] && !argv[1].startsWith("--") ? argv[1] : null;
-  if (!url) { console.error('usage: preview-link.mjs check <url> [--marker <text>] [--readback <file> (claude.ai artifacts)] [--static "<reason>" (artifact page with no app inside)] [--phone-receipt <file>] [--phone-row <id> (heavy 3D page)] [--no-phone "<reason>"] [--status 200] [--attempts N] [--deadline-sec S] [--no-doh]'); return 1; }
+  if (!url) { console.error('usage: preview-link.mjs check <url> [--marker <text>] [--readback <file> (claude.ai artifacts)] [--static "<reason>" (artifact page with no app inside)] [--phone-receipt <file>] [--phone-row <id> (heavy 3D page)] [--no-phone "<reason>"] [--capture [--capture-url <built page>]] [--status 200] [--attempts N] [--deadline-sec S] [--no-doh]'); return 1; }
   const marker = arg(argv, "--marker", null);
   const check = deps.checkLink || checkLink;
   const art = isArtifactUrl(url);
@@ -275,7 +289,7 @@ export async function runCheck(argv, deps = {}) {
   if (ph.ret) return ph.ret;
   readbackNote += ph.note;
   const attempts = Number(arg(argv, "--attempts", 6)); const deadlineMs = Number(arg(argv, "--deadline-sec", 60)) * 1000;
-  const r = await check(url, { marker: art ? null : marker, expectStatus: Number(arg(argv, "--status", 200)), attempts, deadlineMs, doh: !argv.includes("--no-doh"), kind, onTry: (i, why) => console.error(`  try ${i}: ${why}`) });
+  const r = await check(url, { marker: art ? null : marker, expectStatus: Number(arg(argv, "--status", 200)), attempts, deadlineMs, doh: !argv.includes("--no-doh"), kind, extra: { phone: ph.tag }, onTry: (i, why) => console.error(`  try ${i}: ${why}`) }); // the row says which phone proof this link relied on (the Stop hook reads it)
   if (r.ok) { console.log(`LINK OK: ${url} (${readbackNote}${r.why}; ${r.attempts} try, ${r.ms} ms)${ph.say ? `\nSAY WITH THE LINK: ${ph.say}` : ""}`); return 0; }
   console.error(`LINK CHECK FAILED: ${url}: ${r.why}. Do NOT send this link.`); return 5;
 }
@@ -371,14 +385,14 @@ export async function runTunnelStart(argv, deps = {}) {
   // THE CHECK: the public name must resolve (DoH) and serve the same page from a fresh client, or there is no link to give out
   const marker = titleOf(local.body); const check = deps.check || checkLink;
   console.error(`preview-link: tunnel ${url} up; verifying it loads from outside (up to ${Math.round((deps.deadlineMs || DEADLINE_MS) / 1000)} s; names do not always resolve)`);
-  const r = await check(`${url}${path}`, { marker, deadlineMs: deps.deadlineMs || DEADLINE_MS, attempts: 40, backoffMs: 2000, maxBackoffMs: 6000, kind: "tunnel", onTry: (i, why) => { if (i % 3 === 1) console.error(`  try ${i}: ${why}`); } });
+  const r = await check(`${url}${path}`, { marker, deadlineMs: deps.deadlineMs || DEADLINE_MS, attempts: 40, backoffMs: 2000, maxBackoffMs: 6000, kind: "tunnel", extra: { phone: "pending" }, onTry: (i, why) => { if (i % 3 === 1) console.error(`  try ${i}: ${why}`); } });
   if (!r.ok) {
     stop(); ss(pruneState(ls().filter((x) => x.pid !== t.pid), isAlive));
     console.error(`TUNNEL LINK DID NOT LOAD: ${url}${path}: ${r.why}. Tunnel stopped (nothing to send). Use a lasting artifact instead: node preview-link.mjs artifact --worktree <path>.`);
     return 5;
   }
   ss(ls().map((x) => (x.pid === t.pid ? { ...x, verified: true } : x)));
-  console.log(`${url}\nVERIFIED: ${r.why} (port ${port}, auto-stops in ${ttl} min; PUBLIC while running; stop: node preview-link.mjs tunnel stop --port ${port}). Tell Zac it is temporary and public; a lasting artifact is the default.\nPHONE GATE: before sending it run node ~/.claude/scripts/phone-preview-gate.mjs capture --url ${url}${path === "/" ? "" : path} (Read the PNGs, then \`looked\`); the Stop hook blocks a tunnel link with no phone receipt.`);
+  console.log(`${url}\nVERIFIED: ${r.why} (port ${port}, auto-stops in ${ttl} min; PUBLIC while running; stop: node preview-link.mjs tunnel stop --port ${port}). Tell Zac it is temporary and public; a lasting artifact is the default.\nNOT SENDABLE YET (phone gate pending; the link-checks row says phone: pending): node ~/.claude/scripts/phone-preview-gate.mjs capture --url ${url}${path === "/" ? "" : path} (Read the PNGs, then \`looked\`); the Stop hook blocks a tunnel link with no phone receipt.`);
   return 0;
 }
 

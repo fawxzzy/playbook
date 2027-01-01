@@ -18,7 +18,8 @@ Installed under `~/.claude` (source of truth), vendored at `integrations/claude-
 | 2. Look | Read every PNG, then `... looked --receipt <id> --observed "<40+ characters of what the phone-size pages showed>"` | Binds the description to the PNG hashes. |
 | 3. Heavy pages only | `... phone-row --receipt <id> --id <row-id> --project <p>` | Adds the Phone Checks row for this build (closeout skill section 6, "Phone check list"). |
 | 4. Link check | `node ~/.claude/scripts/preview-link.mjs check <link> [--marker m] [--phone-row id]` | Refuses (exit 4) without a passing receipt. For a heavy page it prints `SAY WITH THE LINK: EMULATED ONLY ...`. |
-| Stop hook | `hooks/stop-wrap.cjs`, reason `phone` | Blocks a final reply that carries a tunnel link with no passing receipt; a heavy page needs the words EMULATED ONLY in the reply. |
+| Stop hook | `hooks/stop-wrap.cjs`, reason `phone` | Blocks a final reply that carries a tunnel link, or a claude.ai artifact or deployed link declared a preview, with no passing receipt; a heavy page needs the words EMULATED ONLY in the reply. |
+| Options link | `node ~/.claude/scripts/options-link.mjs remake ...` | After the public probe it runs the same phone step as `check`; with no receipt it prints `NOT SENDABLE YET (phone gate pending): <url>` and exits 6, tunnel left up for capture. Flags `--phone-receipt`, `--phone-row`, `--capture`, `--no-phone`. |
 
 Cells (all four required): iPhone WebKit and a Chromium phone, each at 390x844 at DPR 3 and at 320x568 at DPR 2. Per cell: `domcontentloaded`, never `networkidle`, then a bounded wait (default 20 s, at most 60 s) for READY. READY is the page's own `data-preview-ready` (`false` or `0` means not yet), a `--ready-selector`, or, if nothing is declared, a complete document with no visible spinner or "Loading" text and visible content. At the bound, a spinner, a blank page or a load that never finishes is a FAIL. Any console error, page error, HTTP status of 400 or more, or failed request is a FAIL (`--ignore-error` is recorded in the receipt). A 3D, WebGL or canvas page (detected, or `--heavy`) must also have a canvas that drew more than one colour; a page that declares ready over a flat canvas is still refused.
 
@@ -27,6 +28,17 @@ A receipt passes only when: all four cells are in, each ready inside the bound; 
 ## Heavy pages (3D, WebGL, canvas)
 
 Emulation on a PC cannot prove an iPhone's GPU, memory or WebGL limits. A heavy page passes the capture and is then labelled EMULATED ONLY: the message with the link must say so, and a Phone Checks row for this build must exist. It stays "not verified" until the owner's phone confirms; when his row is marked ok after the capture the label becomes "checked on a real phone".
+
+## What counts as a preview (F2, 2026-12-31)
+
+`previewKind(url)` in `scripts/lib/phone-preview-lib.cjs` is the one rule, https only:
+
+- tunnel: `https://<one label>.trycloudflare.com`.
+- artifact: `https://claude.ai/artifact/<id>` or `https://claude.ai/code/artifact/<id>`. The gallery (`/code/artifacts`), `/chat` and `/settings` are not.
+- deployed: `*.vercel.app`, `fawxzzy.com` and its subdomains (suffix match on a dot boundary, so `notvercel.app` and `fawxzzy.com.evil.io` are not).
+- Not previews, never blocked: localhost and LAN addresses, github.com, docs, vercel.com dashboards, any http url.
+
+A tunnel link always needs the receipt. An artifact or deployed link is a preview, and needs one, when `check` or `options-link` logged it (`state/link-checks.jsonl`, last 24 h), a receipt exists for it, or its line in the reply says "preview". A report, the Phone Checks page or a `Live at https://fawxzzy.com` line is left alone. Each ok row carries `phone: receipt:<id> | bypass | off | warn | pending`; `tunnel start` and `options-link remake` write `pending` and print `NOT SENDABLE YET`. A `bypass` or `off` row waives the Stop hook for that link. `PHONE_PREVIEW_GATE=off|warn` never blocks the hook.
 
 ## Kill switch, bypass, log
 
@@ -45,7 +57,8 @@ Repo CI runs `test/scripts/phone-preview-gate-parity.test.mjs`: the vendored cop
 - Emulation is not a real iPhone: WebKit on Windows has no real Safari GPU, memory limits or home-screen mode, and draws variable fonts at their default instance. A real phone check is a Phone Checks row.
 - The original Roblox page was not reproduced; the gate is proven against fixtures that stand in for its failure.
 - `looked --observed` is an attestation. Nothing can prove the PNGs were Read.
-- The Stop hook sees tunnel links only. A claude.ai artifact link or a deployed URL is enforced only when `preview-link.mjs check` is run on it, and `options-link.mjs` calls the link check directly without the phone step.
+- The Stop hook decides what is a preview by url shape and a declaration, not by intent: see `What counts as a preview`. A reply that says "preview" on a line with an unrelated claude.ai artifact link can be blocked (bypass: `--no-phone` on `check`, or `PHONE_PREVIEW_GATE=warn`); a preview link that is neither checked, received nor called a preview in its line is not seen.
+- `check --capture` is opt-in: automatic capture on every `check` is not done, and a capture still needs a `looked` step by someone who Read the PNGs.
 - Pages behind a sign-in cannot be captured without a session.
 
 ## Where it lives
