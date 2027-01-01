@@ -36,24 +36,30 @@ const LINK_OK_MS = 6 * 3600 * 1000;
 
 const home = () => process.env.STOP_WRAP_HOME || path.join(os.homedir(), ".claude");
 
+/** Rows of state/link-checks.jsonl ({ t, kind, url, ok, phone? }); [] when there are none. */
+function linkCheckRows() {
+  try { return fs.readFileSync(path.join(home(), "state", "link-checks.jsonl"), "utf8").trim().split("\n").map((l) => { try { return JSON.parse(l); } catch { return null; } }).filter(Boolean); } catch { return []; }
+}
+
 /** Hosts of tunnel urls in the reply that have no passing load-check receipt in the last 6 h. */
 function unverifiedTunnelHosts(msg, now = Date.now()) {
   const hosts = [...new Set([...String(msg).matchAll(TUNNEL_RE)].map((m) => m[1].toLowerCase()))];
   if (!hosts.length) return [];
-  let rows = [];
-  try { rows = fs.readFileSync(path.join(home(), "state", "link-checks.jsonl"), "utf8").trim().split("\n").map((l) => { try { return JSON.parse(l); } catch { return null; } }).filter(Boolean); } catch { /* none */ }
+  const rows = linkCheckRows();
   const hostOf = (u) => { try { return new URL(u).hostname.toLowerCase(); } catch { return ""; } };
   return hosts.filter((h) => !rows.some((r) => r.ok === true && now - Date.parse(r.t) < LINK_OK_MS && hostOf(r.url) === h));
 }
 
 /** Phone gate (Zac 2026-12-30, the Roblox 3D preview stuck loading on his iPhone): a tunnel link also needs a passing phone-size/phone-browser receipt
- *  (scripts/lib/phone-preview-lib.cjs); a heavy page checked only in emulation must say EMULATED ONLY. Kill switch PHONE_PREVIEW_GATE=off. Fail-open if the lib is missing. */
+ *  (scripts/lib/phone-preview-lib.cjs); a heavy page checked only in emulation must say EMULATED ONLY. F2 (2026-12-31): the same for a claude.ai
+ *  artifact link and a deployed url (*.vercel.app, fawxzzy.com family) that is declared a preview (a `check` row, a receipt, or the word "preview" on
+ *  its line); a report or a plain "live at" mention is left alone (lib previewKind / previewLinkIssues). Kill switch PHONE_PREVIEW_GATE=off|warn.
+ *  Fail-open if the lib is missing. Returns [{ host | url, why }]. */
 function tunnelPhoneIssuesFor(msg) {
   try {
     const hosts = [...new Set([...String(msg).matchAll(TUNNEL_RE)].map((m) => m[1].toLowerCase()))];
-    if (!hosts.length) return [];
     const lib = require(path.join(__dirname, "..", "scripts", "lib", "phone-preview-lib.cjs"));
-    return lib.tunnelPhoneIssues(hosts, msg);
+    return [...(hosts.length ? lib.tunnelPhoneIssues(hosts, msg) : []), ...(/https?:\/\//i.test(msg) ? lib.previewLinkIssues(msg, { rows: linkCheckRows() }) : [])];
   } catch { return []; }
 }
 
@@ -120,7 +126,7 @@ function reasonText(v) {
   if (v.reasons.includes("stall")) parts.push("Stall: a queue, plan or next phase never waits for Zac's OK (career rule 2026-12-29). Run it now; park only his own steps (accounts, terms, certify/attest, CAPTCHA, codes, deletions, forward/delete rules) and keep going.");
   if (v.reasons.includes("lan")) parts.push("NOT SHAREABLE: the reply carries a home-network URL (192.168.x / 10.x / 172.16-31.x) that only works on the same Wi-Fi as this PC. Never send it. Publish a lasting claude.ai artifact (node ~/.claude/scripts/preview-link.mjs artifact ...) and send that, or a verified tunnel as fallback (skill options-page, Preview links: artifact first).");
   if (v.reasons.includes("tunnel")) parts.push(`Unverified tunnel link (${(v.badHosts || []).slice(0, 2).join(", ")}): no passing load check on record in the last 6 h; tunnel names have failed to resolve twice. Run node ~/.claude/scripts/preview-link.mjs check <url> --marker <text> and send the link only after it prints LINK OK, or send a lasting claude.ai artifact instead.`);
-  if (v.reasons.includes("phone")) parts.push(`Preview link not checked on a phone (${(v.phoneIssues || []).slice(0, 2).map((x) => x.host + ": " + x.why).join("; ")}). Zac 2026-12-30: the Roblox 3D preview got stuck loading on his iPhone and nobody had opened it first. Run node ~/.claude/scripts/phone-preview-gate.mjs capture --url <link>, Read every PNG, then looked --receipt <id> --observed "..."; a 3D/WebGL page also needs a Phone Checks row and the words EMULATED ONLY. Kill switch PHONE_PREVIEW_GATE=off|warn.`);
+  if (v.reasons.includes("phone")) parts.push(`Preview link not checked on a phone (${(v.phoneIssues || []).slice(0, 2).map((x) => (x.url || x.host) + ": " + x.why).join("; ")}). Zac 2026-12-30: the Roblox 3D preview got stuck loading on his iPhone and nobody had opened it first. Run node ~/.claude/scripts/phone-preview-gate.mjs capture --url <the page that will open> --deliver <the link you send> (artifact, deployed, tunnel and options links all count), Read every PNG, then looked --receipt <id> --observed "..."; a 3D/WebGL page also needs a Phone Checks row and the words EMULATED ONLY. Kill switch PHONE_PREVIEW_GATE=off|warn.`);
   parts.push("Reply gate (hooks/stop-wrap.cjs): resend the corrected reply. If Zac asked a direct question that truly needs this length, resend it unchanged; the gate blocks only once.");
   return parts.join(" ");
 }

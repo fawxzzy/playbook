@@ -11,22 +11,36 @@
     {
       "path": "scripts/lib/phone-preview-lib.cjs",
       "role": "script",
-      "sha256": "6d11218fb33096ead64f593b9c92cb26bec7ec35bf202d12f5862bde174fe2fc",
-      "bytes": 11642
+      "sha256": "1e30df324e00e77e1d2572a7637f25e14a740b8f9b58b18b2d5259890a124a8f",
+      "bytes": 15743
     },
     {
       "path": "scripts/preview-link.mjs",
       "role": "cli",
-      "sha256": "cc8bbfe2088a2041b1a9b3ae9c2ea0cec8b5c5f8444a0af357b49f8f21f88afa",
-      "bytes": 39839,
+      "sha256": "2027a75fb672d2ee922eba2475b7e9687a07b0f6766220ab17cef399310d8bbe",
+      "bytes": 41850,
       "note": "changed by this rule: check runs the phone gate first and prints SAY WITH THE LINK for a heavy page"
+    },
+    {
+      "path": "scripts/options-link.mjs",
+      "role": "cli",
+      "sha256": "52340fb4b82e01687cd465f636afb2e542df49d6ebeef76e1423a7af210d64af",
+      "bytes": 12554,
+      "note": "F2 (2026-12-31): remake runs the phone step after the public probe; exit 6 = not sendable yet"
+    },
+    {
+      "path": "scripts/lib/link-check.mjs",
+      "role": "script",
+      "sha256": "4c7d85bedc4f2a38efcada38b82bb3d4de6ef028972774ac8126c23588fac41e",
+      "bytes": 8312,
+      "note": "F2: checkLink takes extra fields (phone: receipt:<id>|bypass|off|pending) for the link-checks row"
     },
     {
       "path": "hooks/stop-wrap.cjs",
       "role": "stop-hook",
-      "sha256": "6744b83de9814acf92868e86b5515fa97d335bce2ac96abc0461f7c28a5671b3",
-      "bytes": 11818,
-      "note": "changed by this rule: reason \"phone\" blocks a tunnel link with no passing phone receipt"
+      "sha256": "0c5b6a6e4821d6ecc910f108e76f8f871680fa6cbe68621f7326bc0d739d7b6e",
+      "bytes": 12499,
+      "note": "changed by this rule: reason \"phone\" blocks a tunnel, artifact or deployed preview link with no passing phone receipt (F2: artifact and deployed added)"
     },
     {
       "path": "scripts/tests/phone-preview-gate.test.mjs",
@@ -34,6 +48,13 @@
       "sha256": "dd7d8c9df9af6e89fcbbf780810e2839c5318cd953c5eeb01a1cac78984cf070",
       "bytes": 15598,
       "note": "install-side test: needs the real ~/.claude layout and Playwright (WebKit and Chromium)"
+    },
+    {
+      "path": "scripts/tests/phone-preview-gaps.test.mjs",
+      "role": "test",
+      "sha256": "11628f08b5dd8d575f6bb0c28103847d330c583e7ea306b668acd60c51cbef23",
+      "bytes": 17987,
+      "note": "F2 install-side test (scratch homes via env); covers options-link, artifact, deployed and tunnel start"
     },
     {
       "path": "scripts/tests/fixtures/phone-preview/console-error.html",

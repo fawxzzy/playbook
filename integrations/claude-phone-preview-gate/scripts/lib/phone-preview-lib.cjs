@@ -127,7 +127,7 @@ function gateFor({ url, marker = null, receiptFile = null, phoneRowId = null, ve
  * "emulated only" (heavy, row pending) may be sent only when the reply says so. Returns [{ host, why }] for the hosts that may NOT be sent.
  */
 function tunnelPhoneIssues(hosts, msg, now = Date.now()) {
-  if (mode() === "off") return [];
+  if (mode() !== "on") return []; // off = silent, warn = `check` prints the warning; the hook never blocks in either
   const recs = loadReceipts(); const out = [];
   for (const h of hosts) {
     const good = recs.map(({ r }) => ({ r, e: hostOf(r.deliver || r.url) === h ? evaluate(r, { url: r.deliver || r.url, marker: null, now }) : null })).filter((x) => x.e && x.e.ok);
@@ -137,4 +137,60 @@ function tunnelPhoneIssues(hosts, msg, now = Date.now()) {
   return out;
 }
 
-module.exports = { SCHEMA, MATRIX, DEFAULT_BOUND_MS, MAX_BOUND_MS, receiptDir, phoneChecksFile, sameUrl, hostOf, loadReceipts, phoneRowFor, evaluate, gateFor, tunnelPhoneIssues, sha256File, mode };
+/**
+ * Which url shapes are previews of Zac's work (F2, 2026-12-31). One rule for the Stop hook and the link scripts; everything else is NOT a preview
+ * and is never blocked (github, docs, localhost and LAN ips, claude.ai chat/settings/the artifacts gallery, vercel.com dashboards, lookalike hosts).
+ *   tunnel    https://<one label>.trycloudflare.com
+ *   artifact  https://claude.ai/artifact/<id> or https://claude.ai/code/artifact/<id>  (a page Zac opens; NOT /code/artifacts, the gallery)
+ *   deployed  https://<anything>.vercel.app, or https://fawxzzy.com and its subdomains (www., account., ...); https only, suffix match on a dot boundary
+ */
+function previewKind(u) {
+  let x; try { x = new URL(String(u)); } catch { return null; }
+  if (x.protocol !== "https:") return null;
+  const h = x.hostname.toLowerCase();
+  if (/^[a-z0-9-]+\.trycloudflare\.com$/.test(h)) return "tunnel";
+  if (h === "claude.ai" && /^\/(?:code\/)?artifact\/[A-Za-z0-9_-]{8,}/.test(x.pathname)) return "artifact";
+  if (/(^|\.)vercel\.app$/.test(h) || /(^|\.)fawxzzy\.com$/.test(h)) return "deployed";
+  return null;
+}
+
+const URL_RE = /https?:\/\/[^\s<>"'`)\]}]+/gi;
+const LINK_DECLARED_MS = 24 * 3600 * 1000;
+/** [{ url, line }] for every distinct url in a reply, trailing punctuation trimmed. */
+function urlsIn(msg) {
+  const seen = new Set(); const out = [];
+  for (const line of String(msg).split(/\r?\n/)) for (const m of line.matchAll(URL_RE)) {
+    const url = m[0].replace(/[.,;:!?*_]+$/, ""); if (seen.has(url)) continue; seen.add(url); out.push({ url, line });
+  }
+  return out;
+}
+
+/**
+ * Stop hook helper for artifact and deployed links (tunnels have tunnelPhoneIssues). A preview-shaped url in a reply is a PREVIEW when
+ * (1) `preview-link.mjs check` / options-link recorded an ok row for it in the last 24 h (rows = state/link-checks.jsonl), or (2) a phone receipt
+ * exists for it, or (3) the same line says "preview". A preview needs a passing, looked phone receipt (the one the newest row names, else any
+ * receipt for that url); a heavy page that is emulated only must say EMULATED ONLY. A row with phone: bypass|off is the logged waiver.
+ * An artifact or deployed link that is none of those (a report, the Phone Checks page, "live at https://fawxzzy.com") is not touched.
+ * Returns [{ url, kind, why }]. PHONE_PREVIEW_GATE=off|warn returns [].
+ */
+function previewLinkIssues(msg, { rows = [], now = Date.now() } = {}) {
+  if (mode() !== "on") return [];
+  const recs = loadReceipts(); const out = [];
+  for (const { url, line } of urlsIn(msg)) {
+    const kind = previewKind(url);
+    if (kind !== "artifact" && kind !== "deployed") continue;
+    const mine = rows.filter((r) => r && r.ok === true && r.url && sameUrl(r.url, url) && now - Date.parse(r.t) < LINK_DECLARED_MS).sort((a, b) => Date.parse(b.t) - Date.parse(a.t));
+    const byUrl = recs.filter(({ r }) => sameUrl(r.deliver || r.url, url) || sameUrl(r.url, url)).map(({ r }) => r);
+    if (!mine.length && !byUrl.length && !/\bpreview/i.test(line)) continue; // not declared a preview: not ours to block
+    const tag = mine.length ? String(mine[0].phone || "") : "";
+    if (tag === "bypass" || tag === "off") continue; // logged waiver
+    const named = tag.startsWith("receipt:") ? recs.find(({ r }) => r.id === tag.slice(8)) : null;
+    const cands = [...(named ? [named.r] : []), ...byUrl];
+    const good = cands.map((r) => ({ r, e: evaluate(r, { url: r.deliver || r.url, marker: null, now }) })).filter((x) => x.e.ok);
+    if (!good.length) { out.push({ url, kind, why: "no passing phone-size/phone-browser receipt for this link (phone-preview-gate.mjs capture --url <page that opens> --deliver <this link>, Read the PNGs, looked)" }); continue; }
+    if (good.every((x) => x.e.emulatedOnly) && !/emulated only/i.test(String(msg))) out.push({ url, kind, why: "a heavy (3D/WebGL) page checked only in emulation: the reply must say EMULATED ONLY (not verified on a real phone)" });
+  }
+  return out;
+}
+
+module.exports = { previewKind, urlsIn, previewLinkIssues, SCHEMA, MATRIX, DEFAULT_BOUND_MS, MAX_BOUND_MS, receiptDir, phoneChecksFile, sameUrl, hostOf, loadReceipts, phoneRowFor, evaluate, gateFor, tunnelPhoneIssues, sha256File, mode };
